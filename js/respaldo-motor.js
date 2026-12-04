@@ -1,6 +1,6 @@
 // ---------- Copia de seguridad de TODO Manolo (lógica, sin pantalla) ----------
 // D-118. Un solo archivo JSON con todas tus colecciones de users/{uid} (y las
-// fotos de Lugares, que viven en el teléfono). Restaurar SOLO AGREGA lo que
+// fotos de Lugares, Ropa y Perfumes, que viven en el teléfono). Restaurar SOLO AGREGA lo que
 // falta: nunca borra ni cambia lo que ya tienes (un documento que ya existe
 // se deja como está). Antes de restaurar, la pantalla guarda una copia
 // automática de lo actual (js/respaldo.js). Sin DOM: tests/respaldo-motor.test.js.
@@ -43,7 +43,9 @@ const COLECCIONES = [
   { id: "ropa_outfits", nombre: "outfits de Ropa", uno: "outfit de Ropa" },
   { id: "ropa_deseos", nombre: "deseos de Ropa", uno: "deseo de Ropa" },
   { id: "ropa_charlas", nombre: "conversaciones con tu estilista", uno: "conversación con tu estilista" },
-  { id: "ropa_opiniones", nombre: "opiniones de tu estilista", uno: "opinión de tu estilista" }
+  { id: "ropa_opiniones", nombre: "opiniones de tu estilista", uno: "opinión de tu estilista" },
+  { id: "perfumes", nombre: "perfumes", uno: "perfume" },
+  { id: "perfumes_usos", nombre: "veces que te pusiste un perfume", uno: "vez que te pusiste un perfume" }
 ];
 const NOMBRE = Object.fromEntries(COLECCIONES.map(c => [c.id, c.nombre]));
 const MAX_BYTES = 150 * 1024 * 1024;   // un archivo más grande no es una copia de Manolo
@@ -74,7 +76,8 @@ function decodificar(v, crearTs) {
 
 // ---- Armar la copia ----
 // datos: { colecciones: { nombre: { id: datos } }, fotosLugares: [{ id, lugarId, ancho, alto, datos }],
-//          fotosRopa: [{ id, grupoId, clase, ancho, alto, datos }] (D-146) }
+//          fotosRopa: [{ id, grupoId, clase, ancho, alto, datos }] (D-146),
+//          fotosPerfumes: [{ id, perfumeId, ancho, alto, datos }] (D-169) }
 function armar(datos, ahora) {
   const d = datos || {};
   const colecciones = {}, conteos = {};
@@ -87,7 +90,9 @@ function armar(datos, ahora) {
   conteos.fotosLugares = fotosLugares.length;
   const fotosRopa = (Array.isArray(d.fotosRopa) ? d.fotosRopa : []).filter(fotoRopaOk);
   conteos.fotosRopa = fotosRopa.length;
-  return { app: "Manolo", tipo: TIPO, version: VERSION, exportado: new Date(ahora || Date.now()).toISOString(), conteos, colecciones, fotosLugares, fotosRopa };
+  const fotosPerfumes = (Array.isArray(d.fotosPerfumes) ? d.fotosPerfumes : []).filter(fotoPerfumeOk);
+  conteos.fotosPerfumes = fotosPerfumes.length;
+  return { app: "Manolo", tipo: TIPO, version: VERSION, exportado: new Date(ahora || Date.now()).toISOString(), conteos, colecciones, fotosLugares, fotosRopa, fotosPerfumes };
 }
 const total = conteos => COLECCIONES.reduce((s, c) => s + (conteos && conteos[c.id] || 0), 0);
 
@@ -114,6 +119,8 @@ const idOk = id => typeof id === "string" && id.length > 0 && id.length <= 700 &
 const fotoOk = f => esPlano(f) && idOk(f.id) && idOk(f.lugarId) && typeof f.datos === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(f.datos);
 // Fotos de Ropa (D-146): de una prenda (o una inspiración), por grupoId.
 const fotoRopaOk = f => esPlano(f) && idOk(f.id) && idOk(f.grupoId) && typeof f.datos === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(f.datos);
+// Fotos de Perfumes (D-169): de un perfume, por perfumeId.
+const fotoPerfumeOk = f => esPlano(f) && idOk(f.id) && idOk(f.perfumeId) && typeof f.datos === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(f.datos);
 // → { ok, error } o { ok, colecciones, fotos, danados, desconocidas, exportado, version, seccion }
 function validar(copia, bytes) {
   if (bytes && bytes > MAX_BYTES) return { ok: false, error: "Ese archivo es demasiado grande para ser una copia de Manolo." };
@@ -151,13 +158,17 @@ function validar(copia, bytes) {
   const todasRopa = Array.isArray(copia.fotosRopa) ? copia.fotosRopa : [];
   const fotosRopa = todasRopa.filter(fotoRopaOk);
   danados += todasRopa.length - fotosRopa.length;
-  return { ok: true, colecciones, fotos, fotosRopa, danados, desconocidas, exportado: copia.exportado || null, version: copia.version, seccion: null };
+  const todasPerfumes = Array.isArray(copia.fotosPerfumes) ? copia.fotosPerfumes : [];
+  const fotosPerfumes = todasPerfumes.filter(fotoPerfumeOk);
+  danados += todasPerfumes.length - fotosPerfumes.length;
+  return { ok: true, colecciones, fotos, fotosRopa, fotosPerfumes, danados, desconocidas, exportado: copia.exportado || null, version: copia.version, seccion: null };
 }
 
 // ---- Qué se agregaría ----
-// actuales: { nombre: [ids] | Set }; fotosActuales y fotosRopaActuales: [ids] | Set.
+// actuales: { nombre: [ids] | Set }; fotosActuales, fotosRopaActuales y
+// fotosPerfumesActuales: [ids] | Set.
 // Solo entra lo que NO existe; lo que ya tienes no se toca.
-function plan(v, actuales, fotosActuales, fotosRopaActuales) {
+function plan(v, actuales, fotosActuales, fotosRopaActuales, fotosPerfumesActuales) {
   const nuevos = {}, porColeccion = [];
   let totalNuevos = 0, totalYaTenias = 0;
   COLECCIONES.forEach(c => {
@@ -173,7 +184,10 @@ function plan(v, actuales, fotosActuales, fotosRopaActuales) {
   const fotosNuevas = (v.fotos || []).filter(f => !yaFotos.has(f.id));
   const yaRopa = fotosRopaActuales instanceof Set ? fotosRopaActuales : new Set(fotosRopaActuales || []);
   const fotosRopaNuevas = (v.fotosRopa || []).filter(f => !yaRopa.has(f.id));
-  return { nuevos, porColeccion, totalNuevos, totalYaTenias, fotosNuevas, fotosRopaNuevas, vacio: !totalNuevos && !fotosNuevas.length && !fotosRopaNuevas.length };
+  const yaPerfumes = fotosPerfumesActuales instanceof Set ? fotosPerfumesActuales : new Set(fotosPerfumesActuales || []);
+  const fotosPerfumesNuevas = (v.fotosPerfumes || []).filter(f => !yaPerfumes.has(f.id));
+  return { nuevos, porColeccion, totalNuevos, totalYaTenias, fotosNuevas, fotosRopaNuevas, fotosPerfumesNuevas,
+    vacio: !totalNuevos && !fotosNuevas.length && !fotosRopaNuevas.length && !fotosPerfumesNuevas.length };
 }
 
 // "12 movimientos de Finanzas, 1 libro y 2 lugares".
@@ -183,8 +197,10 @@ function resumen(p) {
   if (p.fotosNuevas.length) partes.push(`${p.fotosNuevas.length.toLocaleString("es-BO")} ${p.fotosNuevas.length === 1 ? "foto de Lugares" : "fotos de Lugares"}`);
   const fr = (p.fotosRopaNuevas || []).length;
   if (fr) partes.push(`${fr.toLocaleString("es-BO")} ${fr === 1 ? "foto de Ropa" : "fotos de Ropa"}`);
+  const fp = (p.fotosPerfumesNuevas || []).length;
+  if (fp) partes.push(`${fp.toLocaleString("es-BO")} ${fp === 1 ? "foto de Perfumes" : "fotos de Perfumes"}`);
   return lista(partes);
 }
 
-return { VERSION, TIPO, COLECCIONES, NOMBRE, MAX_BYTES, codificar, decodificar, armar, total, idOk, fotoOk, fotoRopaOk, validar, plan, resumen, lista };
+return { VERSION, TIPO, COLECCIONES, NOMBRE, MAX_BYTES, codificar, decodificar, armar, total, idOk, fotoOk, fotoRopaOk, fotoPerfumeOk, validar, plan, resumen, lista };
 });

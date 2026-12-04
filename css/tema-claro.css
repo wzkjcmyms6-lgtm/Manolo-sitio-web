@@ -3590,6 +3590,123 @@ html[data-modo="claro"] {
   background: rgba(0, 0, 0, 0.644);
 }
 
+/* ---- css/perfumes.css ---- */
+:where(html[data-modo="claro"]) .pf-zona {
+  --pf: #9226ff;
+  --pf-suave: rgba(146, 38, 255, 0.14);
+}
+:where(html[data-modo="claro"]) .pf-fav-tag {
+  color: #d60016;
+}
+:where(html[data-modo="claro"]) .pf-card-marca {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-afin-chip {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .pf-afin-chip.is-alto {
+  color: var(--estado-ok);
+}
+:where(html[data-modo="claro"]) .pf-afin-chip.is-bajo {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-vacio > .icon {
+  color: var(--pf);
+}
+:where(html[data-modo="claro"]) .pf-estado {
+  color: var(--pf);
+}
+:where(html[data-modo="claro"]) .pf-aviso {
+  color: var(--estado-aviso);
+}
+:where(html[data-modo="claro"]) .pf-piso-t small {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-acciones .pf-fav.is-on {
+  color: #d60016;
+}
+:where(html[data-modo="claro"]) .pf-etq {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-etq b {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .pf-nota-piso .pf-piso-t {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .pf-nota-sel {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .pf-sug-fam {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-cal-v {
+  color: var(--pf);
+}
+:where(html[data-modo="claro"]) .pf-cal-fila.is-vacio .pf-cal-v {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-cal-q {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-esc {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .pf-esc.is-sel {
+  color: var(--bg);
+}
+:where(html[data-modo="claro"]) .pf-cal-extremos {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-paso-b {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .pf-puesto-t a {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .pf-clima {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-sug-n {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .pf-sug-m {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-razones li {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .pf-sug-b.is-on {
+  color: var(--estado-ok);
+}
+:where(html[data-modo="claro"]) .pf-mes {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-dia {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .pf-dia-f {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-dia-t small {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-tile small {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-num-n a {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .pf-ranking a {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .pf-lista-det {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-lista-simple a {
+  color: var(--ink);
+}
+
 /* ---- css/ej-calendario.css ---- */
 :where(html[data-modo="claro"]) .ejc-tarjeta {
   background: #ffffff;
@@ -4467,3 +4584,7 @@ html[data-modo="claro"] .rn-app { --rn-barra: #a35200; }
 /* Ideas de tu estilista (D-164): la prenda nueva es un cuadro de su color con
    un + en un círculo blanco; el círculo queda blanco también en el modo claro. */
 html[data-modo="claro"] .rid-nueva [data-icon] { background: rgba(255, 255, 255, 0.92); color: #1b1b1b; }
+
+/* Perfumes (D-169): el violeta, más oscuro en claro (contraste de al menos
+   4,5:1 sobre blanco) y su fondo suave. */
+html[data-modo="claro"] .pf-zona { --pf: #7b45c4; --pf-suave: rgba(123, 69, 196, 0.1); }

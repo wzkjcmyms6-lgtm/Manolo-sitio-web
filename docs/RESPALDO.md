@@ -10,8 +10,8 @@ del teléfono. Código: `js/respaldo-motor.js` (lógica, con pruebas) y
 ## Guardar una copia
 
 1. "Descargar copia de todo" lee todas tus colecciones de la nube (sin
-   conexión, lo guardado en el teléfono, y lo avisa) y las fotos de Lugares
-   del teléfono.
+   conexión, lo guardado en el teléfono, y lo avisa) y las fotos de Lugares,
+   Ropa y Perfumes del teléfono.
 2. Muestra qué tiene ("Lista: 1.234 registros y 12 fotos · 3,4 MB").
 3. "Guardar archivo" abre "Compartir" en el iPhone (Guardar en Archivos,
    iCloud Drive…) o descarga el archivo en la compu:
@@ -30,7 +30,9 @@ La hoja recuerda (en este teléfono) cuándo guardaste la última copia.
   "exportado": "2026-11-15T17:00:00.000Z",
   "conteos": { "finanzas": 120, "lugares": 8, "fotosLugares": 5, "…": 0 },
   "colecciones": { "habitos": { "id": { "…": "…" } }, "finanzas": { }, "…": { } },
-  "fotosLugares": [{ "id": "f…", "lugarId": "l…", "ancho": 1200, "alto": 900, "datos": "data:image/jpeg;base64,…" }]
+  "fotosLugares": [{ "id": "f…", "lugarId": "l…", "ancho": 1200, "alto": 900, "datos": "data:image/jpeg;base64,…" }],
+  "fotosRopa": [{ "id": "f…", "grupoId": "…", "clase": "prenda", "ancho": 900, "alto": 1200, "datos": "data:image/jpeg;base64,…" }],
+  "fotosPerfumes": [{ "id": "f…", "perfumeId": "…", "ancho": 900, "alto": 1200, "datos": "data:image/jpeg;base64,…" }]
 }
 ```
 
@@ -38,7 +40,8 @@ La hoja recuerda (en este teléfono) cuándo guardaste la última copia.
   planes de todas las secciones), finanzas, ahorros, carteras_movimientos,
   inversiones, entrenamientos, rutinas, running, bicicleta, rutas,
   rutinas_running, run_segmentos, movilidad, libros, libros_frases,
-  libros_portadas, biblia, biblia_marcas, tiempos y lugares.
+  libros_portadas, biblia, biblia_marcas, tiempos, lugares, las de Ropa y
+  perfumes y perfumes_usos (D-169).
 - **No van**: `finanzas_respaldos` (copias internas de lo mismo) ni lo
   compartido con otros (`feed`, `comentarios`, `accesos`, `admins`).
 - Una prueba (`tests/respaldo-motor.test.js`) revisa todo `js/` y falla si
@@ -70,7 +73,8 @@ La hoja recuerda (en este teléfono) cuándo guardaste la última copia.
       3, con "Descargar"). Si no se puede guardar, no cambia nada.
    2. Después agrega **solo los documentos que no existen**, en lotes de
       hasta 400 escrituras y 4 MB.
-   3. Por último, las fotos de Lugares que falten en el teléfono.
+   3. Por último, las fotos de Lugares, Ropa y Perfumes que falten en el
+      teléfono.
 
    Nunca borra ni cambia lo que ya tienes.
 5. "Listo: agregué …" con **Deshacer**, que quita exactamente lo que se

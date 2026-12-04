@@ -96,8 +96,22 @@ function idsFotosRopa() {
   const F = FotosRopa();
   return F ? F.todas().then(regs => regs.map(r => r.id), () => []) : Promise.resolve([]);
 }
-// Las fotos de los dos lados (Lugares y Ropa: prendas e inspiraciones, D-148) para una copia.
-const todasLasFotos = colecciones => Promise.all([fotosDe(colecciones.lugares || {}), fotosRopaDe(Object.assign({}, colecciones.ropa || {}, colecciones.ropa_inspiracion || {}))]);
+// Fotos de Perfumes de este teléfono (D-169): solo las de perfumes que existen.
+const FotosPerfumes = () => (window.PerfumesDatos && window.PerfumesDatos.Fotos) || null;
+function fotosPerfumesDe(perfumes) {
+  const F = FotosPerfumes();
+  if (!F) return Promise.resolve([]);
+  return F.todas().catch(() => [])
+    .then(regs => Promise.all(regs.filter(r => r && r.blob && perfumes[r.perfumeId]).map(r => F.aDataUrl(r.blob)
+      .then(datos => ({ id: r.id, perfumeId: r.perfumeId, ancho: r.ancho || 0, alto: r.alto || 0, datos }), () => null))))
+    .then(xs => xs.filter(Boolean));
+}
+function idsFotosPerfumes() {
+  const F = FotosPerfumes();
+  return F ? F.todas().then(regs => regs.map(r => r.id), () => []) : Promise.resolve([]);
+}
+// Las fotos de los tres lados (Lugares, Ropa: prendas e inspiraciones, D-148, y Perfumes, D-169) para una copia.
+const todasLasFotos = colecciones => Promise.all([fotosDe(colecciones.lugares || {}), fotosRopaDe(Object.assign({}, colecciones.ropa || {}, colecciones.ropa_inspiracion || {})), fotosPerfumesDe(colecciones.perfumes || {})]);
 
 // ---------- Copias automáticas (IndexedDB de este teléfono) ----------
 const BASE = "manolo-respaldos", ALMACEN = "copias";
@@ -128,7 +142,7 @@ const copiasAuto = () => operar("readonly", s => s.getAll()).then(r => (r || [])
 function guardarAuto(copia, motivo) {
   const texto = JSON.stringify(copia);
   const blob = new Blob([texto], { type: "application/json" });
-  const reg = { id: `r${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`, creado: Date.now(), motivo, bytes: blob.size, registros: M.total(copia.conteos), fotos: copia.conteos.fotosLugares || 0, blob };
+  const reg = { id: `r${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`, creado: Date.now(), motivo, bytes: blob.size, registros: M.total(copia.conteos), fotos: (copia.conteos.fotosLugares || 0) + (copia.conteos.fotosRopa || 0) + (copia.conteos.fotosPerfumes || 0), blob };
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   return operar("readwrite", s => s.put(reg))
     .then(() => copiasAuto())
@@ -189,7 +203,7 @@ function vistaInicio() {
   const ultima = Number(leerLS(CLAVE_ULTIMA)) || 0;
   const p = preparada;
   return `
-    <p class="rsp-intro">Todo Manolo en un solo archivo: hábitos, finanzas, inversiones, ejercicio, running, libros, Biblia, tiempos, lugares y ropa (con sus fotos) y tus ajustes.</p>
+    <p class="rsp-intro">Todo Manolo en un solo archivo: hábitos, finanzas, inversiones, ejercicio, running, libros, Biblia, tiempos, lugares, ropa y perfumes (con sus fotos) y tus ajustes.</p>
     ${errorHTML()}
     <section class="rsp-bloque" aria-labelledby="rsp-t-guardar">
       <h4 class="rsp-h4" id="rsp-t-guardar" tabindex="-1">${ic("download")}Guardar una copia</h4>
@@ -231,8 +245,9 @@ function vistaPlan() {
   const filas = p.porColeccion.filter(c => c.nuevos).map(c => `<li><span>${esc(mayus(c.nombre))}</span><span class="rsp-num rsp-mas">+${num(c.nuevos)}</span></li>`);
   if (p.fotosNuevas.length) filas.push(`<li><span>Fotos de Lugares</span><span class="rsp-num rsp-mas">+${num(p.fotosNuevas.length)}</span></li>`);
   if ((p.fotosRopaNuevas || []).length) filas.push(`<li><span>Fotos de Ropa</span><span class="rsp-num rsp-mas">+${num(p.fotosRopaNuevas.length)}</span></li>`);
+  if ((p.fotosPerfumesNuevas || []).length) filas.push(`<li><span>Fotos de Perfumes</span><span class="rsp-num rsp-mas">+${num(p.fotosPerfumesNuevas.length)}</span></li>`);
   const fecha = v.exportado ? fechaHora(Date.parse(v.exportado)) : "";
-  const total = p.totalNuevos + p.fotosNuevas.length + (p.fotosRopaNuevas || []).length;
+  const total = p.totalNuevos + p.fotosNuevas.length + (p.fotosRopaNuevas || []).length + (p.fotosPerfumesNuevas || []).length;
   return `
     ${errorHTML()}
     <h4 class="rsp-h4 rsp-h4-paso" id="rsp-t-plan" tabindex="-1">${p.vacio ? "Ya tienes todo" : "Esto se agregaría"}</h4>
@@ -331,11 +346,11 @@ function preparar(b) {
   ocupado(b, "Preparando…");
   const mio = turno;
   leerColecciones(false)
-    .then(({ colecciones, deCache }) => todasLasFotos(colecciones).then(([fotos, fotosRopa]) => {
+    .then(({ colecciones, deCache }) => todasLasFotos(colecciones).then(([fotos, fotosRopa, fotosPerfumes]) => {
       if (mio !== turno) return;
-      const copia = M.armar({ colecciones, fotosLugares: fotos, fotosRopa });
+      const copia = M.armar({ colecciones, fotosLugares: fotos, fotosRopa, fotosPerfumes });
       const texto = JSON.stringify(copia);
-      preparada = { texto, nombre: `manolo-copia-${L.hoyLocal()}.json`, bytes: new Blob([texto]).size, total: M.total(copia.conteos), fotos: copia.conteos.fotosLugares + copia.conteos.fotosRopa, deCache };
+      preparada = { texto, nombre: `manolo-copia-${L.hoyLocal()}.json`, bytes: new Blob([texto]).size, total: M.total(copia.conteos), fotos: copia.conteos.fotosLugares + copia.conteos.fotosRopa + copia.conteos.fotosPerfumes, deCache };
     }))
     .catch(err => {
       console.warn("Copia de seguridad: preparar", err);
@@ -372,11 +387,11 @@ function revisar(input) {
       const v = M.validar(copia, f.size);
       if (!v.ok) throw deUsuario(v.error);
       // Lo que ya tienes, desde la nube: así no se pisa nada.
-      return Promise.all([leerColecciones(true), idsFotos(), idsFotosRopa()]).then(([actual, fotos, fotosRopa]) => {
+      return Promise.all([leerColecciones(true), idsFotos(), idsFotosRopa(), idsFotosPerfumes()]).then(([actual, fotos, fotosRopa, fotosPerfumes]) => {
         if (mio !== turno) return;
         const ids = {};
         Object.keys(actual.colecciones).forEach(k => { ids[k] = Object.keys(actual.colecciones[k]); });
-        revisada = { v, p: M.plan(v, ids, fotos, fotosRopa), archivo: f.name || "copia.json", colecciones: actual.colecciones };
+        revisada = { v, p: M.plan(v, ids, fotos, fotosRopa, fotosPerfumes), archivo: f.name || "copia.json", colecciones: actual.colecciones };
         paso = "plan";
       });
     })
@@ -438,19 +453,32 @@ function guardarFotosRopa(v, p, alGuardar) {
     .then(blob => F.guardar({ id: x.id, grupoId: x.grupoId, clase: x.clase || "prenda", blob, mini: minis[x.id] || null, ancho: n(x.ancho), alto: n(x.alto), creado: Date.now() }))
     .then(() => alGuardar(x.id), err => console.warn("Copia de seguridad: foto de Ropa", err))), Promise.resolve());
 }
+// Las fotos de Perfumes que faltan (D-169); la miniatura viene en el documento del perfume.
+function guardarFotosPerfumes(v, p, alGuardar) {
+  const F = FotosPerfumes();
+  const nuevas = p.fotosPerfumesNuevas || [];
+  if (!F || !nuevas.length) return Promise.resolve();
+  const minis = {};
+  const perfumes = v.colecciones.perfumes || {};
+  Object.keys(perfumes).forEach(id => (Array.isArray(perfumes[id].fotos) ? perfumes[id].fotos : []).forEach(x => { if (x && x.id && typeof x.mini === "string" && /^data:image\//.test(x.mini)) minis[x.id] = x.mini; }));
+  const n = x => (Number.isFinite(x) && x > 0 ? Math.round(x) : 0);
+  return nuevas.reduce((prom, x) => prom.then(() => F.deDataUrl(x.datos)
+    .then(blob => F.guardar({ id: x.id, perfumeId: x.perfumeId, blob, mini: minis[x.id] || null, ancho: n(x.ancho), alto: n(x.alto), creado: Date.now() }))
+    .then(() => alGuardar(x.id), err => console.warn("Copia de seguridad: foto de Perfumes", err))), Promise.resolve());
+}
 function restaurar() {
   if (!revisada || trabajando) return;
   const { v, p, archivo, colecciones } = revisada;
   trabajando = true;
   error = "";
-  const agregados = [], fotos = [], fotosRopa = [];
+  const agregados = [], fotos = [], fotosRopa = [], fotosPerfumes = [];
   let pendiente = false;
-  avance = { fase: "copia", hechos: 0, total: p.totalNuevos + p.fotosNuevas.length + (p.fotosRopaNuevas || []).length };
+  avance = { fase: "copia", hechos: 0, total: p.totalNuevos + p.fotosNuevas.length + (p.fotosRopaNuevas || []).length + (p.fotosPerfumesNuevas || []).length };
   paso = "agregando";
   pintar("#rsp-t-avance");
   // 1. Primero la copia automática de lo que tienes ahora. Si falla, no se cambia nada.
   todasLasFotos(colecciones)
-    .then(([fotosAct, fotosRopaAct]) => guardarAuto(M.armar({ colecciones, fotosLugares: fotosAct, fotosRopa: fotosRopaAct }), `Antes de restaurar «${archivo}»`))
+    .then(([fotosAct, fotosRopaAct, fotosPerfumesAct]) => guardarAuto(M.armar({ colecciones, fotosLugares: fotosAct, fotosRopa: fotosRopaAct, fotosPerfumes: fotosPerfumesAct }), `Antes de restaurar «${archivo}»`))
     .catch(err => { console.warn("Copia de seguridad: copia automática", err); throw deUsuario("No pude guardar la copia automática en este teléfono (¿poco espacio?), así que no cambié nada."); })
     // 2. Recién ahora, solo lo que falta.
     .then(() => {
@@ -467,12 +495,13 @@ function restaurar() {
       avance.fase = "fotos";
       actualizarAvance();
       return guardarFotos(v, p, id => { fotos.push(id); avance.hechos = agregados.length + fotos.length; actualizarAvance(); })
-        .then(() => guardarFotosRopa(v, p, id => { fotosRopa.push(id); avance.hechos = agregados.length + fotos.length + fotosRopa.length; actualizarAvance(); }));
+        .then(() => guardarFotosRopa(v, p, id => { fotosRopa.push(id); avance.hechos = agregados.length + fotos.length + fotosRopa.length; actualizarAvance(); }))
+        .then(() => guardarFotosPerfumes(v, p, id => { fotosPerfumes.push(id); avance.hechos = agregados.length + fotos.length + fotosRopa.length + fotosPerfumes.length; actualizarAvance(); }));
     })
     .then(() => {
       trabajando = false;
       revisada = null;
-      ultimo = { agregados, fotos, fotosRopa, resumen: M.resumen(p) || "lo que faltaba", pendiente, deshecho: false };
+      ultimo = { agregados, fotos, fotosRopa, fotosPerfumes, resumen: M.resumen(p) || "lo que faltaba", pendiente, deshecho: false };
       cargarAutos();
       if (h && h.abierta()) { paso = "listo"; pintar("#rsp-t-listo"); }
       else { paso = "inicio"; ultimo = null; aviso(`Copia restaurada: agregué ${M.resumen(p) || "lo que faltaba"}.`); }
@@ -505,6 +534,7 @@ function deshacer(b) {
   }), Promise.resolve())
     .then(() => { const F = Fotos(); return F ? Promise.all(r.fotos.map(id => F.borrar(id).catch(() => {}))) : null; })
     .then(() => { const F = FotosRopa(); return F ? Promise.all((r.fotosRopa || []).map(id => F.borrar(id).catch(() => {}))) : null; })
+    .then(() => { const F = FotosPerfumes(); return F ? Promise.all((r.fotosPerfumes || []).map(id => F.borrar(id).catch(() => {}))) : null; })
     .then(() => { r.deshecho = true; aviso("Listo: quité lo que había agregado."); })
     .catch(err => { console.warn("Copia de seguridad: deshacer", err); error = "No pude deshacer. Revisa tu conexión e intenta de nuevo."; })
     .then(() => { trabajando = false; pintar("#rsp-t-listo"); });

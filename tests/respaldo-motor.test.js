@@ -189,3 +189,26 @@ test("la copia lleva tu ropa y sus fotos; restaurar suma solo las que faltan", (
   assert.ok(vieja.ok);
   assert.deepEqual(vieja.fotosRopa, []);
 });
+
+// Perfumes (D-169): sus colecciones y sus fotos (que viven en el teléfono)
+// entran en la copia; restaurar solo agrega las que faltan.
+test("la copia lleva tus perfumes, tu diario y sus fotos; restaurar suma solo las que faltan", () => {
+  const c = R.armar({
+    colecciones: { perfumes: { pf1: { nombre: "Bleu de Chanel", fotos: [{ id: "f1", mini: FOTO }] } }, perfumes_usos: { u1: { perfumeId: "pf1", fecha: "2026-12-01" } } },
+    fotosPerfumes: [{ id: "f1", perfumeId: "pf1", ancho: 900, alto: 1200, datos: FOTO }, { id: "mala", perfumeId: "pf1", datos: "no" }, { id: "sin", datos: FOTO }]
+  }, Date.UTC(2026, 11, 3));
+  assert.equal(c.conteos.perfumes, 1);
+  assert.equal(c.conteos.perfumes_usos, 1);
+  assert.equal(c.conteos.fotosPerfumes, 1, "las fotos dañadas o sin perfume no entran");
+  const v = R.validar(JSON.parse(JSON.stringify(c)));
+  assert.ok(v.ok);
+  assert.equal(v.fotosPerfumes.length, 1);
+  const p = R.plan(v, { perfumes: ["pf1"] }, [], [], []);
+  assert.equal(p.totalNuevos, 1, "solo el uso es nuevo");
+  assert.deepEqual(p.fotosPerfumesNuevas.map(f => f.id), ["f1"]);
+  assert.match(R.resumen(p), /1 vez que te pusiste un perfume y 1 foto de Perfumes/);
+  const p2 = R.plan(v, { perfumes: ["pf1"], perfumes_usos: ["u1"] }, [], [], new Set(["f1"]));
+  assert.ok(p2.vacio);
+  // Una copia vieja (sin fotosPerfumes) sigue sirviendo.
+  assert.deepEqual(R.validar({ app: "Manolo", tipo: R.TIPO, version: 1, colecciones: {} }).fotosPerfumes, []);
+});

@@ -1,5 +1,26 @@
 # Cambios
 
+## 2026-12-03 · Perfumes: tu colección, lo que quieres y qué ponerte hoy
+- **Una sección nueva en Inicio: Perfumes**, con su barra abajo: Colección,
+  Hoy, ＋, Quiero y Números.
+- **Agrega los que tienes** (frasco, decant o muestra, con foto), **los que
+  probaste y los que quieres comprar**: marca, concentración, sus notas de
+  salida, corazón y fondo (Manolo te sugiere sus familias), cuándo usarlo,
+  cuánto le queda, lo que pagaste.
+- **Califícalos del 1 al 10** en olor, duración, proyección, estela,
+  versatilidad, cumplidos, precio y calidad, y originalidad; la nota sale
+  sola (el olor pesa más) o pones la tuya.
+- **"Me lo puse hoy"** y cómo te fue (cuánto duró, rociadas, cumplidos): tu
+  diario, cuánto dura en tu piel y cuánto te sale cada vez.
+- **Hoy: ¿qué me pongo?** Según el clima de tu ciudad, la ocasión, si es de
+  día o de noche y lo que no usas hace rato, con el porqué.
+- **Lo que quieres**: te dice si va con tu gusto (por cómo calificas los
+  tuyos). "Lo compré" lo pasa a tu colección y te ofrece anotarlo en Finanzas
+  (Higiene y fragancias).
+- **Tus números**: tu ranking, los que más usas, los olvidados, tus familias
+  y notas favoritas, lo que le falta a tu colección y lo que se acaba.
+- Todo entra en la copia de seguridad, con las fotos.
+
 ## 2026-11-26 · Ropa: Pinterest ya se puede leer
 - **Por qué no leía tus pines**: Pinterest no dejaba entrar al puente de
   Manolo (no se presentaba como un navegador) y, además, cambió cómo nombra

@@ -21,7 +21,8 @@ const PANTALLAS = [
   ["gimnasio", "#gym-home"], ["ej-rangos", "#rk-app"], ["ej-perfil", "#ejd-dash"], ["running", "#rf-feed"], ["run-rutinas", "#running-rutinas"],
   ["run-progreso", "#running-dash"], ["finanzas", "#panel-finanzas"], ["fin-movimientos", "#panel-fin-movimientos"],
   ["fin-presupuesto", "#panel-fin-presupuesto"], ["fin-analisis", "#panel-fin-analisis"], ["inversiones", "#panel-inversiones"],
-  ["libros", "#panel-libros"], ["biblia", "#panel-biblia"], ["tiempos", "#panel-tiempos"], ["lugares", "#panel-lugares"]
+  ["libros", "#panel-libros"], ["biblia", "#panel-biblia"], ["tiempos", "#panel-tiempos"], ["lugares", "#panel-lugares"],
+  ["perfumes", "#panel-perfumes"], ["perf-hoy", "#panel-perf-hoy"]
 ];
 
 (async () => {

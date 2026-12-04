@@ -19,6 +19,7 @@ todo en **iPhone, instalada en la pantalla de inicio** (modo standalone).
 | Lógica deportiva (rutinas, resumen semanal; GPS retirado) | `docs/SPORTS.md` · `docs/GPS.md` · `docs/RUNNING.md` · `docs/CYCLING.md` |
 | Running / Bicicleta | `docs/RUNNING.md` · `docs/CYCLING.md` |
 | Ropa (IA e inspiración de Pinterest) | `docs/ROPA.md` |
+| Perfumes (colección, calificar, qué ponerte hoy) | `docs/PERFUMES.md` |
 | Rutinas de Running por CSV | `docs/CSV_ROUTINES.md` |
 | Notificaciones y administrador | `docs/NOTIFICATIONS.md` · `docs/ADMIN.md` |
 | Pruebas | `docs/TESTING.md` |

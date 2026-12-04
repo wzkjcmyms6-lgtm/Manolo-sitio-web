@@ -5770,9 +5770,12 @@ function avisarHabitos(servidor) {
 // Otra sección (Lugares) puede ofrecer anotar un gasto: se abre la hoja de
 // siempre ya llena (Comida); tú eliges la cartera y confirmas con Guardar.
 window.FinanzasNuevo = {
-  gasto({ montoCent, fecha, nota }) {
-    const comida = gastoCategoriesCache.some(c => c.id === "comida") ? "comida" : defaultCategory("gasto");
-    openTxnSheet(null, { type: "gasto", category: comida, payment: ultimaCartera("gasto"), keypad: false,
+  // categoria (opcional, D-169): la de Perfumes es "higiene" (Higiene y
+  // fragancias); si no la tienes, la de siempre. Sin categoria: Comida (Lugares).
+  gasto({ montoCent, fecha, nota, categoria }) {
+    const existe = id => gastoCategoriesCache.some(c => c.id === id);
+    const cat = categoria ? (existe(categoria) ? categoria : defaultCategory("gasto")) : (existe("comida") ? "comida" : defaultCategory("gasto"));
+    openTxnSheet(null, { type: "gasto", category: cat, payment: ultimaCartera("gasto"), keypad: false,
       amount: String(FD.aBs(montoCent)).replace(".", ","), desc: String(nota || "").slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(fecha || "") ? fecha : isoDate(new Date()) });
   }
 };

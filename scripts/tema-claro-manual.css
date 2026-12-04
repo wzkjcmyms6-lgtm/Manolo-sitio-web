@@ -49,3 +49,7 @@ html[data-modo="claro"] .rn-app { --rn-barra: #a35200; }
 /* Ideas de tu estilista (D-164): la prenda nueva es un cuadro de su color con
    un + en un círculo blanco; el círculo queda blanco también en el modo claro. */
 html[data-modo="claro"] .rid-nueva [data-icon] { background: rgba(255, 255, 255, 0.92); color: #1b1b1b; }
+
+/* Perfumes (D-169): el violeta, más oscuro en claro (contraste de al menos
+   4,5:1 sobre blanco) y su fondo suave. */
+html[data-modo="claro"] .pf-zona { --pf: #7b45c4; --pf-suave: rgba(123, 69, 196, 0.1); }

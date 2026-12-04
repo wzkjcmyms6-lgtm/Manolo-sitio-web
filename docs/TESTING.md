@@ -1,6 +1,30 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-03 (Perfumes, D-169): `npm test` → **883** (nueva
+  `perfumes-motor` **17**: normalizar y revisar, la nota —el olor pesa 3—,
+  cuándo usarlo por sus familias —lo que más se repite—, las familias por
+  las notas, los usos —horas, rociadas, cumplidos—, cuánto queda, buscar sin
+  tildes, filtrar —también el clima de sus familias—, ordenar, el resumen, tu
+  gusto y "va con tu gusto", ¿qué me pongo hoy? —clima, momento, ocasión,
+  rotación y el orden de los porqué— y tus números; `respaldo-motor` +1:
+  perfumes, el diario y sus fotos). E2E nueva `perfumes` (**123**): la tarjeta
+  de Inicio y la barra; agregar uno que tienes con foto, notas con coma y sin
+  repetir, las familias por sus notas, calificar ahí mismo; Finanzas de verdad
+  en Higiene y fragancias (y si cierras, nada); la ficha (nota, pirámide,
+  cuánto queda, me lo puse hoy, cómo te fue, tu propia nota, nivel, favorito,
+  editar quitando una calificación, ya no lo tengo → a lo que quieres y
+  Deshacer, borrar y Deshacer con la foto); lo que quieres (va con tu gusto,
+  lo compré → Finanzas) y lo que probaste; la colección (formatos, familia,
+  clima, favoritos, buscar por nota y en otras listas, olvidados, probados);
+  Hoy (La Paz templado, Santa Cruz calor, una cita de noche, me lo pongo, el
+  diario: cambiar, borrar y Deshacer, anotar ayer); Tus números; la copia de
+  seguridad con la foto (bajar y restaurar en un teléfono nuevo); 44 px,
+  contraste en oscuro y en claro, 320 px y la compu. Lighthouse:
+  accesibilidad **100** en las 5 pantallas (Colección, ficha, Hoy, Quiero y
+  Números). Las demás 59 suites, bien (`mi-dia` y `sin-internet` cuentan 13
+  tarjetas en Inicio; `respaldo`, el texto con "perfumes"; `tema-claro` suma
+  Perfumes y Hoy).
 - 2026-11-26 (Pinterest desde el puente, D-168): la prueba autorizada por el
   dueño, desde Cloudflare: sin `User-Agent` de navegador, 403 en el RSS, el
   perfil y oEmbed; con él, 200; tras el arreglo, 24 pines en cada uno de dos
@@ -773,6 +797,28 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
+
+**Perfumes (2026-12-03, D-169)**
+- [ ] Inicio › Perfumes › "+" › "Lo tengo": agrega uno de tus perfumes con
+  su foto (el frasco), la marca y las notas que dice la caja (salida,
+  corazón y fondo); toca "Marcarlas" para sus familias y guarda.
+- [ ] En su ficha, "Calificar": toca un número en cada aspecto que sepas
+  (tocarlo de nuevo lo quita). Mira la nota; prueba "Ponerle mi propia nota".
+- [ ] "Me lo puse hoy" y, en la noche, "Contar cómo te fue" (cuánto duró,
+  rociadas, cumplidos).
+- [ ] "Cuánto te queda": elige cómo está el frasco y mira para cuántas veces
+  te alcanza.
+- [ ] Agrega uno que probaste ("Lo probé") y uno que quieres ("Lo quiero",
+  con el precio y dónde comprarlo). En Quiero, mira si va con tu gusto.
+- [ ] "Lo compré" en uno que quieres: pasa a tu colección y ofrece anotarlo
+  en Finanzas (Higiene y fragancias): elige la cartera y guarda.
+- [ ] Hoy: mira el clima de tu ciudad y la sugerencia; elige la ocasión
+  (Cita, Trabajo…) y toca "Me lo pongo". Toca un día del diario para
+  cambiarlo.
+- [ ] Números: tu ranking, los que más usas y lo que le falta a tu
+  colección. Inicio: la tarjeta dice lo que te pusiste hoy (o qué ponerte).
+- [ ] Copia de seguridad › "Descargar copia de todo": cuenta las fotos de tus
+  perfumes. Ajustes › Apariencia › Claro: mira Perfumes en modo claro.
 
 **Tarjetas: seguros y mantenimiento (2026-11-25, D-165)**
 - [ ] Finanzas › Tarjetas: en tu tarjeta toca "Agregar seguros y

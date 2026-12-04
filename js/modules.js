@@ -62,6 +62,11 @@ const SUB_PANELS = [
   { hash: "ropa-pin", parent: "ropa-inspiracion" },
   { hash: "ropa-compras", parent: "ropa" },
   { hash: "ropa-numeros", parent: "ropa" },
+  { hash: "perfumes", parent: "inicio" },
+  { hash: "perf-ficha", parent: "perfumes" },
+  { hash: "perf-hoy", parent: "perfumes" },
+  { hash: "perf-quiero", parent: "perfumes" },
+  { hash: "perf-numeros", parent: "perfumes" },
   { hash: "semana", parent: "inicio" },
   { hash: "fin-presupuesto", parent: "finanzas" },
   { hash: "fin-movimientos", parent: "finanzas" },
@@ -138,7 +143,16 @@ const ROPA_TABS = [
   { hash: "ropa-inspiracion", label: "Inspiración", icon: "inspiracion", color: "#ffb84d" },
   { hash: "ropa-compras", label: "Compras", icon: "shopping", color: "#ffb84d" }
 ];
-const TAB_BARS = { habitos: HAB_TABS, finanzas: FIN_TABS, ejercicio: EJ_TABS, inversiones: INV_TABS, running: RUN_TABS, bicicleta: BICI_TABS, ropa: ROPA_TABS };
+// Perfumes también (D-169): Colección · Hoy (qué ponerte y tu diario) · "+"
+// (lo tengo, lo probé, lo quiero o me puse uno) · Quiero · Números.
+const PERF_TABS = [
+  { hash: "perfumes", label: "Colección", icon: "perfume", color: "#c58cff" },
+  { hash: "perf-hoy", label: "Hoy", icon: "sparkle", color: "#c58cff" },
+  { accion: "perf-mas", label: "Agregar", icon: "plus" },
+  { hash: "perf-quiero", label: "Quiero", icon: "gift", color: "#c58cff" },
+  { hash: "perf-numeros", label: "Números", icon: "chart", color: "#c58cff" }
+];
+const TAB_BARS = { habitos: HAB_TABS, finanzas: FIN_TABS, ejercicio: EJ_TABS, inversiones: INV_TABS, running: RUN_TABS, bicicleta: BICI_TABS, ropa: ROPA_TABS, perfumes: PERF_TABS };
 
 // Grupo de pestañas de un hash: el primer nivel (subiendo) que tiene barra
 // propia. Para Finanzas, Hábitos, etc. es el módulo; para Running, "running".
@@ -210,7 +224,7 @@ function showPanel(hash) {
   // Running y Bicicleta tampoco llevan versículo: la pantalla es para la actividad.
   // Inversiones tampoco (pedido del dueño 2026-10-28): es una sección aparte.
   // Libros y Biblia tampoco (pedido del dueño 2026-10-29), ni Medir tiempos ni Movilidad.
-  document.getElementById("verse-banner").hidden = isExercise || activeModule === "finanzas" || activeModule === "habitos" || activeModule === "inversiones" || ["running", "bicicleta", "libros", "biblia", "movilidad", "tiempos", "lugares"].includes(hash) || hash.startsWith("ropa") || hash.startsWith("run-") || hash.startsWith("bici-") || hash.startsWith("biblia-");
+  document.getElementById("verse-banner").hidden = isExercise || activeModule === "finanzas" || activeModule === "habitos" || activeModule === "inversiones" || ["running", "bicicleta", "libros", "biblia", "movilidad", "tiempos", "lugares", "perfumes"].includes(hash) || hash.startsWith("ropa") || hash.startsWith("perf-") || hash.startsWith("run-") || hash.startsWith("bici-") || hash.startsWith("biblia-");
   document.getElementById("body-banner").hidden = !showBody;
 
   // Pestañas propias de cada módulo (Finanzas, Hábitos, Ejercicio, Inversiones), visibles
@@ -225,7 +239,7 @@ function showPanel(hash) {
 // En escritorio no hay barra inferior: cada módulo con pestañas propias las
 // muestra como pills arriba de cada una de sus secciones. En móvil se ocultan
 // (.fin-outer-tabs). Finanzas e Inversiones suman el engranaje de Ajustes.
-const PILLS_ESCRITORIO = { habitos: "Secciones de Hábitos", ejercicio: "Secciones de Ejercicio", finanzas: "Secciones de Finanzas", inversiones: "Secciones de Inversiones", running: "Secciones de Running", bicicleta: "Secciones de Bici", ropa: "Secciones de Ropa" };
+const PILLS_ESCRITORIO = { habitos: "Secciones de Hábitos", ejercicio: "Secciones de Ejercicio", finanzas: "Secciones de Finanzas", inversiones: "Secciones de Inversiones", running: "Secciones de Running", bicicleta: "Secciones de Bici", ropa: "Secciones de Ropa", perfumes: "Secciones de Perfumes" };
 const PILL_AJUSTES = { finanzas: ["fin-ajustes", "Ajustes de Finanzas"], inversiones: ["inv-ajustes", "Ajustes de Inversiones"], running: ["run-ajustes", "Ajustes de Running"], bicicleta: ["bici-ajustes", "Ajustes de Bici"], ropa: ["ropa-ajustes", "Ajustes de Ropa"] };
 function crearPillsEscritorio() {
   Object.keys(PILLS_ESCRITORIO).forEach(grupo => {
@@ -297,7 +311,7 @@ let glassIndex = null;
 // fondo claro, el celeste o el ámbar de siempre casi no se leen.
 const TAB_CLARO = {
   "#ff6b7a": "#b5303f", "#ffb84d": "#a35200", "#3d8bff": "#1a63c0", "#5cc98a": "#1a7340",
-  "#4da3ff": "#1a63c0", "#4cc38a": "#1a7340", "#ff7a30": "#b93c0b"
+  "#4da3ff": "#1a63c0", "#4cc38a": "#1a7340", "#ff7a30": "#b93c0b", "#c58cff": "#7b45c4"
 };
 function renderTabBar(nav, mode, tabs, activeHash) {
   if (nav.dataset.mode !== mode) {

@@ -1,6 +1,16 @@
 # Estado del proyecto
 
-Actualizado: 2026-11-26 (Pinterest desde el puente, D-168).
+Actualizado: 2026-12-03 (Perfumes, D-169).
+
+- **Perfumes (2026-12-03)**: sección nueva en Inicio con barra propia
+  (Colección · Hoy · ＋ · Quiero · Números). Los perfumes que tiene (frasco,
+  decant o muestra, con foto), los que probó, los que quiere y los que ya no
+  tiene; calificar del 1 al 10 en 8 aspectos (o su propia nota), notas y
+  familias, cuánto le queda, el diario de cuándo se los pone (cuánto duran,
+  cumplidos), "¿Qué me pongo hoy?" con el clima de Ropa, "va con tu gusto" en
+  lo que quiere, "Lo compré" (con Finanzas en Higiene y fragancias) y Tus
+  números. Entra en la copia de seguridad. `docs/PERFUMES.md` (D-169). Falta
+  que el dueño lo pruebe en el iPhone.
 
 - **Finanzas: seguros y mantenimiento de las tarjetas (2026-11-25)**: el
   dueño paga siempre todo, así que ya no hay pago mínimo (D-121 queda

@@ -18,7 +18,7 @@
   <link rel="preload" href="fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/fuentes.css?v=202610010700">
   <!-- Todos los estilos de la app en un archivo (D-127): js/paquete.json › npm run listo -->
-  <link rel="stylesheet" href="css/app.paquete.css?v=a4c67d3b5e9d">
+  <link rel="stylesheet" href="css/app.paquete.css?v=3394f03f521d">
   <!-- Modo claro (D-126): generado con "npm run tema"; js/tema.js lo apaga en
        el modo oscuro y elige el modo antes de pintar (sin "defer": es chico) -->
   <link rel="stylesheet" href="css/tema-claro.css?v=202611171200" id="tema-claro-css">
@@ -193,6 +193,11 @@
                 <span class="icon" data-icon="ropa"></span>
                 <h3>Ropa</h3>
                 <p id="ropa-inicio">Tu ropero con fotos, outfits e inspiración.</p>
+              </a>
+              <a class="card" href="#perfumes">
+                <span class="icon" data-icon="perfume"></span>
+                <h3>Perfumes</h3>
+                <p id="perfumes-inicio">Tu colección, lo que quieres y qué ponerte hoy.</p>
               </a>
               <a class="card" href="#tiempos">
                 <span class="icon" data-icon="timer"></span>
@@ -538,6 +543,28 @@
             <a class="back-link lib-volver" href="#ropa"><span class="icon-sm" data-icon="chevronLeft"></span>Ropa</a>
             <h1 class="page-title">Ajustes de Ropa</h1>
             <div class="roa-app" id="roa-app"></div>
+          </section>
+
+          <!-- ===== Perfumes (D-169): la colección y la ficha (js/perfumes.js), Hoy (js/perfumes-hoy.js), Quiero y Tus números (js/perfumes-quiero.js), agregar y calificar (js/perfumes-form.js); barra propia Colección · Hoy · + · Quiero · Números ===== -->
+          <section id="panel-perfumes" class="pf-zona" hidden>
+            <h1 class="page-title">Perfumes</h1>
+            <div class="pf-app" id="pf-app"></div>
+          </section>
+          <section id="panel-perf-ficha" class="pf-zona" hidden>
+            <a class="back-link lib-volver" href="#perfumes"><span class="icon-sm" data-icon="chevronLeft"></span>Perfumes</a>
+            <div class="pf-col" id="pf-ficha"></div>
+          </section>
+          <section id="panel-perf-hoy" class="pf-zona" hidden>
+            <h1 class="page-title">Hoy</h1>
+            <div class="pf-col" id="pf-hoy"></div>
+          </section>
+          <section id="panel-perf-quiero" class="pf-zona" hidden>
+            <h1 class="page-title">Lo que quiero</h1>
+            <div class="pf-app" id="pf-quiero"></div>
+          </section>
+          <section id="panel-perf-numeros" class="pf-zona" hidden>
+            <h1 class="page-title">Tus números</h1>
+            <div class="pf-col" id="pf-numeros"></div>
           </section>
 
           <!-- ===== Tu semana (D-136): js/resumen-semana-ui.js ===== -->
@@ -1578,6 +1605,6 @@
   <script defer src="vendor/firebase-10.7.1/firebase-firestore-compat.js"></script>
   <!-- Todos los módulos de la app en un archivo (D-127): cada uno corre como su
        propio <script>. Se editan los de js/ y después: npm run listo -->
-  <script defer src="js/app.paquete.js?v=d8a356fe0602"></script>
+  <script defer src="js/app.paquete.js?v=07a875e9d197"></script>
 </body>
 </html>

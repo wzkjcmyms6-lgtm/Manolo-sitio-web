@@ -68,7 +68,7 @@ async function cerrarHoja(p) {
   ok(await abierta(p) && /Copia de seguridad/.test(await txt(p, ".rsp-hoja h3")), "abre la hoja «Copia de seguridad»");
   ok(await p.evaluate(() => document.activeElement && document.activeElement.classList.contains("budget-sheet-close")), "el foco queda en la hoja (botón Cerrar)");
   const cuerpo = await txt(p, ".rsp-hoja .lib-hoja-cuerpo");
-  ok(/lugares y ropa \(con sus fotos\)/.test(cuerpo) && /Todavía no guardaste una copia/.test(cuerpo), "explica qué incluye y que todavía no hay copias");
+  ok(/lugares, ropa y perfumes \(con sus fotos\)/.test(cuerpo) && /Todavía no guardaste una copia/.test(cuerpo), "explica qué incluye y que todavía no hay copias");
   ok(/Nunca borra ni cambia lo que ya tienes/.test(cuerpo), "dice claro que restaurar nunca borra ni cambia nada");
   await captura(p, "respaldo-inicio-375.png");
 

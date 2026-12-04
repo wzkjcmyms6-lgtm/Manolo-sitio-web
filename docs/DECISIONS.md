@@ -3070,3 +3070,48 @@ cambia (usa la versión con `>=`). Pruebas: el Pinterest de mentira del Worker
 contesta 403 sin `User-Agent` (con el código de antes, 4 pruebas fallaban);
 Worker 11, lógica y Pinterest 24 (nueva: el RSS con los códigos nuevos).
 Falta: que el dueño conecte su tablero desde el iPhone.
+
+**D-169 (2026-12-03) · Perfumes: una sección para tu colección, lo que quieres
+y qué ponerte hoy.** Pedido del dueño: "una sección en Manolo sólo para
+perfumes … para que yo califique los perfumes en distintas cosas … perfumes
+que yo uso … y perfumes que me quiero comprar … para llevar un registro …
+desarróllalo de forma avanzada". (1) **Dónde**: tarjeta en Inicio y sub-panel
+`#perfumes` con **barra propia** (Colección · Hoy · ＋ · Quiero · Números, en
+violeta `#c58cff`; en claro `#7b45c4`), como Ropa; sin versículo. La ficha,
+`#perf-ficha/{id}`. (2) **Cuatro listas en un solo documento por perfume**
+(`estado`): lo tengo (frasco, decant o muestra), lo probé, lo quiero y ya no
+lo tengo; pasar de una a otra no pierde las notas ni el historial. (3)
+**Calificar**: 8 aspectos del 1 al 10 (olor, duración, proyección, estela,
+versatilidad, cumplidos, precio y calidad, originalidad), tocando el número
+(una fila de 10 de 44 px de alto: en el iPhone un deslizador no se mueve al
+tocar la barra); la nota es el promedio con el olor ×3, la duración ×1,5 y
+la estela ×0,5, o tu propia nota (de a medio punto). (4) **Lo de un perfume**:
+marca, concentración, año, perfumista, género, hasta 4 de 15 familias, la
+pirámide de notas (con más de 100 conocidas para sugerir; las familias se
+sugieren por las notas), clima, día o noche y ocasiones (si no se dicen, lo
+que más se repite en sus familias), ml, cuánto le queda, la compra, o la
+prioridad, el precio que esperas y dónde. (5) **El diario**
+(`perfumes_usos`, un documento por vez: fecha, ocasión, horas, rociadas,
+cumplidos, comentario): "Me lo puse hoy" en un toque y "cómo te fue" después;
+de ahí salen cuánto dura en tu piel, los cumplidos, cuánto te sale cada vez
+y para cuántas veces te alcanza lo que queda (0,1 ml por rociada). (6) **¿Qué
+me pongo hoy?**: el clima de Ropa (Open-Meteo, la ciudad de Ajustes de Ropa o
+La Paz, la misma caché), la ocasión y día o noche → puntos (nota, clima,
+momento, ocasión, cumplidos, rotación, favorito) con el porqué; sin internet,
+eliges el clima. (7) **Tu gusto** (las familias y notas de lo que calificas o
+usas: nota − 5,5, y 0,2 por uso) → "va con tu gusto" de 5 a 95 % en lo que
+quieres, y tus favoritas en Números. (8) **Lo compré** pasa lo que quieres a
+tu colección y ofrece Finanzas: `FinanzasNuevo.gasto` suma un `categoria`
+opcional (aditivo; Lugares sigue en Comida) y Perfumes usa "higiene"
+(Higiene y fragancias; si no está, la de siempre). Ya no lo tengo (con
+motivo) y, con buena nota, volver a comprarlo. (9) **Fotos** como Ropa
+(IndexedDB `manolo-perfumes`, 1200 y 480 px; la miniatura en la nube) y la
+**copia de seguridad** lleva `perfumes`, `perfumes_usos` y `fotosPerfumes`.
+Editar usa `update` (quitar una calificación la quita). Alternativas: una
+colección por lista (más lecturas y mover datos al comprar) o estrellas de 1
+a 5 (el dueño pidió calificar "en distintas cosas": 1 a 10 da más detalle).
+Pruebas: `npm test` → 883 (`perfumes-motor` 17; `respaldo-motor` +1); E2E
+nueva `perfumes` (123); las otras 59 suites, bien; Lighthouse: accesibilidad
+100 en las 5 pantallas; detalle en `docs/TESTING.md`. Documentación:
+`docs/PERFUMES.md`.
+
