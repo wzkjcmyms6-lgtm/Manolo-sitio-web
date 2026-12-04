@@ -28,8 +28,8 @@ dice la versión del puente (3: con outfits; 4: `/describir` también dice el
 corte y las mangas de la prenda, D-154; 5: el estilista, D-157; 6: en
 `/charla`, los outfits de antes con su nombre y lo que ya viste hoy, `hoy`,
 D-159; 7: los latidos, D-162; 8: Pinterest con cara de navegador, D-168; 9:
-los datos de un perfume, D-170); la app usa lo nuevo solo si el puente lo
-tiene.
+los datos de un perfume, D-170; 10: la foto del frasco, solo la de ese
+perfume y revisada, D-171); la app usa lo nuevo solo si el puente lo tiene.
 
 **Los datos de un perfume (versión 9, D-170).** `POST /perfume` con
 `{ nombre, marca, concentracion }` (a la IA no le llega nada más; sin nombre,
@@ -46,14 +46,25 @@ votos y fuente). Esfuerzo bajo. Si el servidor pausa la búsqueda
 (`pause_turn`), se le devuelve su respuesta tal cual para que siga (hasta 4
 vueltas). Se limpia con las listas de la app (`limpiarPerfume`) y las fuentes
 salen de lo que buscó, abrió y citó (`urlsDe`, `fuentesPerfume`: la principal
-y la de Fragrantica o Parfumo, hasta 3). **La foto**: si encontró la ficha de
-Fragrantica (`…-25967.html`), la de `fimgs.net` (375 × 500, fondo blanco); si
-no, la que dio la IA; el puente la trae (con cara de navegador; jpeg, png o
-webp, de 500 bytes a 3 MB) y va en base64. Responde `{ perfume, fuentes,
+y las fichas de Fragrantica o Parfumo de ESTE perfume, hasta 3). **La foto
+(versión 10, D-171)**: solo de páginas de ESTE perfume. Una ficha de
+Fragrantica es `/perfume/{Marca}/{Nombre}-{número}.html` (las notas y las
+noticias también terminan en un número, pero de otra cosa) y vale si la marca
+y cada palabra del nombre están en la dirección (`fragranticaDe`: si dice otra
+concentración, no; la de la misma concentración gana; la que dijo la IA en
+`fragrantica_url` va primero). En orden: la de `fimgs.net` de esa ficha (375 ×
+500, fondo blanco), la imagen principal (`og:image`) de sus páginas
+(Fragrantica, Parfumo o la principal; `paginasPerfume`, `imagenDePagina`) y la
+que dio la IA (`imagen_url`: solo una que vio escrita en una página que abrió).
+Cada una, antes de usarla, la mira la IA con `ESQUEMA_FOTO` ("¿es el frasco de
+este perfume?", esfuerzo bajo, unos 0,3 centavos; hasta 3; si falla, no
+insiste). Si ninguna pasa, `foto: null` (mejor sin foto que la de otro
+perfume). El puente la trae (con cara de navegador; jpeg, png o webp, de 500
+bytes a 3 MB) y va en base64. Responde `{ perfume, fuentes,
 foto (o null), gasto, costo }`; no lo encontró: 404 `no-encontrado` (con lo
 que costó); la IA no quiso: 422; no armó la ficha: 502. El costo suma las
-palabras (de todas las vueltas) y US$ 0,01 por búsqueda; va al gasto del mes
-una sola vez (unos US$ 0,05 a 0,20 por perfume). Lo de la red de fimgs.net y
+palabras (de todas las vueltas), US$ 0,01 por búsqueda y lo de mirar la foto;
+va al gasto del mes una sola vez (unos US$ 0,05 a 0,20 por perfume). Lo de la red de fimgs.net y
 Fragrantica no se pudo probar desde estas sesiones (no llegan): en las
 pruebas, una foto de mentira.
 

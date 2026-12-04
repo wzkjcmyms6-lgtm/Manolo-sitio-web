@@ -16,11 +16,13 @@
 const VERSION = 1;
 const MAX_LADO = 1200, CALIDAD = 0.75, MINI_LADO = 200, MINI_CALIDAD = 0.6;
 
-// cfg: { base, campo, media } → las funciones de abajo para esa base.
+// cfg: { base, campo, media, fondo } → las funciones de abajo para esa base.
 // media (px, opcional): además de la grande, una mediana para las grillas
 // (Ropa: 480 px), así el teléfono no decodifica decenas de fotos de 1200 px.
+// fondo (opcional): el color detrás de una PNG con transparencia (si no,
+// oscuro; Perfumes usa blanco, como las fotos de frascos de las tiendas, D-171).
 function crear(cfg) {
-const BASE = cfg.base, ALMACEN = "fotos", CAMPO = cfg.campo || "lugarId", MEDIA = cfg.media || 0;
+const BASE = cfg.base, ALMACEN = "fotos", CAMPO = cfg.campo || "lugarId", MEDIA = cfg.media || 0, FONDO = cfg.fondo || "#111";
 let abierta = null;
 
 function abrir() {
@@ -64,7 +66,7 @@ function mover(ids, grupoId) {
 function preparar(archivo, grupoId, extra) {
   if (!archivo || !/^image\//.test(archivo.type || "image/")) return Promise.reject(new Error("Eso no es una foto."));
   return cargar(archivo).then(({ img, url }) => {
-    const grande = dibujar(img, MAX_LADO), chica = dibujar(img, MINI_LADO), mediana = MEDIA ? dibujar(img, MEDIA) : null;
+    const grande = dibujar(img, MAX_LADO, FONDO), chica = dibujar(img, MINI_LADO, FONDO), mediana = MEDIA ? dibujar(img, MEDIA, FONDO) : null;
     URL.revokeObjectURL(url);
     return Promise.all([aBlob(grande.c, CALIDAD), mediana ? aBlob(mediana.c, MEDIA_CALIDAD) : null]).then(([blob, media]) => Object.assign({
       id: `f${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`,
@@ -90,7 +92,7 @@ function url(id, cual) {
     if (!r || !r.blob) return null;
     if (clave === id) return r.blob;
     if (r.media) return r.media;
-    return achicar(r.blob, MEDIA).then(media => guardar(Object.assign(r, { media })).then(() => media, () => media)).catch(() => r.blob);
+    return achicar(r.blob, MEDIA, FONDO).then(media => guardar(Object.assign(r, { media })).then(() => media, () => media)).catch(() => r.blob);
   }).then(b => {
     if (!b) return null;
     const u = URL.createObjectURL(b);
@@ -117,22 +119,22 @@ function medidas(ancho, alto, max) {
   const k = Math.min(1, max / Math.max(ancho, alto));
   return { ancho: Math.max(1, Math.round(ancho * k)), alto: Math.max(1, Math.round(alto * k)) };
 }
-function dibujar(img, max) {
+function dibujar(img, max, fondo) {
   const m = medidas(img.naturalWidth || img.width, img.naturalHeight || img.height, max);
   const c = document.createElement("canvas");
   c.width = m.ancho;
   c.height = m.alto;
   const g = c.getContext("2d");
-  g.fillStyle = "#111";          // las PNG con transparencia quedan sobre oscuro
+  g.fillStyle = fondo || "#111";   // las PNG con transparencia quedan sobre oscuro (o el fondo de esa sección)
   g.fillRect(0, 0, m.ancho, m.alto);
   g.drawImage(img, 0, 0, m.ancho, m.alto);
   return { c, m };
 }
 const MEDIA_CALIDAD = 0.7;
 // Una foto guardada (Blob) más chica.
-function achicar(blob, max) {
+function achicar(blob, max, fondo) {
   return cargar(blob).then(({ img, url }) => {
-    const d = dibujar(img, max);
+    const d = dibujar(img, max, fondo);
     URL.revokeObjectURL(url);
     return aBlob(d.c, MEDIA_CALIDAD);
   });

@@ -5,6 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
+import * as L from "../src/logica.js";
 
 const subtle = globalThis.crypto.subtle;
 const b64url = buf => Buffer.from(buf).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -35,6 +36,7 @@ const RSS = `<?xml version="1.0"?><rss version="2.0"><channel><title>Manolo</tit
 let pedidos = [], respuestaIA = null, rssFalla = 0, rssModo = "";   // rssModo: "403", "html" o "404" (siempre)
 const IMG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 const FRASCO = new Uint8Array(1200).map((x, i) => (i < 4 ? [0xff, 0xd8, 0xff, 0xe0][i] : i % 251));
+const FRASCO2 = new Uint8Array(900).map((x, i) => (i < 4 ? [0xff, 0xd8, 0xff, 0xe0][i] : (i * 7) % 253));   // la de Parfumo
 globalThis.fetch = async (url, init) => {
   const u = String(url instanceof Request ? url.url : url);
   const opciones = init || {};
@@ -67,6 +69,10 @@ globalThis.fetch = async (url, init) => {
   // La foto del frasco en Fragrantica (D-170): la de "perfume-thumbs" no está; la otra sí.
   if (u === "https://fimgs.net/mdimg/perfume-thumbs/375x500.25967.jpg") return r("no", 404);
   if (u === "https://fimgs.net/mdimg/perfume/375x500.25967.jpg") return r(FRASCO, 200, { "Content-Type": "image/jpeg", "Content-Length": String(FRASCO.length) });
+  // Las páginas de un perfume (D-171): Fragrantica no deja (403); Parfumo, sí, con su og:image.
+  if (/^https:\/\/www\.fragrantica\.com\//.test(u)) return r("<html>Just a moment...</html>", 403, { "Content-Type": "text/html" });
+  if (u === "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum") return r('<html><head><meta property="og:title" content="Bleu"><meta content="https://pimages.parfumo.de/720/bleu.jpg" property="og:image"></head></html>', 200, { "Content-Type": "text/html; charset=utf-8" });
+  if (u === "https://pimages.parfumo.de/720/bleu.jpg") return r(FRASCO2, 200, { "Content-Type": "image/jpeg" });
   if (/\/v1\/messages$/.test(u)) {
     // Varias respuestas seguidas (una lista): una por pedido (pause_turn).
     const c = (Array.isArray(respuestaIA) ? respuestaIA.shift() : respuestaIA) || {};
@@ -83,6 +89,10 @@ globalThis.fetch = async (url, init) => {
   return r("fuera de la prueba: " + u, 599);
 };
 const deIA = () => pedidos.filter(p => /\/v1\/messages$/.test(p.url));
+// Lo que contesta la IA al revisar la foto (D-171): ¿es el frasco?
+const FOTO_SI = { datos: { es: true, motivo: "Se lee Bleu de Chanel en el frasco." }, usage: { input_tokens: 600, output_tokens: 30 } };
+const FOTO_NO = { datos: { es: false, motivo: "Es otro perfume." }, usage: { input_tokens: 600, output_tokens: 30 } };
+const revisiones = () => deIA().map(cuerpoIA).filter(c => c.output_config && c.output_config.format);
 const cuerpoIA = p => JSON.parse(p.init.body);
 const encabezado = (p, n) => {
   const h = p.init.headers;
@@ -111,7 +121,7 @@ test("quién soy: el dueño, la versión y el gasto; los demás no pasan", async
   const r = await pedir(env, "/quien");
   assert.equal(r.status, 200);
   assert.equal(r.json.permitido, true);
-  assert.equal(r.json.version, 9, "9: los datos de un perfume (D-170)");
+  assert.equal(r.json.version, 10, "10: la foto del frasco, revisada (D-171)");
   assert.equal(r.json.lista, true);
   assert.equal(r.json.gasto.usd, 0);
   assert.equal(r.headers.get("Access-Control-Allow-Origin"), ORIGEN);
@@ -360,11 +370,11 @@ const BUSQUEDA = [
 test("perfumes: busca en internet y llama a guardar_ficha (estricta); limpia, trae la foto del frasco y suma el gasto", async () => {
   pedidos = [];
   const env = entorno();
-  respuestaIA = {
+  respuestaIA = [{
     content: BUSQUEDA.concat([{ type: "tool_use", id: "toolu_1", name: "guardar_ficha", input: FICHA }]),
     stop_reason: "tool_use",
     usage: { input_tokens: 20000, output_tokens: 1500, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, server_tool_use: { web_search_requests: 2 } }
-  };
+  }, FOTO_SI];
   const r = await pedir(env, "/perfume", { nombre: "bleu de chanel", marca: "", concentracion: "edp" });
   assert.equal(r.status, 200);
   const p = r.json.perfume;
@@ -376,11 +386,21 @@ test("perfumes: busca en internet y llama a guardar_ficha (estricta); limpia, tr
   assert.equal(r.json.foto.tipo, "image/jpeg");
   assert.equal(r.json.foto.url, "https://fimgs.net/mdimg/perfume/375x500.25967.jpg");
   assert.deepEqual(new Uint8Array(Buffer.from(r.json.foto.datos, "base64")), FRASCO, "la foto llega entera");
-  // 20.000 × 4 + 1.500 × 20 por millón, más 2 búsquedas de 1 centavo.
-  assert.equal(r.json.costo, 0.13);
-  assert.equal(r.json.gasto.usd, 0.13);
+  // 20.000 × 4 + 1.500 × 20 por millón, más 2 búsquedas de 1 centavo, más revisar la foto (600 × 4 + 30 × 20).
+  assert.equal(r.json.costo, 0.133);
+  assert.equal(r.json.gasto.usd, 0.133);
+  assert.equal(r.json.gasto.veces, 1, "una sola vez en la cuenta del mes");
+  // La IA miró la foto antes de usarla: la imagen, el perfume y el esquema.
+  const rev = revisiones();
+  assert.equal(rev.length, 1);
+  assert.equal(rev[0].messages[0].content[0].type, "image");
+  assert.equal(rev[0].messages[0].content[0].source.data, Buffer.from(FRASCO).toString("base64"));
+  assert.equal(rev[0].messages[0].content[1].text, "Perfume: Bleu de Chanel, de Chanel (Eau de Parfum).\n¿Esta foto es su frasco?");
+  assert.deepEqual(rev[0].output_config, { effort: "low", format: { type: "json_schema", schema: L.ESQUEMA_FOTO } });
+  assert.ok(!/Manolo|dueno123/.test(JSON.stringify(rev[0].system) + rev[0].messages[0].content[1].text), "tampoco al revisar la foto");
   const c = cuerpoIA(deIA()[0]);
   assert.deepEqual(c.tools.map(t => t.type || t.name), ["web_search_20260209", "web_fetch_20260209", "guardar_ficha"]);
+  assert.ok(c.tools.find(t => t.name === "guardar_ficha").input_schema.required.includes("fragrantica_url"));
   const h = c.tools.find(t => t.name === "guardar_ficha");
   assert.equal(h.strict, true);
   assert.deepEqual(h.input_schema.required.length, Object.keys(h.input_schema.properties).length);
@@ -398,25 +418,28 @@ test("perfumes: si el servidor pausa la búsqueda, sigue; si no lo encuentra o n
   const env = entorno();
   respuestaIA = [
     { content: BUSQUEDA, stop_reason: "pause_turn", usage: { input_tokens: 10000, output_tokens: 200, server_tool_use: { web_search_requests: 1 } } },
-    { content: [{ type: "tool_use", id: "toolu_2", name: "guardar_ficha", input: FICHA }], stop_reason: "tool_use", usage: { input_tokens: 12000, output_tokens: 800 } }
+    { content: [{ type: "tool_use", id: "toolu_2", name: "guardar_ficha", input: FICHA }], stop_reason: "tool_use", usage: { input_tokens: 12000, output_tokens: 800 } },
+    FOTO_SI
   ];
   const r = await pedir(env, "/perfume", { nombre: "Bleu de Chanel" });
   assert.equal(r.status, 200);
-  assert.equal(deIA().length, 2, "dos pedidos: el pausado y el que sigue");
+  assert.equal(deIA().length, 3, "dos pedidos (el pausado y el que sigue) y revisar la foto");
   const segundo = cuerpoIA(deIA()[1]);
   assert.equal(segundo.messages.length, 2);
   assert.equal(segundo.messages[1].role, "assistant");
   assert.deepEqual(segundo.messages[1].content.map(b => b.type), ["server_tool_use", "web_search_tool_result"], "devuelve lo pausado tal cual");
   // La foto sale de la ficha de Fragrantica que apareció en la búsqueda pausada.
   assert.equal(r.json.foto.url, "https://fimgs.net/mdimg/perfume/375x500.25967.jpg");
-  assert.equal(r.json.costo, Math.round(((10000 * 4 + 200 * 20 + 12000 * 4 + 800 * 20) / 1e6 + 0.01) * 10000) / 10000);
+  assert.equal(r.json.costo, Math.round(((10000 * 4 + 200 * 20 + 12000 * 4 + 800 * 20 + 600 * 4 + 30 * 20) / 1e6 + 0.01) * 10000) / 10000);
   // No lo encontró.
+  pedidos = [];
   respuestaIA = { content: [{ type: "tool_use", id: "toolu_3", name: "guardar_ficha", input: Object.assign({}, FICHA, { encontrado: false }) }], stop_reason: "tool_use" };
   const no = await pedir(env, "/perfume", { nombre: "Perfume que no existe" });
   assert.equal(no.status, 404);
   assert.equal(no.json.error, "no-encontrado");
   assert.match(no.json.mensaje, /No encontré «Perfume que no existe»/);
   assert.ok(no.json.gasto, "igual cuenta lo gastado");
+  assert.equal(revisiones().length, 0, "sin perfume, no se busca foto");
   // Contestó con texto en vez de la ficha.
   respuestaIA = { content: [{ type: "text", text: "Es un perfume de Chanel." }], stop_reason: "end_turn" };
   const raro = await pedir(env, "/perfume", { nombre: "Bleu de Chanel" });
@@ -440,12 +463,13 @@ test("perfumes: si el modelo no conoce las búsquedas de ahora, usa las de antes
   const env = entorno();
   respuestaIA = [
     { status: 400, mensaje: "tools.0: 'web_search_20260209' is not supported on this model" },
-    { content: BUSQUEDA.concat([{ type: "tool_use", id: "toolu_5", name: "guardar_ficha", input: FICHA }]), stop_reason: "tool_use" }
+    { content: BUSQUEDA.concat([{ type: "tool_use", id: "toolu_5", name: "guardar_ficha", input: FICHA }]), stop_reason: "tool_use" },
+    FOTO_SI
   ];
   const r = await pedir(env, "/perfume", { nombre: "Bleu de Chanel" });
   assert.equal(r.status, 200);
   assert.equal(r.json.perfume.nombre, "Bleu de Chanel");
-  assert.deepEqual(deIA().map(p => cuerpoIA(p).tools.map(t => t.type || t.name)),
+  assert.deepEqual(deIA().filter(p => cuerpoIA(p).tools).map(p => cuerpoIA(p).tools.map(t => t.type || t.name)),
     [["web_search_20260209", "web_fetch_20260209", "guardar_ficha"], ["web_search_20250305", "web_fetch_20250910", "guardar_ficha"]], "primero las de ahora; después, las de antes");
   // Si también falla, o es otra cosa (sin crédito), no insiste.
   pedidos = [];
@@ -462,3 +486,50 @@ test("perfumes: si el modelo no conoce las búsquedas de ahora, usa las de antes
   respuestaIA = null;
 });
 
+test("la foto (D-171): solo de las páginas de este perfume, y la IA la mira; si no es, prueba otra; si ninguna, sin foto", async () => {
+  // En la búsqueda salen otros perfumes y una nota: no sirven para la foto.
+  const OTROS = [
+    { type: "server_tool_use", id: "srvtoolu_9", name: "web_search", input: { query: "Bleu de Chanel" } },
+    { type: "web_search_tool_result", tool_use_id: "srvtoolu_9", content: [
+      { type: "web_search_result", url: "https://www.fragrantica.com/notes/Bergamot-75.html", title: "Bergamota", encrypted_content: "a", page_age: null },
+      { type: "web_search_result", url: "https://www.fragrantica.com/perfume/Dior/Sauvage-31861.html", title: "Sauvage", encrypted_content: "b", page_age: null },
+      { type: "web_search_result", url: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", title: "Bleu de Chanel EDP", encrypted_content: "c", page_age: null },
+      { type: "web_search_result", url: "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum", title: "Parfumo", encrypted_content: "d", page_age: null }
+    ] }
+  ];
+  const ficha = (extra, id) => ({ content: OTROS.concat([{ type: "tool_use", id, name: "guardar_ficha", input: Object.assign({}, FICHA, { fuente_url: "https://www.fragrantica.com/perfume/Dior/Sauvage-31861.html" }, extra) }]), stop_reason: "tool_use", usage: { input_tokens: 1000, output_tokens: 100 } });
+  // La de Fragrantica de este perfume no pasa (la IA dice que es otro): sigue con la de Parfumo.
+  pedidos = [];
+  const env = entorno();
+  respuestaIA = [ficha({}, "toolu_6"), FOTO_NO, FOTO_SI];
+  const r = await pedir(env, "/perfume", { nombre: "Bleu de Chanel" });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.foto.url, "https://pimages.parfumo.de/720/bleu.jpg", "la de Parfumo (su og:image)");
+  assert.deepEqual(new Uint8Array(Buffer.from(r.json.foto.datos, "base64")), FRASCO2);
+  assert.ok(!pedidos.some(x => /fimgs\.net\/mdimg\/perfume(-thumbs)?\/375x500\.(75|31861)\.jpg/.test(x.url)), "ni la nota ni el Sauvage");
+  assert.equal(revisiones().length, 2);
+  assert.deepEqual(r.json.fuentes.map(f => f.url), ["https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum"], "la ficha de otro perfume no es fuente");
+  assert.equal(r.json.costo, Math.round(((1000 * 4 + 100 * 20 + 2 * (600 * 4 + 30 * 20)) / 1e6) * 10000) / 10000, "también lo de revisar");
+  // Ninguna pasa: sin foto (hasta 3 revisiones; la que dio la IA, de otro perfume, tampoco).
+  pedidos = [];
+  respuestaIA = [ficha({ imagen_url: "https://tienda.ejemplo/otro.jpg" }, "toolu_7"), FOTO_NO, FOTO_NO, FOTO_NO, FOTO_SI];
+  const ninguna = await pedir(env, "/perfume", { nombre: "Bleu de Chanel" });
+  assert.equal(ninguna.status, 200);
+  assert.equal(ninguna.json.foto, null, "mejor sin foto que la de otro perfume");
+  assert.equal(revisiones().length, 2, "las que se pudieron bajar (la de la tienda no existe)");
+  // Sin ficha de este perfume en la búsqueda: no usa las de otros.
+  pedidos = [];
+  respuestaIA = [{ content: [OTROS[0], Object.assign({}, OTROS[1], { content: OTROS[1].content.slice(0, 2) }), { type: "tool_use", id: "toolu_8", name: "guardar_ficha", input: Object.assign({}, FICHA, { fuente_url: "" }) }], stop_reason: "tool_use" }];
+  const sinFicha = await pedir(env, "/perfume", { nombre: "Bleu de Chanel" });
+  assert.equal(sinFicha.json.foto, null);
+  assert.ok(!pedidos.some(x => /fimgs\.net/.test(x.url)), "no pide fotos de otros perfumes");
+  assert.equal(revisiones().length, 0);
+  // Si revisar la foto falla (400), no insiste y queda sin foto.
+  pedidos = [];
+  respuestaIA = [ficha({}, "toolu_9"), { status: 400, mensaje: "no" }, FOTO_SI];
+  const falla = await pedir(env, "/perfume", { nombre: "Bleu de Chanel" });
+  assert.equal(falla.status, 200);
+  assert.equal(falla.json.foto, null);
+  assert.equal(revisiones().length, 1, "una sola vez");
+  respuestaIA = null;
+});

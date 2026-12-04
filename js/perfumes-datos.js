@@ -13,7 +13,8 @@
 "use strict";
 const M = window.PerfumesMotor;
 if (!M) return;
-const Fotos = window.FotosLocales ? window.FotosLocales.crear({ base: "manolo-perfumes", campo: "perfumeId", media: 480 }) : null;
+// Fondo blanco detrás de una PNG transparente: como las fotos de frascos de las tiendas (D-171).
+const Fotos = window.FotosLocales ? window.FotosLocales.crear({ base: "manolo-perfumes", campo: "perfumeId", media: 480, fondo: "#ffffff" }) : null;
 const usuario = () => db.collection("users").doc(currentUser.uid);
 const col = n => usuario().collection(n);
 const FV = () => firebase.firestore.FieldValue;

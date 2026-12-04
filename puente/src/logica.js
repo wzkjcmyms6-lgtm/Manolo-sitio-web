@@ -889,7 +889,7 @@ const listaNotas = d => ({ type: "array", items: { type: "string" }, description
 export const ESQUEMA_PERFUME = {
   type: "object",
   additionalProperties: false,
-  required: ["encontrado", "nombre", "marca", "concentracion", "anio", "perfumista", "genero", "familias", "notas", "resena", "duracion", "estela", "clima", "momento", "ocasiones", "situacion", "descripcion", "parecidos", "fuente_url", "imagen_url"],
+  required: ["encontrado", "nombre", "marca", "concentracion", "anio", "perfumista", "genero", "familias", "notas", "resena", "duracion", "estela", "clima", "momento", "ocasiones", "situacion", "descripcion", "parecidos", "fuente_url", "fragrantica_url", "imagen_url"],
   properties: {
     encontrado: { type: "boolean", description: "true si encontraste este perfume (o el que casi seguro buscan)" },
     nombre: { type: "string", description: "El nombre del perfume, sin la marca" },
@@ -917,7 +917,8 @@ export const ESQUEMA_PERFUME = {
     descripcion: { type: "string", description: "1 o 2 frases simples de cómo huele" },
     parecidos: { type: "array", items: { type: "string" }, description: "Hasta 4 perfumes que se le parecen, con la marca" },
     fuente_url: { type: "string", description: "La página de donde sacaste los datos" },
-    imagen_url: { type: "string", description: "Una foto del frasco (https) si la viste; si no, vacío" }
+    fragrantica_url: { type: "string", description: "La página de ESTE perfume (esta versión) en Fragrantica, si la viste; si no, vacío" },
+    imagen_url: { type: "string", description: "Una imagen del frasco que viste escrita en una página que abriste; nunca inventada; si no, vacío" }
   }
 };
 export function instruccionesPerfume() {
@@ -939,7 +940,8 @@ Cada dato:
 - descripcion: 1 o 2 frases simples de cómo huele.
 - parecidos: hasta 4 perfumes que la comunidad dice que se le parecen, con la marca ("Sauvage de Dior").
 - fuente_url: la página de donde sacaste la mayoría de los datos (la de Fragrantica, si la usaste).
-- imagen_url: la dirección (https) de una foto del frasco si la viste; si no, vacío.`;
+- fragrantica_url: la dirección exacta de la página de ESTE perfume en Fragrantica (de esta versión: https://www.fragrantica.com/perfume/Marca/Nombre-12345.html), si la viste en la búsqueda; no la de otro perfume, ni una noticia o una nota. Si no, vacío.
+- imagen_url: solo la dirección (https) de una imagen del frasco que viste escrita en una página que abriste con web_fetch. Nunca la inventes ni la armes; si no, vacío.`;
 }
 // Lo que manda la app → { nombre, marca, concentracion } o null.
 export function entradaPerfume(c) {
@@ -987,7 +989,7 @@ export function limpiarPerfume(x) {
     clima: solo(o.clima, CLIMAS, 3), momento: solo(o.momento, MOMENTOS, 2), ocasiones: solo(o.ocasiones, OCASIONES_PERFUME, 6),
     situacion: corto(o.situacion, 220), descripcion: corto(o.descripcion, 400),
     parecidos: (Array.isArray(o.parecidos) ? o.parecidos : []).map(p => corto(p, 80)).filter(Boolean).slice(0, 4),
-    fuenteUrl: httpsOk(o.fuente_url), imagenUrl: httpsOk(o.imagen_url)
+    fuenteUrl: httpsOk(o.fuente_url), fragranticaUrl: httpsOk(o.fragrantica_url), imagenUrl: httpsOk(o.imagen_url)
   };
 }
 // Todas las direcciones que aparecen en la respuesta (búsquedas, páginas
@@ -1004,25 +1006,131 @@ export function urlsDe(contenido) {
   return xs;
 }
 const dominio = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
-// Las fuentes para mostrar: la principal y, si hay, la ficha de Fragrantica o
-// de Parfumo que encontró (hasta 3).
+// ---- Solo lo de ESTE perfume (D-171) ----
+// En la búsqueda aparecen páginas de otros perfumes (otra versión, los
+// parecidos, una noticia, una nota): las fuentes y la foto salen solo de las
+// páginas que son de este perfume (la marca y cada palabra del nombre en la
+// dirección).
+const plano = s => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const palabrasDe = s => plano(s).split(/[^a-z0-9]+/).filter(Boolean);
+const letrasDe = s => plano(s).replace(/[^a-z0-9]/g, "");
+const decodificar = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };
+// La concentración que dice una dirección (después del nombre), o "".
+function concentracionDir(palabras) {
+  const t = ` ${palabras.join(" ")} `;
+  if (/ eau de toilette /.test(t)) return "edt";
+  if (/ eau de parfum /.test(t)) return "edp";
+  if (/ eau de cologne /.test(t)) return "edc";
+  if (/ extrait /.test(t)) return "extrait";
+  if (/ elixir /.test(t)) return "elixir";
+  if (/ parfum /.test(t)) return "parfum";
+  return "";
+}
+// ¿La dirección es de este perfume? 0: no (otra marca, otro nombre u otra
+// concentración); 1: sí, sin decir la concentración; 2: sí, con la misma.
+const vale = (w, x) => x === w || (w.length === 1 && x[0] === w);   // "N°5": la "n" vale por "no"
+function cuantoCoincide(marcaDir, nombreDir, p) {
+  const md = letrasDe(marcaDir), mp = letrasDe(p && p.marca);
+  if (!md || !mp || !(md.includes(mp) || mp.includes(md))) return 0;
+  const enDir = palabrasDe(nombreDir), del = palabrasDe(p.nombre);
+  if (!del.length || !del.every(w => enDir.some(x => vale(w, x)))) return 0;
+  // Lo que sigue al nombre ("Bleu-de-Chanel-Eau-de-Parfum" → "eau de parfum"):
+  // así la concentración que es parte del nombre ("Sauvage Elixir") no cuenta.
+  let i = 0;
+  while (i < del.length && i < enDir.length && vale(del[i], enDir[i])) i++;
+  const c = concentracionDir(i === del.length ? enDir.slice(i) : enDir);
+  const pc = p.concentracion === "colonia" ? "edc" : p.concentracion;
+  if (c && pc && c !== pc) return 0;
+  return c && c === pc ? 2 : 1;
+}
+// La que más coincide (la primera, si empatan) → la ficha o null.
+function mejorFicha(xs, leer, p) {
+  let mejor = null, puntos = 0;
+  xs.forEach(u => { const f = leer(u); const n = f ? cuantoCoincide(f.marca, f.nombre, p) : 0; if (n > puntos) { mejor = f; puntos = n; } });
+  return mejor;
+}
+// Una ficha de perfume de Fragrantica: /perfume/{Marca}/{Nombre}-{número}.html
+// (/parfum/… en otros idiomas) → { url, marca, nombre, id } o null. Las
+// noticias y las notas (/notes/Bergamot-75.html) también terminan en un número,
+// pero de otra cosa.
+export function fichaFragrantica(url) {
+  const u = String(url || "").trim();
+  const m = /^https:\/\/(?:www\.)?fragrantica\.[a-z.]{2,8}\/[^/?#]+\/([^/?#]+)\/([^/?#]+)-(\d{2,7})\.html(?:[?#].*)?$/i.exec(u);
+  return m ? { url: u, marca: decodificar(m[1]), nombre: decodificar(m[2]), id: m[3] } : null;
+}
+// Una ficha de Parfumo: /Perfumes/{Marca}/{nombre} → { url, marca, nombre } o null.
+export function fichaParfumo(url) {
+  const u = String(url || "").trim();
+  const m = /^https:\/\/(?:www\.)?parfumo\.[a-z.]{2,8}\/[^/?#]+\/([^/?#]+)\/([^/?#]+?)\/?(?:[?#].*)?$/i.exec(u);
+  return m ? { url: u, marca: decodificar(m[1]), nombre: decodificar(m[2]) } : null;
+}
+// El número de una ficha de Fragrantica (…/Bleu-de-Chanel-Eau-de-Parfum-25967.html → "25967").
+export function fragranticaId(url) { const f = fichaFragrantica(url); return f ? f.id : null; }
+// La ficha de Fragrantica de este perfume: de la que dijo la IA, la fuente y
+// las de la búsqueda, la que más coincide (la misma concentración gana); si
+// ninguna es de este perfume, null.
+export function fragranticaDe(p, urls) {
+  return mejorFicha([p.fragranticaUrl, p.fuenteUrl].concat((urls || []).map(u => u.url)), fichaFragrantica, p);
+}
+function parfumoDe(p, urls) {
+  return mejorFicha([p.fuenteUrl].concat((urls || []).map(u => u.url)), fichaParfumo, p);
+}
+// Las fuentes para mostrar (hasta 3): la principal (si es de este perfume o de
+// otra página que no es ficha de otro) y las fichas de Fragrantica y Parfumo
+// de este perfume. La ficha de otro perfume no es fuente de este.
 export function fuentesPerfume(p, urls) {
   const xs = [];
-  const poner = (url, titulo) => { if (url && !xs.some(x => x.url === url)) xs.push({ url, titulo: titulo || dominio(url) }); };
-  if (p.fuenteUrl) poner(p.fuenteUrl, (urls.find(u => u.url === p.fuenteUrl) || {}).titulo);
-  urls.filter(u => /fragrantica\.|parfumo\./.test(dominio(u.url))).forEach(u => poner(u.url, u.titulo));
+  const titulo = url => ((urls || []).find(u => u.url === url) || {}).titulo;
+  const poner = url => { if (url && !xs.some(x => x.url === url)) xs.push({ url, titulo: titulo(url) || dominio(url) }); };
+  const fr = fragranticaDe(p, urls), pa = parfumoDe(p, urls);
+  const deOtro = u => (fichaFragrantica(u) && !(fr && fr.url === u)) || (fichaParfumo(u) && !(pa && pa.url === u));
+  if (p.fuenteUrl && !deOtro(p.fuenteUrl)) poner(p.fuenteUrl);
+  if (fr) poner(fr.url);
+  if (pa) poner(pa.url);
   return xs.slice(0, 3);
 }
-// El número de la ficha en Fragrantica (…/Bleu-de-Chanel-Eau-de-Parfum-25967.html → 25967).
-export function fragranticaId(url) {
-  const m = /^https:\/\/(?:www\.)?fragrantica\.[a-z.]{2,8}\/[^?#]*-(\d{2,7})\.html(?:[?#].*)?$/i.exec(String(url || ""));
-  return m ? m[1] : null;
-}
-// Las fotos posibles del frasco, en orden: la de Fragrantica (fondo blanco,
-// 375 × 500) y la que vio la IA.
+// Las fotos posibles del frasco, en orden: la de la ficha de Fragrantica de
+// ESTE perfume (fondo blanco, 375 × 500). Las otras (la imagen de sus páginas y
+// la que vio la IA) van después, en paginasPerfume y imagenUrl.
 export function imagenesPerfume(p, urls) {
-  const id = [p.fuenteUrl].concat((urls || []).map(u => u.url)).map(fragranticaId).find(Boolean);
-  const xs = id ? [`https://fimgs.net/mdimg/perfume-thumbs/375x500.${id}.jpg`, `https://fimgs.net/mdimg/perfume/375x500.${id}.jpg`] : [];
-  if (p.imagenUrl) xs.push(p.imagenUrl);
-  return [...new Set(xs)].slice(0, 4);
+  const f = fragranticaDe(p, urls);
+  return f ? [`https://fimgs.net/mdimg/perfume-thumbs/375x500.${f.id}.jpg`, `https://fimgs.net/mdimg/perfume/375x500.${f.id}.jpg`] : [];
 }
+// Las páginas de este perfume para buscar su imagen principal (og:image): la
+// ficha de Fragrantica, la de Parfumo y la principal (hasta 2).
+export function paginasPerfume(p, urls) {
+  const fr = fragranticaDe(p, urls), pa = parfumoDe(p, urls);
+  const xs = [fr && fr.url, pa && pa.url];
+  if (p.fuenteUrl && !fichaFragrantica(p.fuenteUrl) && !fichaParfumo(p.fuenteUrl)) xs.push(p.fuenteUrl);
+  return [...new Set(xs.filter(Boolean))].slice(0, 2);
+}
+// La imagen principal de una página (og:image o twitter:image), si es https.
+export function imagenDePagina(html, base) {
+  const metas = String(html || "").slice(0, 600000).match(/<meta\b[^>]*>/gi) || [];
+  for (const m of metas) {
+    const prop = (/\b(?:property|name)\s*=\s*["']([^"']+)["']/i.exec(m) || [])[1];
+    if (!prop || !/^(og:image(:secure_url|:url)?|twitter:image(:src)?)$/i.test(prop.trim())) continue;
+    const c = (/\bcontent\s*=\s*["']([^"']+)["']/i.exec(m) || [])[1];
+    if (!c) continue;
+    try { const u = new URL(c.replace(/&amp;/g, "&").trim(), base); if (u.protocol === "https:" && u.href.length <= 500) return u.href; } catch (e) { /* no es una dirección */ }
+  }
+  return "";
+}
+// ¿La foto es el frasco de este perfume? La IA la mira antes de usarla.
+export const ESQUEMA_FOTO = {
+  type: "object",
+  additionalProperties: false,
+  required: ["es", "motivo"],
+  properties: {
+    es: { type: "boolean", description: "true solo si es el frasco de ESE perfume" },
+    motivo: { type: "string", description: "Una frase corta" }
+  }
+};
+export function instruccionesFoto() {
+  return `Revisas fotos para la ficha de un perfume en una colección personal. Te dan una foto y el perfume.
+- es = true solo si la foto muestra el frasco de ESE perfume (la marca y el nombre se leen en el frasco o en su caja, o el frasco es inconfundible) y el frasco es lo principal de la foto.
+- es = false si es otro perfume (también otra versión de la misma línea con otro frasco o con otra concentración escrita), varios perfumes distintos, solo la caja, un logo, un aviso, una persona, un dibujo, o si no se puede saber.
+- motivo: una frase corta en español.`;
+}
+const NOMBRE_CONC = { extrait: "Extrait de Parfum", parfum: "Parfum", elixir: "Elixir", edp: "Eau de Parfum", edt: "Eau de Toilette", edc: "Eau de Cologne", colonia: "Colonia", body: "Body mist" };
+export const textoFoto = p => `Perfume: ${p.nombre}${p.marca ? `, de ${p.marca}` : ""}${NOMBRE_CONC[p.concentracion] ? ` (${NOMBRE_CONC[p.concentracion]})` : ""}.\n¿Esta foto es su frasco?`;

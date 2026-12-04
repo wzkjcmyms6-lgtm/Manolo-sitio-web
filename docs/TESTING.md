@@ -1,6 +1,20 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-04 (Perfumes: la foto del frasco, D-171): `npm test` → **893**
+  (`puente-logica` +1: una nota o una noticia de Fragrantica no es ficha; la
+  ficha de este perfume —marca, cada palabra del nombre, la misma
+  concentración gana, otra no—, con "N°5", "Sauvage Elixir" y tildes; las
+  fuentes sin fichas de otros perfumes; la imagen principal de una página;
+  el esquema de mirar la foto). El Worker: **15** (+1: la de Fragrantica no
+  pasa y sigue con la de Parfumo; ninguna pasa → sin foto; sin ficha de este
+  perfume no pide fotos de otros; si mirar la foto falla, no insiste; el
+  costo suma lo de mirarla). E2E `perfumes`: **181** (+7: ya tenía foto → se
+  ofrece y la suya se queda; cancelar borra la ofrecida; "Usar esta foto" la
+  pone y al guardar se borra la de antes; sin foto segura lo dice; la foto
+  de la tarjeta, vertical 3:4; una PNG transparente queda sobre blanco).
+  `lugares`, `ropa`, `respaldo` (las fotos de siempre, sobre oscuro) y
+  `tema-claro`, bien. Puente versión 10, instalado.
 - 2026-12-04 (Perfumes: sus datos de internet, D-170): `npm test` → **892**
   (`perfumes-motor` **21**, +4: la respuesta del puente con las listas de
   Manolo —familias, notas sin repetir, la reseña con el link de su fuente—,
@@ -823,6 +837,13 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
+
+**Perfumes: la foto del frasco (2026-12-04, D-171)**
+- [ ] Abre uno de los perfumes que buscaste con la foto equivocada, toca
+  "Buscar de nuevo" (en "Lo que dice la comunidad"), espera y toca "Usar esta
+  foto" si es la de tu perfume; guarda. ¿Ahora es la correcta?
+- [ ] Busca un perfume nuevo: ¿la foto es la de ese perfume? Si no trae
+  foto, dice "No encontré una foto segura": ponle una tú.
 
 **Perfumes: sus datos de internet (2026-12-04, D-170)**
 - [ ] Perfumes › "+" › "Lo quiero": escribe solo el nombre de un perfume que

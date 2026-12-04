@@ -10,7 +10,8 @@
 // Rutas: GET /quien, GET /gasto, POST /tope; IA: POST /describir,
 // /inspiracion, /look, /estilo, /outfits, /charla, /opinar, /opinion y
 // /perfume (D-170: busca en internet los datos de un perfume y trae la foto
-// del frasco) (con ?latidos=1, la respuesta sale enseguida y late mientras la
+// del frasco; D-171: solo la de ese perfume, y la IA la mira antes de usarla)
+// (con ?latidos=1, la respuesta sale enseguida y late mientras la
 // IA piensa: conLatidos); Pinterest: POST /pinterest/tablero, /pinterest/pin,
 // /pinterest/imagen.
 // Lógica sin red (y sus pruebas): ./logica.js, ./pinterest.js y
@@ -20,7 +21,7 @@ import * as L from "./logica.js";
 import * as P from "./pinterest.js";
 
 // Lo que este puente sabe hacer (la app lo mira para mostrar o no lo nuevo).
-const VERSION = 9;   // 2: Pinterest e inspiración (D-148); 3: outfits (D-149); 4: el corte y las mangas (D-154); 5: el estilista (D-157); 6: recuerda lo del día (D-159); 7: latidos (D-162); 8: Pinterest con cara de navegador (D-168); 9: los datos de un perfume (D-170)
+const VERSION = 10;   // 2: Pinterest e inspiración (D-148); 3: outfits (D-149); 4: el corte y las mangas (D-154); 5: el estilista (D-157); 6: recuerda lo del día (D-159); 7: latidos (D-162); 8: Pinterest con cara de navegador (D-168); 9: los datos de un perfume (D-170); 10: la foto del frasco, solo la de ese perfume y revisada (D-171)
 
 let jwks = null;   // { llaves, vence }
 async function llaves() {
@@ -231,10 +232,10 @@ async function buscarPerfume(env, e) {
     else if (r.stop_reason === "pause_turn") messages.push({ role: "assistant", content: r.content });
     else break;
   }
-  const gasto = await sumarGasto(env, usd);
-  if (r && r.stop_reason === "refusal") return { status: 422, cuerpo: { error: "rechazo", mensaje: "La IA no quiso buscar ese perfume.", gasto } };
-  if (!ficha || typeof ficha !== "object") return { status: 502, cuerpo: { error: "respuesta", mensaje: "La IA no pudo armar la ficha. Intenta de nuevo.", gasto } };
-  return { ficha, contenido, gasto, costo: L.redondo(usd) };
+  if (r && r.stop_reason === "refusal") return { status: 422, cuerpo: { error: "rechazo", mensaje: "La IA no quiso buscar ese perfume.", gasto: await sumarGasto(env, usd) } };
+  if (!ficha || typeof ficha !== "object") return { status: 502, cuerpo: { error: "respuesta", mensaje: "La IA no pudo armar la ficha. Intenta de nuevo.", gasto: await sumarGasto(env, usd) } };
+  // Lo gastado se suma después, junto con lo de revisar la foto.
+  return { ficha, contenido, usd, ia };
 }
 // Los bytes de una imagen → base64 (de a pedazos: una foto grande no entra de una).
 function aBase64(buf) {
@@ -243,20 +244,77 @@ function aBase64(buf) {
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
   return btoa(s);
 }
-// La foto del frasco (la primera que se pueda traer), para guardarla en el
-// teléfono: { tipo, datos (base64), url } o null.
+// ---- La foto del frasco (D-171): solo la de ESTE perfume, y revisada ----
+// Las que se prueban, en orden: la de su ficha de Fragrantica (de este perfume:
+// la marca y el nombre en la dirección), la imagen principal (og:image) de
+// sus páginas y la que vio la IA. Cada una, antes de usarla, la mira la IA
+// ("¿es el frasco de este perfume?", unos 0,3 centavos); hasta 3. Si ninguna
+// pasa, sin foto: mejor ninguna que la de otro perfume.
 const MAX_FOTO_PERFUME = 3e6;
-async function fotoPerfume(urls) {
-  for (const u of urls) {
-    const r = await traer(u, 1);
-    if (!r || !r.ok) continue;
-    const tipo = (r.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
-    if (!["image/jpeg", "image/png", "image/webp"].includes(tipo) || Number(r.headers.get("Content-Length") || 0) > MAX_FOTO_PERFUME) continue;
-    const buf = await r.arrayBuffer().catch(() => null);
-    if (!buf || buf.byteLength < 500 || buf.byteLength > MAX_FOTO_PERFUME) continue;
-    return { tipo, datos: aBase64(buf), url: u };
+async function bajar(url, accept) {
+  try { return await fetch(url, { headers: Object.assign({ Accept: accept }, NAVEGADOR), redirect: "follow" }); } catch (e) { return null; }
+}
+// Una imagen → { tipo, datos (base64), url } o null (no es jpeg, png ni webp, o es muy chica o muy grande).
+async function bajarImagen(url) {
+  const r = await bajar(url, "image/jpeg,image/png,image/webp;q=0.9,*/*;q=0.1");
+  if (!r || !r.ok) return null;
+  const tipo = (r.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+  if (!["image/jpeg", "image/png", "image/webp"].includes(tipo) || Number(r.headers.get("Content-Length") || 0) > MAX_FOTO_PERFUME) return null;
+  const buf = await r.arrayBuffer().catch(() => null);
+  if (!buf || buf.byteLength < 500 || buf.byteLength > MAX_FOTO_PERFUME) return null;
+  return { tipo, datos: aBase64(buf), url };
+}
+// La imagen principal de una página (og:image), o "".
+async function imagenDe(url) {
+  const r = await bajar(url, "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5");
+  if (!r || !r.ok || !/html/i.test(r.headers.get("Content-Type") || "")) return "";
+  const html = await r.text().catch(() => "");
+  return L.imagenDePagina(html, url);
+}
+// ¿Es el frasco de este perfume? → { es, usd, fallo }
+async function esElFrasco(env, ia, foto, p) {
+  try {
+    const r = await ia.beta.messages.create({
+      model: env.MODELO,
+      max_tokens: 2000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: L.instruccionesFoto(),
+      output_config: { effort: "low", format: { type: "json_schema", schema: L.ESQUEMA_FOTO } },
+      messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: foto.tipo, data: foto.datos } }, { type: "text", text: L.textoFoto(p) }] }]
+    });
+    const textos = (r.content || []).filter(b => b.type === "text");
+    let d = null;
+    try { d = JSON.parse(textos.length ? textos[textos.length - 1].text : ""); } catch (e) { d = null; }
+    return { es: !!(d && d.es === true && r.stop_reason !== "refusal"), usd: L.costo(r.usage) };
+  } catch (e) {
+    console.log("IA (foto):", e && e.status, e && e.message);
+    return { es: false, usd: 0, fallo: true };
   }
-  return null;
+}
+// → { foto ({ tipo, datos, url }) o null, usd (lo que costó revisarlas) }
+async function fotoPerfume(env, ia, p, urls) {
+  let usd = 0, revisadas = 0, parar = false;
+  const vistas = new Set();
+  const probar = async url => {
+    if (!url || vistas.has(url) || parar || revisadas >= 3) return null;
+    vistas.add(url);
+    const f = await bajarImagen(url);
+    if (!f) return null;
+    revisadas++;
+    const c = await esElFrasco(env, ia, f, p);
+    usd += c.usd;
+    if (c.fallo) parar = true;
+    return c.es ? f : null;
+  };
+  for (const u of L.imagenesPerfume(p, urls)) { const f = await probar(u); if (f) return { foto: f, usd }; }
+  for (const pag of L.paginasPerfume(p, urls)) {
+    if (parar || revisadas >= 3) break;
+    const f = await probar(await imagenDe(pag));
+    if (f) return { foto: f, usd };
+  }
+  const f = await probar(p.imagenUrl);
+  return { foto: f, usd };
 }
 async function perfume(env, cuerpo) {
   const e = L.entradaPerfume(cuerpo);
@@ -264,10 +322,11 @@ async function perfume(env, cuerpo) {
   const r = await buscarPerfume(env, e);
   if (r.cuerpo) return [r.status, r.cuerpo];
   const p = L.limpiarPerfume(r.ficha);
-  if (!p.encontrado) return [404, { error: "no-encontrado", mensaje: `No encontré «${e.nombre}» en internet. Revisa cómo se escribe (y la marca) o llénalo a mano.`, gasto: r.gasto, costo: r.costo }];
+  if (!p.encontrado) return [404, { error: "no-encontrado", mensaje: `No encontré «${e.nombre}» en internet. Revisa cómo se escribe (y la marca) o llénalo a mano.`, gasto: await sumarGasto(env, r.usd), costo: L.redondo(r.usd) }];
   const urls = L.urlsDe(r.contenido);
-  const foto = await fotoPerfume(L.imagenesPerfume(p, urls)).catch(() => null);
-  return [200, { perfume: p, fuentes: L.fuentesPerfume(p, urls), foto, gasto: r.gasto, costo: r.costo }];
+  const f = await fotoPerfume(env, r.ia, p, urls).catch(() => ({ foto: null, usd: 0 }));
+  const usd = r.usd + f.usd;
+  return [200, { perfume: p, fuentes: L.fuentesPerfume(p, urls), foto: f.foto, gasto: await sumarGasto(env, usd), costo: L.redondo(usd) }];
 }
 
 // ---- Latidos (D-162) ----

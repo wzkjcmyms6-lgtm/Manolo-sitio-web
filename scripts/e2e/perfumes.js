@@ -572,6 +572,14 @@ const FICHAS = {
       parecidos: ["Club de Nuit Intense"], fuenteUrl: "https://www.parfumo.com/Perfumes/Creed/Aventus", imagenUrl: "" },
     fuentes: [{ url: "https://www.parfumo.com/Perfumes/Creed/Aventus", titulo: "Aventus - Parfumo" }],
     foto: { tipo: "image/png", datos: FRASCO, url: "https://ejemplo.com/aventus.png" }, costo: 0.09
+  },
+  // Sin una foto segura (D-171): el puente no manda ninguna.
+  "terre d'hermès": {
+    perfume: { encontrado: true, nombre: "Terre d'Hermès", marca: "Hermès", concentracion: "edt", anio: 2006, perfumista: "Jean-Claude Ellena", genero: "masculino",
+      familias: ["amaderado", "citrico"], notas: { salida: ["Naranja", "Pomelo"], corazon: ["Pimienta"], fondo: ["Vetiver", "Cedro"] },
+      resena: null, duracion: "larga", estela: "moderada", clima: ["templado"], momento: ["dia"], ocasiones: ["trabajo"],
+      situacion: "", descripcion: "", parecidos: [], fuenteUrl: "", imagenUrl: "" },
+    fuentes: [], foto: null, costo: 0.08
   }
 };
 function puenteFalso(o) {
@@ -600,11 +608,37 @@ function puenteFalso(o) {
   };
   return est;
 }
+// Una foto de frasco de prueba (dibujada en la página, fondo blanco como la de Fragrantica).
+// png: sin fondo (transparente), como las de algunas tiendas.
+async function frascoDePrueba(browser, vidrio, tapa, png) {
+  const pg = await browser.newPage();
+  const b64 = await pg.evaluate(([vidrio, tapa, png]) => {
+    const c = document.createElement("canvas"); c.width = 375; c.height = 500;
+    const g = c.getContext("2d");
+    if (!png) { g.fillStyle = "#ffffff"; g.fillRect(0, 0, 375, 500); }
+    g.fillStyle = "rgba(0,0,0,0.08)"; g.beginPath(); g.ellipse(187, 455, 112, 14, 0, 0, Math.PI * 2); g.fill();
+    const grad = g.createLinearGradient(78, 0, 297, 0);
+    grad.addColorStop(0, vidrio[0]); grad.addColorStop(0.45, vidrio[1]); grad.addColorStop(1, vidrio[0]);
+    g.fillStyle = grad; g.beginPath(); g.roundRect(78, 178, 219, 272, 18); g.fill();
+    g.fillStyle = "rgba(255,255,255,0.18)"; g.beginPath(); g.roundRect(96, 192, 26, 240, 12); g.fill();
+    g.fillStyle = "#c8ccd2"; g.fillRect(160, 150, 55, 30);
+    g.fillStyle = tapa; g.beginPath(); g.roundRect(126, 70, 123, 84, 10); g.fill();
+    g.fillStyle = "rgba(255,255,255,0.88)"; g.font = "600 19px Georgia, serif"; g.textAlign = "center";
+    g.fillText("EAU DE PARFUM", 187, 330);
+    return png ? c.toDataURL("image/png").split(",")[1] : c.toDataURL("image/jpeg", 0.9).split(",")[1];
+  }, [vidrio, tapa, !!png]);
+  await pg.close();
+  return b64;
+}
 const abrirIA = (browser, base, seed, est, o) => abrir(browser, base, { __SEED__: seed || {}, "manolo.puente": PUENTE }, Object.assign({ zona: ZONA, fecha: FECHA, ancho: 390, rutas: est.rutas }, o || {}));
 const iaCaja = p => txt(p, enForm("[data-pf-ia]"));
 const marcado = (p, nombre) => p.$$eval(enForm(`input[name="${nombre}"]:checked`), els => els.map(e => e.value).join(","));
 async function conIA(browser, base) {
   console.log("\nPerfumes: sus datos de internet, con la IA (puente de mentira)");
+  FICHAS["bleu de chanel"].foto.tipo = "image/jpeg";
+  FICHAS["bleu de chanel"].foto.datos = await frascoDePrueba(browser, ["#0b1a33", "#27406b"], "#16181c");
+  FICHAS.aventus.foto.tipo = "image/png";   // transparente: tiene que quedar sobre blanco
+  FICHAS.aventus.foto.datos = await frascoDePrueba(browser, ["#121212", "#3a3a3a"], "#d6d6d6", true);
   // Sin puente (o con uno de antes): no hay botón.
   let p = await abrirP(browser, base, SEED, { hash: "#perf-ficha/aventus" });
   await p.waitForTimeout(500);
@@ -673,6 +707,37 @@ async function conIA(browser, base) {
   ok(!chicosCom.length, `botones y links de 44 px${chicosCom.length ? `: ${JSON.stringify(chicosCom)}` : ""}`);
   ok(await sobra(p) <= 0, "sin scroll de costado en la ficha");
 
+  // "Buscar de nuevo" en uno que ya tiene foto (D-171): la que encontró se ofrece, no se pone sola.
+  const fotoAntes = doc.fotos[0].id;
+  await p.click('#pf-ficha [data-pff="buscar"]');
+  await p.waitForSelector(enForm(".pf-ia-oferta"), { timeout: 8000 });
+  await p.waitForTimeout(250);
+  ok(/Encontré esta foto del frasco\. ¿La usas en vez de la que tiene\?/.test(await iaCaja(p)) && await p.$eval(enForm(".pf-form-img img"), i => i.dataset.foto) === fotoAntes,
+    "ya tenía foto: la que encontró se ofrece y la suya se queda");
+  await p.click(enForm('.ro-form-botones [data-cerrar-hoja]'));
+  await p.waitForTimeout(500);
+  ok(!(await fotosIDB(p)).some(f => f.perfumeId === "borrador") && (await docs(p))[id].fotos[0].id === fotoAntes, "si cancelas, la ofrecida se borra del teléfono y no cambia nada");
+  await p.click('#pf-ficha [data-pff="buscar"]');
+  await p.waitForSelector(enForm(".pf-ia-oferta"), { timeout: 8000 });
+  await p.waitForTimeout(250);
+  await p.evaluate(() => { const panel = document.querySelector(".pf-hoja-form:not([hidden]) .budget-sheet-panel"); const o = panel && panel.querySelector(".pf-ia-oferta"); if (o) panel.scrollTop = o.offsetTop - 260; });
+  await p.waitForTimeout(150);
+  await captura(p, "perfumes-ia-oferta-390.png");
+  await p.click(enForm("[data-pf-usar-foto]"));
+  await p.waitForTimeout(400);
+  const fotoUsada = await p.$eval(enForm(".pf-form-img img"), i => i.dataset.foto);
+  ok(fotoUsada !== fotoAntes && !(await p.$(enForm(".pf-ia-oferta"))) && /Puso la foto/.test(await iaCaja(p)), "«Usar esta foto» la pone en el formulario");
+  await guardarForm(p);
+  const fotos2 = await fotosIDB(p);
+  ok((await docs(p))[id].fotos[0].id === fotoUsada && fotos2.some(f => f.id === fotoUsada && f.perfumeId === id) && !fotos2.some(f => f.id === fotoAntes) && !fotos2.some(f => f.perfumeId === "borrador"),
+    "al guardar: la nueva queda con su perfume y la de antes se borra");
+  // En lo que quieres, la tarjeta muestra el frasco entero (vertical, 3:4).
+  await ir(p, "#perf-quiero");
+  await p.waitForTimeout(600);
+  const forma = await p.$eval("#pf-quiero .pf-card .ro-foto img", img => { const r = img.parentElement.getBoundingClientRect(); return Math.round((r.width / r.height) * 100) / 100; }).catch(() => 0);
+  ok(forma === 0.75, `la foto de la tarjeta, vertical 3:4 (${forma})`);
+  await captura(p, "perfumes-ia-quiero-390.png");
+
   // Desde la ficha de uno que ya tienes: lo tuyo se queda; solo llena lo vacío.
   await ir(p, "#perf-ficha/aventus");
   await p.waitForTimeout(400);
@@ -687,6 +752,13 @@ async function conIA(browser, base) {
   ok(/Abedul/.test(await txt(p, enForm('[data-pf-notas="corazon"]'))) && (await txt(p, enForm('[data-pf-notas="fondo"]'))) === "Almizcle", "llena el corazón (vacío); tu fondo se queda");
   ok(/Puso la foto, la concentración, las notas, el clima, de día o de noche, las ocasiones, el año, el perfumista, para quién es y la reseña de la comunidad\./.test(await iaCaja(p)), "dice qué llenó (sin las familias, que ya tenías)");
   ok(/8,4 de 10 \(9\.100 votos en Parfumo\)/.test(await iaCaja(p)), "la reseña de 10 (Parfumo)");
+  const esquina = await p.$eval(enForm(".pf-form-img img"), img => new Promise(res => {
+    const i = new Image();
+    i.onload = () => { const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext("2d"); g.drawImage(i, 0, 0); res([...g.getImageData(3, 3, 1, 1).data].slice(0, 3)); };
+    i.onerror = () => res([]);
+    i.src = img.src;
+  }));
+  ok(esquina.length === 3 && esquina.every(v => v >= 235), `una foto sin fondo (PNG transparente) queda sobre blanco (${esquina})`);
   // Cancelar: no se guarda nada y la foto que trajo se borra del teléfono.
   await p.click(enForm('.ro-form-botones [data-cerrar-hoja]'));
   await p.waitForTimeout(500);
@@ -702,6 +774,12 @@ async function conIA(browser, base) {
   const err = await iaCaja(p);
   ok(/No encontré «Inventado del todo» en internet\. Revisa cómo se escribe \(y la marca\) o llénalo a mano\. \(Esta búsqueda costó US\$ 0,03\.\)/.test(err) && /Buscar sus datos en internet/.test(err), "no lo encontró: lo dice, con lo que costó, y deja buscar de nuevo");
   ok(await p.$eval(enForm('[name="nombre"]'), i => i.value) === "Inventado del todo" && (await marcado(p, "familias")) === "", "y no cambia lo que escribiste");
+  // Lo encontró, pero sin una foto segura (D-171): lo dice.
+  await p.fill(enForm('[name="nombre"]'), "Terre d'Hermès");
+  await p.click(enForm("[data-pf-buscar]"));
+  await p.waitForSelector(enForm(".pf-ia .ro-ia-aviso"), { timeout: 8000 });
+  await p.waitForTimeout(200);
+  ok(/No encontré una foto segura de este perfume: ponle una tú\./.test(await iaCaja(p)) && !(await p.$(enForm(".pf-form-img img"))), "sin una foto segura: lo dice (y no pone ninguna)");
   // Sin internet: lo avisa en vez del botón.
   await p.context().setOffline(true);
   await p.waitForTimeout(300);

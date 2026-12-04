@@ -515,7 +515,15 @@ test("perfumes: el esquema es estricto (cada objeto, todo requerido) y la herram
   assert.equal(h.input_schema, L.ESQUEMA_PERFUME);
   assert.match(L.instruccionesPerfume(), /guardar_ficha/);
   assert.match(L.instruccionesPerfume(), /No inventes/);
+  assert.match(L.instruccionesPerfume(), /fragrantica_url: la dirección exacta de la página de ESTE perfume/);
+  assert.match(L.instruccionesPerfume(), /imagen_url: solo la dirección \(https\) de una imagen del frasco que viste escrita/);
   assert.ok(!/Manolo/.test(L.instruccionesPerfume()), "a la IA no le llega el nombre de la app");
+  // Revisar la foto (D-171): también estricto.
+  revisar(L.ESQUEMA_FOTO, "foto");
+  assert.match(L.instruccionesFoto(), /es = true solo si la foto muestra el frasco de ESE perfume/);
+  assert.ok(!/Manolo/.test(L.instruccionesFoto()));
+  assert.equal(L.textoFoto({ nombre: "Bleu de Chanel", marca: "Chanel", concentracion: "edp" }), "Perfume: Bleu de Chanel, de Chanel (Eau de Parfum).\n¿Esta foto es su frasco?");
+  assert.equal(L.textoFoto({ nombre: "Aventus", marca: "", concentracion: "" }), "Perfume: Aventus.\n¿Esta foto es su frasco?");
 });
 
 test("perfumes: lo que llega, el pedido y la búsqueda según el modelo", async () => {
@@ -539,7 +547,8 @@ test("perfumes: lo que contesta la IA, limpio (listas, sin repetir, reseña vál
     resena: { valor: 4.317, escala: 5, votos: 21000, fuente: "Fragrantica" },
     duracion: "larga", estela: "moderada", clima: ["templado", "nieve"], momento: ["dia"], ocasiones: ["trabajo", "fiesta"],
     situacion: "Ideal para la oficina.", descripcion: "Fresco y amaderado.", parecidos: ["Sauvage de Dior", "", "Dylan Blue"],
-    fuente_url: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", imagen_url: "http://inseguro.com/a.jpg"
+    fuente_url: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", imagen_url: "http://inseguro.com/a.jpg",
+    fragrantica_url: " https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html "
   });
   assert.equal(p.nombre, "Bleu de Chanel");
   assert.deepEqual(p.familias, ["amaderado", "citrico", "aromatico", "ambar"]);
@@ -549,6 +558,7 @@ test("perfumes: lo que contesta la IA, limpio (listas, sin repetir, reseña vál
   assert.deepEqual(p.ocasiones, ["trabajo"]);
   assert.deepEqual(p.parecidos, ["Sauvage de Dior", "Dylan Blue"]);
   assert.equal(p.imagenUrl, "", "solo https");
+  assert.equal(p.fragranticaUrl, "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html");
   assert.equal(L.limpiarPerfume({ resena: { valor: 6, escala: 5 } }).resena, null, "más que la escala: no vale");
   assert.equal(L.limpiarPerfume({ resena: { valor: 4, escala: 7 } }).resena, null, "solo de 5 o de 10");
   assert.equal(L.limpiarPerfume({ resena: { valor: null, escala: 5 } }).resena, null);
@@ -575,10 +585,57 @@ test("perfumes: las páginas que usó, la ficha de Fragrantica y la foto del fra
   assert.equal(L.fragranticaId("https://www.fragrantica.fr/parfum/Dior/Sauvage-31861.html?x=1"), "31861");
   assert.equal(L.fragranticaId("https://www.fragrantica.com/designers/Chanel.html"), null);
   assert.equal(L.fragranticaId("https://fragrantica.com.evil.net/perfume/a-123.html"), null);
-  const p = { fuenteUrl: "https://www.chanel.com/bleu", imagenUrl: "https://www.chanel.com/frasco.jpg" };
-  assert.deepEqual(L.imagenesPerfume(p, urls), ["https://fimgs.net/mdimg/perfume-thumbs/375x500.25967.jpg", "https://fimgs.net/mdimg/perfume/375x500.25967.jpg", "https://www.chanel.com/frasco.jpg"]);
-  assert.deepEqual(L.imagenesPerfume({ fuenteUrl: "", imagenUrl: "" }, []), []);
+  // Una nota o una noticia también terminan en un número, pero no es de un perfume (D-171).
+  assert.equal(L.fragranticaId("https://www.fragrantica.com/notes/Bergamot-75.html"), null);
+  assert.equal(L.fragranticaId("https://www.fragrantica.com/news/Chanel-Bleu-de-Chanel-Les-Exclusifs-21345.html"), null);
+  assert.deepEqual(L.fichaFragrantica("https://www.fragrantica.com/perfume/Christian-Dior/Sauvage-Elixir-68415.html"),
+    { url: "https://www.fragrantica.com/perfume/Christian-Dior/Sauvage-Elixir-68415.html", marca: "Christian-Dior", nombre: "Sauvage-Elixir", id: "68415" });
+  // Solo con una ficha de este perfume hay fuente y foto de Fragrantica.
+  const p = { nombre: "Bleu de Chanel", marca: "Chanel", concentracion: "edp", fuenteUrl: "https://www.chanel.com/bleu", fragranticaUrl: "", imagenUrl: "https://www.chanel.com/frasco.jpg" };
+  assert.deepEqual(L.imagenesPerfume(p, urls), ["https://fimgs.net/mdimg/perfume-thumbs/375x500.25967.jpg", "https://fimgs.net/mdimg/perfume/375x500.25967.jpg"]);
+  assert.deepEqual(L.imagenesPerfume({ nombre: "Bleu de Chanel", marca: "Chanel", fuenteUrl: "", imagenUrl: "" }, []), []);
   const f = L.fuentesPerfume(p, urls);
   assert.deepEqual(f.map(x => x.url), ["https://www.chanel.com/bleu", "https://www.fragrantica.es/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum"]);
   assert.equal(f[0].titulo, "Chanel");
+  assert.deepEqual(L.paginasPerfume(p, urls), ["https://www.fragrantica.es/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum"]);
+});
+
+test("perfumes: la foto y las fuentes son solo de ESTE perfume (no de otro que apareció en la búsqueda) (D-171)", async () => {
+  const L = await cargar();
+  const de = xs => xs.map(url => ({ url, titulo: "" }));
+  const busqueda = de([
+    "https://www.fragrantica.com/notes/Bergamot-75.html",
+    "https://www.fragrantica.com/perfume/Dior/Sauvage-31861.html",
+    "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-9099.html",
+    "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Parfum-42512.html",
+    "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html",
+    "https://www.parfumo.com/Perfumes/Dior/sauvage-eau-de-toilette",
+    "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum"
+  ]);
+  const bleu = c => ({ nombre: "Bleu de Chanel", marca: "Chanel", concentracion: c, fuenteUrl: "", fragranticaUrl: "" });
+  assert.equal(L.fragranticaDe(bleu("edp"), busqueda).id, "25967", "la de su concentración, aunque otra salga antes");
+  assert.equal(L.fragranticaDe(bleu("parfum"), busqueda).id, "42512");
+  assert.equal(L.fragranticaDe(bleu(""), busqueda).id, "9099", "sin concentración: la primera de este perfume");
+  assert.equal(L.fragranticaDe(bleu("edt"), busqueda).id, "9099", "la de Eau de Parfum no es la de Eau de Toilette");
+  assert.equal(L.fragranticaDe({ nombre: "Bleu de Chanel", marca: "Dior", concentracion: "edp" }, busqueda), null, "otra marca");
+  assert.equal(L.fragranticaDe({ nombre: "Aventus", marca: "Creed", concentracion: "" }, busqueda), null, "ninguna es de este perfume");
+  assert.deepEqual(L.imagenesPerfume({ nombre: "Aventus", marca: "Creed", concentracion: "" }, busqueda), [], "sin su ficha, no hay foto de Fragrantica");
+  // La que dijo la IA va primero (si es de este perfume y no hay una que coincida más).
+  assert.equal(L.fragranticaDe(Object.assign(bleu(""), { fragranticaUrl: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html" }), busqueda).id, "25967");
+  assert.equal(L.fragranticaDe(Object.assign(bleu("edp"), { fragranticaUrl: "https://www.fragrantica.com/perfume/Dior/Sauvage-31861.html" }), busqueda).id, "25967", "la de otro perfume no, aunque la diga la IA");
+  // Nombres con la marca adelante, con "N°", con la concentración en el nombre o con tildes.
+  assert.equal(L.fragranticaDe({ nombre: "N°5", marca: "Chanel", concentracion: "edp" }, de(["https://www.fragrantica.com/perfume/Chanel/Chanel-No-5-Eau-de-Parfum-40069.html"])).id, "40069");
+  assert.equal(L.fragranticaDe({ nombre: "Sauvage Elixir", marca: "Dior", concentracion: "elixir" }, de(["https://www.fragrantica.com/perfume/Christian-Dior/Sauvage-Elixir-68415.html"])).id, "68415");
+  assert.equal(L.fragranticaDe({ nombre: "Sauvage", marca: "Dior", concentracion: "edt" }, de(["https://www.fragrantica.com/perfume/Christian-Dior/Sauvage-Elixir-68415.html"])), null, "el Elixir no es el Sauvage de siempre");
+  assert.equal(L.fragranticaDe({ nombre: "Acqua di Giò Profumo", marca: "Giorgio Armani", concentracion: "parfum" }, de(["https://www.fragrantica.com/perfume/Giorgio-Armani/Acqua-di-Gio-Profumo-29727.html"])).id, "29727");
+  // Las fuentes: la ficha de otro perfume no es fuente de este; la de este, sí.
+  const fuentes = L.fuentesPerfume(Object.assign(bleu("edp"), { fuenteUrl: "https://www.fragrantica.com/perfume/Dior/Sauvage-31861.html" }), busqueda);
+  assert.deepEqual(fuentes.map(x => x.url), ["https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum"]);
+  assert.deepEqual(L.paginasPerfume(Object.assign(bleu("edp"), { fuenteUrl: "https://www.chanel.com/es/bleu" }), de([])), ["https://www.chanel.com/es/bleu"]);
+  // La imagen principal de una página.
+  assert.equal(L.imagenDePagina('<head><meta content="https://pimages.parfumo.de/720/1_bleu.jpg" property="og:image"></head>', "https://www.parfumo.com/x"), "https://pimages.parfumo.de/720/1_bleu.jpg", "en cualquier orden");
+  assert.equal(L.imagenDePagina("<meta name='twitter:image' content='/img/bleu.webp?a=1&amp;b=2'>", "https://www.chanel.com/es/bleu"), "https://www.chanel.com/img/bleu.webp?a=1&b=2", "relativa, con &amp;");
+  assert.equal(L.imagenDePagina('<meta property="og:image" content="http://inseguro.com/a.jpg">', "https://x.com"), "", "solo https");
+  assert.equal(L.imagenDePagina('<meta property="og:title" content="Bleu">', "https://x.com"), "");
+  assert.equal(L.imagenDePagina("", "https://x.com"), "");
 });

@@ -3160,3 +3160,40 @@ crédito); E2E `perfumes` con un puente de mentira (detalle en
 `docs/TESTING.md`). La búsqueda de verdad la prueba el
 dueño desde el iPhone (cuesta unos centavos). Documentación:
 `docs/PERFUMES.md` y `puente/README.md`.
+
+**D-171 (2026-12-04) · Perfumes: la foto del frasco, solo la de ese perfume.**
+El dueño, después de probar dos búsquedas de verdad: "Estás equivocándote con
+las fotos". Lo que estaba mal en el puente (D-170): tomaba el número de
+cualquier página de Fragrantica de la búsqueda (las notas, como
+`/notes/Bergamot-75.html`, y las noticias también terminan en un número, que
+en `fimgs.net` es la foto de otro perfume), si la fuente principal no era
+Fragrantica usaba la primera ficha que apareciera (otra versión o un
+parecido) y, si no, la imagen que dijo la IA sin revisarla. (1) **Solo
+páginas de ESTE perfume**: una ficha de Fragrantica o de Parfumo vale si la
+marca y cada palabra del nombre están en la dirección; si dice otra
+concentración (Eau de Toilette por Eau de Parfum), no; la de la misma
+concentración gana; la IA dice cuál es (`fragrantica_url`) y solo da una
+imagen que vio escrita en una página. Las fuentes también. (2) **La IA mira la
+foto antes de usarla** ("¿es el frasco de este perfume?", con el esquema
+`ESQUEMA_FOTO`, esfuerzo bajo, unos 0,3 centavos; hasta 3 fotos: la de su
+ficha, la imagen principal de sus páginas y la que vio la IA). Si ninguna
+pasa, sin foto: mejor ninguna que la de otro perfume, y la app lo dice. (3)
+**Si ya tiene foto, no se cambia sola**: la que encontró se ofrece ("Usar esta
+foto"; si no la usas, se borra del teléfono); así se arregla una foto
+equivocada con "Buscar de nuevo". (4) En la colección, la foto de la tarjeta
+es vertical (3:4, como las de Fragrantica y las del iPhone): el frasco entero;
+y una foto sin fondo (PNG transparente) queda sobre blanco, como las de las
+tiendas (`FotosLocales.crear` suma `fondo`, opcional; Lugares y Ropa siguen
+sobre oscuro).
+Puente versión 10, instalado. No se pudo ver qué foto le llegó al dueño (el
+puente no guarda nada y desde aquí no se llega a Fragrantica): el arreglo
+cubre las tres formas de equivocarse. Alternativas: sin foto de internet
+(pidió "que jale la foto"), solo la de Fragrantica sin revisar (puede ser
+otra versión o una imagen genérica) o reconocer el frasco sin la IA (no se
+puede). Pruebas: `npm test` → 893 (`puente-logica` +1: la foto y las fuentes
+solo de este perfume), el Worker 15 (+1: la foto de otro no pasa, prueba la
+siguiente, ninguna, sin ficha, si revisar falla), E2E `perfumes` 181 (+7: se
+ofrece si ya tenía, cancelar la borra, usarla la pone y al guardar se borra la
+de antes, sin foto segura lo dice, la tarjeta vertical y la PNG sobre
+blanco); `lugares`, `ropa`, `respaldo` y `tema-claro`, bien.
+

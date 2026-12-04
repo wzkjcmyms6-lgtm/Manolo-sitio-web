@@ -1,6 +1,13 @@
 # Estado del proyecto
 
-Actualizado: 2026-12-04 (Perfumes: sus datos de internet, D-170).
+Actualizado: 2026-12-04 (Perfumes: la foto del frasco, D-171).
+
+- **Perfumes: la foto del frasco (2026-12-04)**: el dueño dijo que las fotos
+  salían mal. El puente (versión 10, instalado) solo usa páginas de ESE
+  perfume (marca y nombre en la dirección) y la IA mira la foto antes de
+  usarla; si ninguna es segura, sin foto (y lo dice). Si ya tenía foto, la
+  que encontró se ofrece ("Usar esta foto"). Tarjetas con la foto vertical.
+  `docs/PERFUMES.md` (D-171). Falta que el dueño lo pruebe.
 
 - **Perfumes: sus datos de internet (2026-12-04)**: con el nombre, "Buscar
   sus datos en internet" (la IA, por el puente de Ropa, versión 9 instalada)

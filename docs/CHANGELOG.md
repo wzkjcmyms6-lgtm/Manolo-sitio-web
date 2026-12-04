@@ -1,5 +1,15 @@
 # Cambios
 
+## 2026-12-04 · Perfumes: la foto correcta del frasco
+- **Arreglado: a veces traía la foto de otro perfume.** Ahora solo usa
+  páginas de ese mismo perfume (la marca y el nombre tienen que coincidir) y
+  **la IA mira la foto antes de ponerla**. Si no encuentra una segura, no
+  pone ninguna y te lo dice.
+- **Si el perfume ya tiene foto, no la cambia sola**: te muestra la que
+  encontró y tú decides con **"Usar esta foto"**. Para arreglar una foto
+  equivocada: abre el perfume, toca "Buscar de nuevo" y "Usar esta foto".
+- En la colección, la foto se ve entera (con la tapa del frasco).
+
 ## 2026-12-04 · Perfumes: sus datos de internet, solo con el nombre
 - **"Buscar sus datos en internet"** al agregar o editar un perfume: escribes
   el nombre (y la marca, si la sabes) y la IA trae **la foto del frasco, las

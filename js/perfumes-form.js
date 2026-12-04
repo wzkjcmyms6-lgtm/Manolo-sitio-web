@@ -187,6 +187,9 @@ let datos = null, editando = null, fotoNueva = null, fotoVieja = null, alGuardar
 // La búsqueda con la IA: los datos que se están buscando, lo que llenó (para
 // decírtelo) y lo que salió mal.
 let buscando = null, iaHecho = null, iaError = "";
+// La foto que encontró cuando el perfume ya tenía una (D-171): se ofrece; no se pone sola.
+let fotoOferta = null;
+const soltarOferta = () => { if (fotoOferta && D.Fotos) D.Fotos.borrar(fotoOferta.id).catch(() => {}); fotoOferta = null; };
 const vacio = estado => ({
   estado, nombre: "", marca: "", concentracion: "", anio: "", perfumista: "", genero: "", familias: [],
   notas: { salida: [], corazon: [], fondo: [] }, clima: [], momento: [], ocasiones: [],
@@ -208,7 +211,7 @@ function deP(p) {
 }
 function nuevo(estado, prefill, despues) {
   editando = null; fotoNueva = null; fotoVieja = null; alGuardar = despues || null;
-  buscando = null; iaHecho = null; iaError = "";
+  buscando = null; iaHecho = null; iaError = ""; soltarOferta();
   datos = Object.assign(vacio(estado), prefill || {});
   formulario();
 }
@@ -217,7 +220,7 @@ function editar(id, desde, o) {
   const p = D.una(id);
   if (!p) return;
   editando = id; fotoNueva = null; fotoVieja = null; alGuardar = null;
-  buscando = null; iaHecho = null; iaError = "";
+  buscando = null; iaHecho = null; iaError = ""; soltarOferta();
   datos = deP(p);
   formulario(desde);
   if (o && o.buscar) buscar();
@@ -367,6 +370,7 @@ function alClic(e) {
   if (!f) return;
   if (clicCal(e, f.querySelector("[data-pf-cal]"))) return;
   if (e.target.closest("[data-pf-buscar]")) { buscar(); return; }
+  if (e.target.closest("[data-pf-usar-foto]")) { usarOferta(); return; }
   const mas = e.target.closest("[data-pf-nota-mas]");
   if (mas) { agregarNota(mas.dataset.pfNotaMas); return; }
   const q = e.target.closest("[data-pf-nota-quitar]");
@@ -443,6 +447,7 @@ function ponerFoto(inp) {
 // Al cerrar sin guardar: la foto nueva se borra del teléfono.
 function descartar() {
   buscando = null;
+  soltarOferta();
   if (guardando) return;
   if (fotoNueva && D.Fotos) D.Fotos.borrar(fotoNueva.id).catch(() => {});
   fotoNueva = null; fotoVieja = null;
@@ -507,7 +512,9 @@ function iaHTML() {
   if (!d) return "";
   const partes = [];
   if (iaHecho) partes.push(`<p class="ro-ia-aviso">${icono("sparkle")}Lo llenó la IA con lo que encontró en internet: revísalo antes de guardar.</p>
-    <p class="rd-nota pf-ia-detalle">${iaHecho.llenos.length ? `Puso ${esc(A().lista(iaHecho.llenos))}.` : "Lo tuyo ya estaba completo: solo trajo lo de la comunidad."}${iaHecho.costo != null ? ` Esta búsqueda costó ${esc(usd(iaHecho.costo))}.` : ""}</p>`);
+    <p class="rd-nota pf-ia-detalle">${iaHecho.llenos.length ? `Puso ${esc(A().lista(iaHecho.llenos))}.` : "Lo tuyo ya estaba completo: solo trajo lo de la comunidad."}${iaHecho.sinFoto ? " No encontré una foto segura de este perfume: ponle una tú." : ""}${iaHecho.costo != null ? ` Esta búsqueda costó ${esc(usd(iaHecho.costo))}.` : ""}</p>`);
+  if (fotoOferta) partes.push(`<div class="pf-ia-oferta"><span class="pf-ia-oferta-img"><img src="${esc(fotoOferta.mini)}" alt="La foto del frasco que encontré"></span>
+    <div><p class="rd-nota">Encontré esta foto del frasco. ¿La usas en vez de la que tiene?</p><button type="button" class="lib-btn-sec pf-ia-btn" data-pf-usar-foto>Usar esta foto</button></div></div>`);
   partes.push(comunidadMini(d));
   if (buscando === d) partes.push(`<p class="pf-ia-espera"><span class="rsp-rueda rsp-rueda-chica" aria-hidden="true"></span><span>Buscando «${esc(d.nombre)}» en internet… Puede tardar un minuto.</span></p>`);
   else if (puedeIA()) partes.push(`<button type="button" class="lib-btn-sec lib-btn-ancho pf-ia-btn" data-pf-buscar>${icono("sparkle")}${d.ia ? "Buscar de nuevo en internet" : "Buscar sus datos en internet"}</button>
@@ -564,7 +571,7 @@ async function traer(d, r) {
   const sigue = () => buscando === d && datos === d && H().abierta();
   if (!sigue()) return;
   let reg = null;
-  if (!d.fotos.length && r && r.foto && r.foto.datos && D.Fotos) {
+  if (r && r.foto && r.foto.datos && D.Fotos) {
     try {
       reg = await D.Fotos.preparar(blobDe(r.foto), "borrador");
       await D.Fotos.guardar(reg).catch(() => {});
@@ -576,14 +583,29 @@ async function traer(d, r) {
   const { cambios, llenos } = M.rellenar(datos, M.deInternet(r, D.hoy()));
   if ("anio" in cambios) cambios.anio = cambios.anio == null ? "" : String(cambios.anio);
   Object.assign(datos, cambios);
+  soltarOferta();
   if (reg && !datos.fotos.length) {
     fotoNueva = reg;
     datos.fotos = [{ id: reg.id, mini: reg.mini, ancho: reg.ancho, alto: reg.alto }];
     llenos.unshift("la foto");
-  } else if (reg) D.Fotos.borrar(reg.id).catch(() => {});
-  iaHecho = { llenos, costo: r && typeof r.costo === "number" ? r.costo : null };
+  } else if (reg) fotoOferta = reg;
+  iaHecho = { llenos, sinFoto: !reg && !datos.fotos.length, costo: r && typeof r.costo === "number" ? r.costo : null };
   formulario();
   anunciar(`Listo: lo llenó la IA. ${llenos.length ? `Puso ${A().lista(llenos)}.` : ""} Revísalo antes de guardar.`);
+}
+// "Usar esta foto": la que encontró pasa a ser la del perfume (la de antes se borra al guardar).
+function usarOferta() {
+  if (!fotoOferta) return;
+  leer();
+  const reg = fotoOferta;
+  fotoOferta = null;
+  if (fotoNueva) D.Fotos.borrar(fotoNueva.id).catch(() => {});
+  else if (datos.fotos[0]) fotoVieja = datos.fotos[0];
+  fotoNueva = reg;
+  datos.fotos = [{ id: reg.id, mini: reg.mini, ancho: reg.ancho, alto: reg.alto }];
+  if (iaHecho) iaHecho.llenos = ["la foto"].concat(iaHecho.llenos.filter(x => x !== "la foto"));
+  formulario();
+  anunciar("Listo: le puse la foto que encontré.");
 }
 if (IA() && IA().alCambiar) IA().alCambiar(() => { if (datos && !buscando && H().abierta()) pintarIA(); });
 
