@@ -10,6 +10,9 @@
 // tablero(datos), pin(link), imagen(url), outfits(datos), version(),
 // estilista(), charla(datos), opinar(datos), opinion(datos),
 // gasto(), tope(usd), alCambiar(fn), estado(), fallo(), sinInternet().
+// También Perfumes (D-170, puente versión 9): perfumes() (¿se puede?) y
+// perfume({ nombre, marca, concentracion }) → los datos que encontró en
+// internet (la IA solo recibe el nombre del perfume).
 (function () {
 "use strict";
 // La dirección del puente (instalado en la cuenta de Cloudflare del dueño,
@@ -31,7 +34,7 @@ function error(codigo, mensaje, extra) { const e = new Error(mensaje); e.codigo 
 // iPhone corta un pedido si no le llega nada en 60 segundos); al final, el
 // JSON, y si no se pudo, { error, mensaje } adentro. El puente de antes no lo
 // mira y contesta como siempre.
-const CON_IA = ["/describir", "/inspiracion", "/look", "/estilo", "/outfits", "/charla", "/opinar", "/opinion"];
+const CON_IA = ["/describir", "/inspiracion", "/look", "/estilo", "/outfits", "/charla", "/opinar", "/opinion", "/perfume"];
 // comoBlob: la respuesta es una imagen (Pinterest), no JSON.
 async function pedir(ruta, cuerpo, comoBlob) {
   const base = puente();
@@ -135,9 +138,12 @@ const estilista = () => !!(disponible() && version() >= 5);
 const charla = datos => pedir("/charla", datos);
 const opinar = datos => pedir("/opinar", datos);
 const opinion = datos => pedir("/opinion", datos);
+// Los datos de un perfume por su nombre (D-170): la IA busca en internet.
+const perfumes = () => !!(disponible() && version() >= 9);
+const perfume = datos => pedir("/perfume", datos);
 const gasto = () => pedir("/gasto").then(j => j.gasto);
 const tope = usd => pedir("/tope", { tope: usd }).then(j => j.gasto);
 
 if (typeof onAuthReady === "function") onAuthReady(() => { quien(); });
-window.RopaIA = { puente, quien, disponible, pinterest, version, describir, analizar, look, estilo, tablero, pin, imagen, outfits, estilista, charla, opinar, opinion, gasto, tope, alCambiar: fn => { oyentes.push(fn); }, estado: () => estado, fallo: () => fallo, sinInternet };
+window.RopaIA = { puente, quien, disponible, pinterest, version, describir, analizar, look, estilo, tablero, pin, imagen, outfits, estilista, charla, opinar, opinion, perfumes, perfume, gasto, tope, alCambiar: fn => { oyentes.push(fn); }, estado: () => estado, fallo: () => fallo, sinInternet };
 })();

@@ -8,9 +8,10 @@
 // Configuración en Cloudflare: secretos ANTHROPIC_API_KEY, MODELO y USUARIOS;
 // variables FIREBASE_PROJECT y ORIGENES (wrangler.toml).
 // Rutas: GET /quien, GET /gasto, POST /tope; IA: POST /describir,
-// /inspiracion, /look, /estilo, /outfits, /charla, /opinar, /opinion (con
-// ?latidos=1, la respuesta sale enseguida y late mientras la IA piensa:
-// conLatidos); Pinterest: POST /pinterest/tablero, /pinterest/pin,
+// /inspiracion, /look, /estilo, /outfits, /charla, /opinar, /opinion y
+// /perfume (D-170: busca en internet los datos de un perfume y trae la foto
+// del frasco) (con ?latidos=1, la respuesta sale enseguida y late mientras la
+// IA piensa: conLatidos); Pinterest: POST /pinterest/tablero, /pinterest/pin,
 // /pinterest/imagen.
 // Lógica sin red (y sus pruebas): ./logica.js, ./pinterest.js y
 // tests/puente-logica.test.js, tests/puente-pinterest.test.js.
@@ -19,7 +20,7 @@ import * as L from "./logica.js";
 import * as P from "./pinterest.js";
 
 // Lo que este puente sabe hacer (la app lo mira para mostrar o no lo nuevo).
-const VERSION = 8;   // 2: Pinterest e inspiración (D-148); 3: outfits (D-149); 4: el corte y las mangas (D-154); 5: el estilista (D-157); 6: recuerda lo del día (D-159); 7: latidos (D-162); 8: Pinterest con cara de navegador (D-168)
+const VERSION = 9;   // 2: Pinterest e inspiración (D-148); 3: outfits (D-149); 4: el corte y las mangas (D-154); 5: el estilista (D-157); 6: recuerda lo del día (D-159); 7: latidos (D-162); 8: Pinterest con cara de navegador (D-168); 9: los datos de un perfume (D-170)
 
 let jwks = null;   // { llaves, vence }
 async function llaves() {
@@ -184,6 +185,91 @@ async function opinion(env, cuerpo) {
   return r.cuerpo ? [r.status, r.cuerpo] : [200, Object.assign(L.limpiarOpinion(r.datos, refs, e), { gasto: r.gasto })];
 }
 
+// ---- Perfumes (D-170): sus datos por el nombre, buscando en internet ----
+// La IA busca (web_search, y si hace falta abre la página con web_fetch) y al
+// final llama a guardar_ficha (estricta: siempre con el esquema). Si el
+// servidor pausa la búsqueda (pause_turn), se le devuelve tal cual para que
+// siga. Todo lo que costó (palabras y búsquedas) se suma al gasto del mes.
+async function buscarPerfume(env, e) {
+  const g = await estadoGasto(env);
+  if (g.usd >= g.tope) return { status: 402, cuerpo: { error: "tope", mensaje: `Llegaste al tope del mes (US$ ${g.tope}). La IA vuelve el mes que viene, o sube el tope en Ajustes de Ropa.`, gasto: g } };
+  const ia = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  const messages = [{ role: "user", content: L.textoPerfume(e) }];
+  let usd = 0, r = null, ficha = null, contenido = [], basica = false;
+  const crear = () => ia.beta.messages.create({
+    model: env.MODELO,
+    max_tokens: 16000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    system: L.instruccionesPerfume(),
+    output_config: { effort: "low" },
+    tools: L.herramientasBusqueda(basica).concat([L.herramientaFicha()]),
+    tool_choice: { type: "auto" },
+    messages
+  });
+  for (let vuelta = 0; vuelta < 4 && !ficha; vuelta++) {
+    try {
+      try { r = await crear(); }
+      catch (err) {
+        // Un modelo de antes no conoce las búsquedas de ahora (400, no cuesta):
+        // una vez más con las de antes. Solo al empezar (no a mitad de una búsqueda).
+        if (basica || vuelta > 0 || !(err instanceof Anthropic.BadRequestError) || /credit|balance|billing/i.test(err.message || "")) throw err;
+        console.log("IA: búsqueda básica:", err.message);
+        basica = true;
+        r = await crear();
+      }
+    } catch (err) {
+      const [status, error, mensaje] = errorIA(err, "buscar ese perfume");
+      console.log("IA:", err && err.status, err && err.message);
+      const gasto = usd > 0 ? await sumarGasto(env, usd) : undefined;
+      return { status, cuerpo: Object.assign({ error, mensaje }, gasto ? { gasto } : {}) };
+    }
+    usd += L.costo(r.usage);
+    contenido = contenido.concat(r.content || []);
+    const uso = (r.content || []).find(b => b && b.type === "tool_use" && b.name === L.HERRAMIENTA_FICHA);
+    if (uso) ficha = uso.input;
+    else if (r.stop_reason === "pause_turn") messages.push({ role: "assistant", content: r.content });
+    else break;
+  }
+  const gasto = await sumarGasto(env, usd);
+  if (r && r.stop_reason === "refusal") return { status: 422, cuerpo: { error: "rechazo", mensaje: "La IA no quiso buscar ese perfume.", gasto } };
+  if (!ficha || typeof ficha !== "object") return { status: 502, cuerpo: { error: "respuesta", mensaje: "La IA no pudo armar la ficha. Intenta de nuevo.", gasto } };
+  return { ficha, contenido, gasto, costo: L.redondo(usd) };
+}
+// Los bytes de una imagen → base64 (de a pedazos: una foto grande no entra de una).
+function aBase64(buf) {
+  const b = new Uint8Array(buf);
+  let s = "";
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+// La foto del frasco (la primera que se pueda traer), para guardarla en el
+// teléfono: { tipo, datos (base64), url } o null.
+const MAX_FOTO_PERFUME = 3e6;
+async function fotoPerfume(urls) {
+  for (const u of urls) {
+    const r = await traer(u, 1);
+    if (!r || !r.ok) continue;
+    const tipo = (r.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    if (!["image/jpeg", "image/png", "image/webp"].includes(tipo) || Number(r.headers.get("Content-Length") || 0) > MAX_FOTO_PERFUME) continue;
+    const buf = await r.arrayBuffer().catch(() => null);
+    if (!buf || buf.byteLength < 500 || buf.byteLength > MAX_FOTO_PERFUME) continue;
+    return { tipo, datos: aBase64(buf), url: u };
+  }
+  return null;
+}
+async function perfume(env, cuerpo) {
+  const e = L.entradaPerfume(cuerpo);
+  if (!e) return [400, { error: "datos", mensaje: "Escribe el nombre del perfume." }];
+  const r = await buscarPerfume(env, e);
+  if (r.cuerpo) return [r.status, r.cuerpo];
+  const p = L.limpiarPerfume(r.ficha);
+  if (!p.encontrado) return [404, { error: "no-encontrado", mensaje: `No encontré «${e.nombre}» en internet. Revisa cómo se escribe (y la marca) o llénalo a mano.`, gasto: r.gasto, costo: r.costo }];
+  const urls = L.urlsDe(r.contenido);
+  const foto = await fotoPerfume(L.imagenesPerfume(p, urls)).catch(() => null);
+  return [200, { perfume: p, fuentes: L.fuentesPerfume(p, urls), foto, gasto: r.gasto, costo: r.costo }];
+}
+
 // ---- Latidos (D-162) ----
 // El iPhone (Safari) corta un pedido si no le llega nada en 60 segundos, y la
 // IA puede tardar más (el repaso del ropero, con esfuerzo alto). Con
@@ -305,7 +391,7 @@ export default {
       if (!v.ok) return json(401, { error: "sesion", mensaje: "Vuelve a iniciar sesión en Manolo." });
       const dueno = L.permitido(v.uid, env.USUARIOS);
       if (ruta === "/quien") return json(200, Object.assign({ permitido: dueno, uid: v.uid, lista: !!(env.ANTHROPIC_API_KEY && env.MODELO), version: VERSION }, dueno && env.GASTO ? { gasto: await estadoGasto(env) } : {}));
-      if (!dueno) return json(403, { error: "permiso", mensaje: "La IA de Ropa es solo para el dueño." });
+      if (!dueno) return json(403, { error: "permiso", mensaje: "La IA de Manolo es solo para el dueño." });
       // Pinterest no usa la IA ni gasta: funciona aunque falte la clave.
       if (post && ruta === "/pinterest/tablero") return json(...(await tablero(await leer())));
       if (post && ruta === "/pinterest/pin") return json(...(await pin(await leer())));
@@ -319,7 +405,7 @@ export default {
         return json(200, { gasto: await estadoGasto(env) });
       }
       if (!env.ANTHROPIC_API_KEY || !env.MODELO) return json(503, { error: "falta-clave", mensaje: "Falta conectar la IA: la clave va en Cloudflare." });
-      const ia = { "/describir": describir, "/inspiracion": inspiracion, "/look": look, "/estilo": estilo, "/outfits": outfits, "/charla": charla, "/opinar": opinar, "/opinion": opinion }[ruta];
+      const ia = { "/describir": describir, "/inspiracion": inspiracion, "/look": look, "/estilo": estilo, "/outfits": outfits, "/charla": charla, "/opinar": opinar, "/opinion": opinion, "/perfume": perfume }[ruta];
       if (post && ia) {
         const cuerpo = await leer();
         if (url.searchParams.get("latidos") === "1") return conLatidos(ia(env, cuerpo), h, ctx, Number(env.LATIDO_MS) || 0);

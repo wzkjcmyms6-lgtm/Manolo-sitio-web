@@ -39,6 +39,113 @@ test("normalizar: lo que falta queda vacío y lo raro se descarta", () => {
   assert.equal(P.normalizar("x", {}).nombre, "Sin nombre");
 });
 
+test("lo que trajo la IA (D-170): la reseña de la comunidad, cuánto dura, la situación, parecidos y fuentes", () => {
+  const p = P.normalizar("a", {
+    nombre: "Bleu", comunidad: { valor: 4.317, escala: 5, votos: 21000, fuente: "Fragrantica", url: "https://www.fragrantica.com/x-1.html", fecha: "2026-12-04" },
+    duracionComunidad: "larga", estelaComunidad: "enorme", situacion: "  Ideal   para la oficina ", descripcion: "Fresco.",
+    parecidos: ["Sauvage de Dior", "", "Dylan Blue", "A", "B", "C"], fuentes: [{ url: "https://www.fragrantica.com/x-1.html", titulo: "" }, { url: "javascript:alert(1)" }],
+    ia: { fecha: "2026-12-04" }
+  });
+  assert.deepEqual(p.comunidad, { valor: 4.32, escala: 5, votos: 21000, fuente: "Fragrantica", url: "https://www.fragrantica.com/x-1.html", fecha: "2026-12-04" });
+  assert.equal(P.comunidadTexto(p.comunidad), "4,3 de 5");
+  assert.equal(P.votosTexto(p.comunidad), "21.000 votos");
+  assert.equal(p.duracionComunidad, "larga");
+  assert.equal(p.estelaComunidad, "enorme");
+  assert.equal(p.situacion, "Ideal para la oficina");
+  assert.deepEqual(p.parecidos, ["Sauvage de Dior", "Dylan Blue", "A", "B"]);
+  assert.deepEqual(p.fuentes, [{ url: "https://www.fragrantica.com/x-1.html", titulo: "fragrantica.com" }]);
+  assert.deepEqual(p.ia, { fecha: "2026-12-04" });
+  assert.equal(P.normalizar("b", { comunidad: { valor: 9, escala: 5 } }).comunidad, null, "más que la escala");
+  assert.equal(P.normalizar("b", { comunidad: { valor: 8, escala: 7 } }).comunidad, null, "solo de 5 o de 10");
+  assert.equal(P.normalizar("b", {}).comunidad, null);
+  assert.equal(P.normalizar("b", { duracionComunidad: "eterna" }).duracionComunidad, "");
+  // Buscar también mira lo que trajo la IA.
+  assert.equal(P.buscar([p], "oficina").length, 1);
+  assert.equal(P.buscar([p], "dylan").length, 1);
+});
+
+// Lo que contesta el puente (/perfume, D-170).
+const RESPUESTA = () => ({
+  perfume: {
+    encontrado: true, nombre: "Bleu de Chanel", marca: "chanel", concentracion: "edp", anio: 2014, perfumista: "Jacques Polge", genero: "masculino",
+    familias: ["citrico", "amaderado", "inventada", "citrico"], notas: { salida: ["pomelo", "Limón", "limon", "  Menta  "], corazon: ["Jengibre"], fondo: ["Incienso", "Sándalo"] },
+    resena: { valor: 4.31, escala: 5, votos: 21000, fuente: "Fragrantica" }, duracion: "larga", estela: "moderada",
+    clima: ["templado", "calor", "lunar"], momento: ["dia"], ocasiones: ["trabajo", "cita", "boda"],
+    situacion: "Ideal para la oficina y salir de día.", descripcion: "Cítrico y amaderado, limpio.", parecidos: ["Sauvage", "", "Dylan Blue"],
+    fuenteUrl: "https://www.parfumo.com/x", imagenUrl: ""
+  },
+  fuentes: [{ url: "https://www.parfumo.com/x", titulo: "Parfumo" }, { url: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", titulo: "" }, { url: "http://inseguro.com" }],
+  foto: null, costo: 0.12
+});
+
+test("lo que trae la IA (D-170): la respuesta del puente con las listas de Manolo", () => {
+  const ia = P.deInternet(RESPUESTA(), "2026-12-04");
+  assert.equal(ia.nombre, "Bleu de Chanel");
+  assert.equal(ia.marca, "Chanel");
+  assert.equal(ia.concentracion, "edp");
+  assert.equal(ia.anio, 2014);
+  assert.deepEqual(ia.familias, ["citrico", "amaderado"], "solo las de Manolo, sin repetir");
+  assert.deepEqual(ia.notas.salida, ["Pomelo", "Limón", "Menta"], "sin repetir (aunque tenga tilde) y con mayúscula");
+  assert.deepEqual(ia.clima, ["templado", "calor"]);
+  assert.deepEqual(ia.ocasiones, ["trabajo", "cita"]);
+  // La reseña lleva el link de su fuente (Fragrantica), aunque la principal sea otra.
+  assert.deepEqual(ia.comunidad, { valor: 4.31, escala: 5, votos: 21000, fuente: "Fragrantica", url: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", fecha: "2026-12-04" });
+  assert.equal(ia.duracionComunidad, "larga");
+  assert.equal(ia.estelaComunidad, "moderada");
+  assert.deepEqual(ia.parecidos, ["Sauvage", "Dylan Blue"]);
+  assert.deepEqual(ia.fuentes.map(f => f.titulo), ["Parfumo", "fragrantica.com"], "solo https; sin título, el dominio");
+  assert.deepEqual(ia.ia, { fecha: "2026-12-04" });
+  // Sin reseña (o con una rara): null. Sin nada: todo vacío.
+  const sin = RESPUESTA(); sin.perfume.resena = { valor: 7, escala: 5 };
+  assert.equal(P.deInternet(sin, "2026-12-04").comunidad, null);
+  const nada = P.deInternet({}, "2026-12-04");
+  assert.equal(nada.nombre, "");
+  assert.deepEqual(nada.notas, { salida: [], corazon: [], fondo: [] });
+  assert.equal(nada.comunidad, null);
+});
+
+test("¿es el mismo perfume que escribiste? (una letra mal también)", () => {
+  assert.equal(P.mismoNombre("bleu chanel", "Bleu de Chanel", "Chanel"), true);
+  assert.equal(P.mismoNombre("Dior Sauvage", "Sauvage", "Dior"), true, "con la marca en el nombre");
+  assert.equal(P.mismoNombre("Sauvaje", "Sauvage", "Dior"), true, "una letra mal");
+  assert.equal(P.mismoNombre("aventis", "Aventus", "Creed"), true);
+  assert.equal(P.mismoNombre("El de papá", "Bleu de Chanel", "Chanel"), false, "un nombre tuyo no se cambia");
+  assert.equal(P.mismoNombre("Eros", "Erba Pura", "Xerjoff"), false);
+  assert.equal(P.mismoNombre("", "Bleu de Chanel"), false);
+});
+
+test("rellenar: llena solo lo vacío, lo tuyo no se toca, y pone lo de la comunidad", () => {
+  const ia = P.deInternet(RESPUESTA(), "2026-12-04");
+  // Recién escrito: solo el nombre (en minúsculas).
+  const r = P.rellenar({ nombre: "bleu de chanel", marca: "", concentracion: "", anio: "", perfumista: "", genero: "", familias: [], notas: { salida: [], corazon: [], fondo: [] }, clima: [], momento: [], ocasiones: [] }, ia);
+  assert.equal(r.cambios.nombre, "Bleu de Chanel", "el nombre, como se escribe de verdad");
+  assert.equal(r.cambios.marca, "Chanel");
+  assert.equal(r.cambios.anio, 2014);
+  assert.deepEqual(r.cambios.notas, ia.notas);
+  assert.deepEqual(r.llenos, ["la marca", "la concentración", "las notas", "las familias", "el clima", "de día o de noche", "las ocasiones", "el año", "el perfumista", "para quién es", "la reseña de la comunidad"]);
+  assert.deepEqual(r.cambios.comunidad, ia.comunidad);
+  assert.notEqual(r.cambios.notas.salida, ia.notas.salida, "una copia");
+  // Con lo tuyo: tu concentración, tus familias y tus notas de salida se quedan.
+  const tuyo = { nombre: "El de papá", marca: "CHANEL", concentracion: "edt", familias: ["verde"], notas: { salida: ["Naranja"], corazon: [], fondo: [] }, clima: ["frio"], momento: [], ocasiones: [], anio: 2010, perfumista: "", genero: "" };
+  const r2 = P.rellenar(tuyo, ia);
+  assert.equal("nombre" in r2.cambios, false, "tu nombre no se cambia");
+  assert.equal(r2.cambios.marca, "Chanel", "la misma marca, bien escrita");
+  assert.equal("concentracion" in r2.cambios, false);
+  assert.equal("familias" in r2.cambios, false);
+  assert.equal("clima" in r2.cambios, false);
+  assert.equal("anio" in r2.cambios, false);
+  assert.deepEqual(r2.cambios.notas, { salida: ["Naranja"], corazon: ["Jengibre"], fondo: ["Incienso", "Sándalo"] }, "solo los pisos vacíos");
+  assert.deepEqual(r2.cambios.momento, ["dia"]);
+  // Desde la ficha, el nombre no se toca.
+  assert.equal("nombre" in P.rellenar({ nombre: "bleu de chanel" }, ia, { nombre: false }).cambios, false);
+  // Lo de la comunidad se pone siempre (lo último que se buscó), también vacío.
+  const sinNada = P.rellenar(tuyo, P.deInternet({ perfume: { nombre: "Bleu de Chanel" } }, "2026-12-05"));
+  assert.equal(sinNada.cambios.comunidad, null);
+  assert.deepEqual(sinNada.cambios.ia, { fecha: "2026-12-05" });
+  assert.deepEqual(P.DE_LA_COMUNIDAD.filter(k => !(k in sinNada.cambios)), []);
+  assert.equal(sinNada.llenos.includes("la reseña de la comunidad"), false);
+});
+
 test("validar: el nombre, el año, los ml, lo que queda y el precio", () => {
   assert.equal(P.validar({ nombre: "" }), "Ponle el nombre del perfume.");
   assert.equal(P.validar({ nombre: "Aventus", anio: 1200 }), "El año no parece bien.");

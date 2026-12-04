@@ -8480,6 +8480,34 @@ button.rof-insp { width: 100%; border: 0; font-family: inherit; font-weight: inh
 .pf-lista-simple a { display: flex; align-items: center; align-self: flex-start; min-height: 44px; color: var(--ink); font-weight: 600; }
 .pf-num-sec .ro-infos { margin-bottom: 0.6rem; }
 
+/* ---------- Sus datos de internet, con la IA (D-170) ---------- */
+.pf-ia { display: grid; gap: 0.5rem; margin: 0 0 1rem; min-width: 0; }
+.pf-ia:empty { display: none; }
+.pf-ia .ro-ia-aviso { margin: 0; }
+.pf-ia-btn, .pf-com .lib-btn-sec { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 44px; }
+.pf-ia-btn [data-icon], .pf-com .lib-btn-sec [data-icon] { width: 18px; height: 18px; display: inline-flex; }
+.pf-ia > small { color: var(--muted); font-size: 0.84rem; line-height: 1.4; }
+.pf-ia-espera { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.75rem 0.85rem; border-radius: 12px; background: var(--pf-suave); color: var(--ink); font-weight: 600; font-size: 0.92rem; line-height: 1.4; }
+.pf-ia-espera .rsp-rueda { flex-shrink: 0; }
+.pf-ia-detalle { margin: 0; line-height: 1.45; }
+.pf-ia .lib-error { margin: 0; }
+.pf-com-mini { padding: 0.7rem 0.85rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); min-width: 0; }
+.pf-com-mini p { margin: 0.2rem 0 0; line-height: 1.4; overflow-wrap: anywhere; }
+.pf-com-mini .pf-com-mini-t { margin: 0; color: var(--muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+.pf-com-mini-v { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+/* En la ficha: lo que dice la comunidad */
+.pf-com-fila { display: flex; align-items: center; gap: 0.8rem; }
+.pf-com-v { font-size: 1.5rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pf-com-fila .pf-barra { flex: 1 1 auto; height: 10px; border-radius: 5px; }
+.pf-com-de { margin: 0.1rem 0 0.5rem; }
+.pf-com-de a, .pf-fuentes a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.pf-com-datos { margin: 0.4rem 0 0.6rem; }
+.pf-com-desc { margin: 0.6rem 0; }
+.pf-fuentes { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.9rem; margin: 0.2rem 0 0; }
+.pf-fuentes .rd-nota { margin: 0; }
+.pf-com .pf-inferido { margin: 0.4rem 0 0.7rem; }
+.pf-com .pf-inferido:last-child { margin-bottom: 0; }
+
 /* ---- css/respaldo.css ---- */
 /* ---------- Copia de seguridad de todo Manolo (D-118) ----------
    Hoja de js/respaldo.js. Solo usa las variables de :root (css/style.css):

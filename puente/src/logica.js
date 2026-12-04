@@ -870,3 +870,159 @@ export function limpiarOpinion(x, refs, e) {
   };
 }
 
+
+// ---- Perfumes (D-170): los datos de un perfume por su nombre ----
+// La IA busca en internet (Fragrantica, Parfumo o la marca) y llama a la
+// herramienta guardar_ficha con lo que encontró; el puente lo limpia (listas de
+// la app, nada inventado) y trae la foto del frasco. Las listas son las de
+// js/perfumes-motor.js (la prueba lo revisa).
+export const FAMILIAS_PERFUME = ["citrico", "aromatico", "acuatico", "verde", "floral", "frutal", "especiado", "amaderado", "ambar", "dulce", "cuero", "almizcle", "atalcado", "chipre", "ahumado"];
+export const CONCENTRACIONES = ["extrait", "parfum", "elixir", "edp", "edt", "edc", "colonia", "body", "otra"];
+export const GENEROS_PERFUME = ["masculino", "femenino", "unisex"];
+export const MOMENTOS = ["dia", "noche"];
+export const OCASIONES_PERFUME = ["diario", "trabajo", "cita", "salir", "formal", "casa"];
+export const DURACIONES = ["muy-debil", "debil", "moderada", "larga", "muy-larga"];
+export const ESTELAS = ["intima", "moderada", "fuerte", "enorme"];
+export const HERRAMIENTA_FICHA = "guardar_ficha";
+const conNulo = t => ({ anyOf: [{ type: t }, { type: "null" }] });
+const listaNotas = d => ({ type: "array", items: { type: "string" }, description: d });
+export const ESQUEMA_PERFUME = {
+  type: "object",
+  additionalProperties: false,
+  required: ["encontrado", "nombre", "marca", "concentracion", "anio", "perfumista", "genero", "familias", "notas", "resena", "duracion", "estela", "clima", "momento", "ocasiones", "situacion", "descripcion", "parecidos", "fuente_url", "imagen_url"],
+  properties: {
+    encontrado: { type: "boolean", description: "true si encontraste este perfume (o el que casi seguro buscan)" },
+    nombre: { type: "string", description: "El nombre del perfume, sin la marca" },
+    marca: { type: "string" },
+    concentracion: { type: "string", enum: ["", ...CONCENTRACIONES] },
+    anio: conNulo("integer"),
+    perfumista: { type: "string", description: "Quién lo creó; vacío si no se sabe" },
+    genero: { type: "string", enum: ["", ...GENEROS_PERFUME] },
+    familias: { type: "array", items: { type: "string", enum: FAMILIAS_PERFUME }, description: "De 1 a 4, la principal primero" },
+    notas: {
+      type: "object", additionalProperties: false, required: ["salida", "corazon", "fondo"],
+      properties: { salida: listaNotas("Notas de salida, en español"), corazon: listaNotas("Notas de corazón, en español"), fondo: listaNotas("Notas de fondo, en español") }
+    },
+    resena: {
+      type: "object", additionalProperties: false, required: ["valor", "escala", "votos", "fuente"],
+      properties: { valor: conNulo("number"), escala: conNulo("number"), votos: conNulo("integer"), fuente: { type: "string" } },
+      description: "La calificación promedio de la comunidad, tal como la publica la fuente"
+    },
+    duracion: { type: "string", enum: ["", ...DURACIONES] },
+    estela: { type: "string", enum: ["", ...ESTELAS] },
+    clima: { type: "array", items: { type: "string", enum: CLIMAS } },
+    momento: { type: "array", items: { type: "string", enum: MOMENTOS } },
+    ocasiones: { type: "array", items: { type: "string", enum: OCASIONES_PERFUME } },
+    situacion: { type: "string", description: "Una frase: para qué es mejor" },
+    descripcion: { type: "string", description: "1 o 2 frases simples de cómo huele" },
+    parecidos: { type: "array", items: { type: "string" }, description: "Hasta 4 perfumes que se le parecen, con la marca" },
+    fuente_url: { type: "string", description: "La página de donde sacaste los datos" },
+    imagen_url: { type: "string", description: "Una foto del frasco (https) si la viste; si no, vacío" }
+  }
+};
+export function instruccionesPerfume() {
+  return `Eres el asistente de perfumes de una app personal. Te dan el nombre de un perfume (a veces con la marca o la concentración) y buscas en internet sus datos para la ficha de una colección.
+
+Cómo trabajar:
+- Busca con web_search (pocas búsquedas). Prefiere la ficha del perfume en Fragrantica; si no está, Parfumo o la página de la marca. Puedes abrir la página con web_fetch si hace falta para leer la calificación o la pirámide.
+- Al final llama a la herramienta ${HERRAMIENTA_FICHA} UNA vez con todo. No escribas nada más.
+- Si hay varias versiones (EDT, EDP, Parfum, Elixir…), usa la que coincide con lo que te dieron; si no lo dicen, la más conocida, y ponla en concentracion.
+- No inventes nada: lo que no encuentres va vacío (o null). Si no lo encuentras, encontrado = false y lo demás vacío.
+
+Cada dato:
+- notas: la pirámide (salida, corazón y fondo) en español, cada nota con mayúscula ("Bergamota", "Pimienta rosa", "Haba tonka"). Si la fuente no separa la pirámide, pon todas en corazon.
+- familias: de 1 a 4, la principal primero, de esta lista: citrico (cítrico), aromatico (aromático, fougère, lavanda), acuatico (marino, ozónico), verde, floral, frutal, especiado, amaderado, ambar (oriental, resinas), dulce (gourmand, vainilla), cuero (y tabaco), almizcle, atalcado (iris, polvo), chipre (musgo de roble), ahumado (incienso).
+- resena: la calificación promedio de la comunidad, tal como la publica la fuente: valor y escala (Fragrantica califica sobre 5; Parfumo, sobre 10), cuántos votos y el nombre de la fuente. Si no la ves, valor null.
+- duracion (muy-debil, debil, moderada, larga, muy-larga) y estela (intima, moderada, fuerte, enorme): lo que vota la comunidad; vacío si no se sabe.
+- clima (frio, templado, calor), momento (dia, noche) y ocasiones (diario, trabajo, cita, salir, formal, casa): cuándo se usa mejor, según la comunidad y sus notas.
+- situacion: una frase corta en español de Bolivia, para qué es mejor (por ejemplo: "Ideal para la oficina y salidas de día; en verano, mejor en la noche").
+- descripcion: 1 o 2 frases simples de cómo huele.
+- parecidos: hasta 4 perfumes que la comunidad dice que se le parecen, con la marca ("Sauvage de Dior").
+- fuente_url: la página de donde sacaste la mayoría de los datos (la de Fragrantica, si la usaste).
+- imagen_url: la dirección (https) de una foto del frasco si la viste; si no, vacío.`;
+}
+// Lo que manda la app → { nombre, marca, concentracion } o null.
+export function entradaPerfume(c) {
+  const o = obj(c);
+  const nombre = corto(o.nombre, 80), marca = corto(o.marca, 60);
+  if (nombre.length < 2) return null;
+  return { nombre, marca, concentracion: CONCENTRACIONES.includes(o.concentracion) ? o.concentracion : "" };
+}
+export function textoPerfume(e) {
+  return [`Perfume: ${e.nombre}`, e.marca ? `Marca: ${e.marca}` : "", e.concentracion ? `Concentración: ${e.concentracion}` : ""].filter(Boolean).join("\n")
+    + `\n\nBusca sus datos y llama a ${HERRAMIENTA_FICHA}.`;
+}
+// Las herramientas de búsqueda: las de ahora (filtran los resultados con
+// código antes de leerlos) o, si el modelo no las conoce (basica), las de antes.
+export function herramientasBusqueda(basica) {
+  return basica
+    ? [{ type: "web_search_20250305", name: "web_search", max_uses: 4 }, { type: "web_fetch_20250910", name: "web_fetch", max_uses: 2, max_content_tokens: 8000 }]
+    : [{ type: "web_search_20260209", name: "web_search", max_uses: 4 }, { type: "web_fetch_20260209", name: "web_fetch", max_uses: 2, max_content_tokens: 8000 }];
+}
+export const herramientaFicha = () => ({
+  name: HERRAMIENTA_FICHA,
+  description: "Guarda la ficha del perfume con lo que encontraste en internet. Llámala una sola vez, al final.",
+  strict: true,
+  input_schema: ESQUEMA_PERFUME
+});
+const httpsOk = u => { try { const x = new URL(String(u || "").trim()); return x.protocol === "https:" && x.href.length <= 500 ? x.href : ""; } catch (e) { return ""; } };
+const notasDe = v => (Array.isArray(v) ? v : []).map(n => corto(n, 40)).filter((n, i, a) => n && a.findIndex(m => m.toLowerCase() === n.toLowerCase()) === i).slice(0, 15);
+// Lo que llamó la IA con guardar_ficha → algo seguro para la app.
+export function limpiarPerfume(x) {
+  const o = obj(x), r = obj(o.resena), n = obj(o.notas);
+  const escala = [5, 10].includes(Number(r.escala)) ? Number(r.escala) : null;
+  const valor = typeof r.valor === "number" && isFinite(r.valor) && escala && r.valor > 0 && r.valor <= escala ? Math.round(r.valor * 100) / 100 : null;
+  return {
+    encontrado: o.encontrado === true,
+    nombre: corto(o.nombre, 80), marca: corto(o.marca, 60),
+    concentracion: CONCENTRACIONES.includes(o.concentracion) ? o.concentracion : "",
+    anio: Number.isInteger(o.anio) && o.anio >= 1700 && o.anio <= 2100 ? o.anio : null,
+    perfumista: corto(o.perfumista, 80),
+    genero: GENEROS_PERFUME.includes(o.genero) ? o.genero : "",
+    familias: solo(o.familias, FAMILIAS_PERFUME, 4),
+    notas: { salida: notasDe(n.salida), corazon: notasDe(n.corazon), fondo: notasDe(n.fondo) },
+    resena: valor != null ? { valor, escala, votos: Number.isInteger(r.votos) && r.votos >= 0 ? r.votos : null, fuente: corto(r.fuente, 40) } : null,
+    duracion: DURACIONES.includes(o.duracion) ? o.duracion : "",
+    estela: ESTELAS.includes(o.estela) ? o.estela : "",
+    clima: solo(o.clima, CLIMAS, 3), momento: solo(o.momento, MOMENTOS, 2), ocasiones: solo(o.ocasiones, OCASIONES_PERFUME, 6),
+    situacion: corto(o.situacion, 220), descripcion: corto(o.descripcion, 400),
+    parecidos: (Array.isArray(o.parecidos) ? o.parecidos : []).map(p => corto(p, 80)).filter(Boolean).slice(0, 4),
+    fuenteUrl: httpsOk(o.fuente_url), imagenUrl: httpsOk(o.imagen_url)
+  };
+}
+// Todas las direcciones que aparecen en la respuesta (búsquedas, páginas
+// abiertas y citas), sin repetir.
+export function urlsDe(contenido) {
+  const xs = [];
+  const poner = (u, t) => { const h = httpsOk(u); if (h && !xs.some(x => x.url === h)) xs.push({ url: h, titulo: corto(t, 80) }); };
+  (Array.isArray(contenido) ? contenido : []).forEach(b => {
+    if (!b || typeof b !== "object") return;
+    if (b.type === "web_search_tool_result" && Array.isArray(b.content)) b.content.forEach(r => r && poner(r.url, r.title));
+    if (b.type === "web_fetch_tool_result" && b.content && b.content.url) poner(b.content.url, b.content.document && b.content.document.title);
+    if (b.type === "text" && Array.isArray(b.citations)) b.citations.forEach(c => c && poner(c.url, c.title));
+  });
+  return xs;
+}
+const dominio = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
+// Las fuentes para mostrar: la principal y, si hay, la ficha de Fragrantica o
+// de Parfumo que encontró (hasta 3).
+export function fuentesPerfume(p, urls) {
+  const xs = [];
+  const poner = (url, titulo) => { if (url && !xs.some(x => x.url === url)) xs.push({ url, titulo: titulo || dominio(url) }); };
+  if (p.fuenteUrl) poner(p.fuenteUrl, (urls.find(u => u.url === p.fuenteUrl) || {}).titulo);
+  urls.filter(u => /fragrantica\.|parfumo\./.test(dominio(u.url))).forEach(u => poner(u.url, u.titulo));
+  return xs.slice(0, 3);
+}
+// El número de la ficha en Fragrantica (…/Bleu-de-Chanel-Eau-de-Parfum-25967.html → 25967).
+export function fragranticaId(url) {
+  const m = /^https:\/\/(?:www\.)?fragrantica\.[a-z.]{2,8}\/[^?#]*-(\d{2,7})\.html(?:[?#].*)?$/i.exec(String(url || ""));
+  return m ? m[1] : null;
+}
+// Las fotos posibles del frasco, en orden: la de Fragrantica (fondo blanco,
+// 375 × 500) y la que vio la IA.
+export function imagenesPerfume(p, urls) {
+  const id = [p.fuenteUrl].concat((urls || []).map(u => u.url)).map(fragranticaId).find(Boolean);
+  const xs = id ? [`https://fimgs.net/mdimg/perfume-thumbs/375x500.${id}.jpg`, `https://fimgs.net/mdimg/perfume/375x500.${id}.jpg`] : [];
+  if (p.imagenUrl) xs.push(p.imagenUrl);
+  return [...new Set(xs)].slice(0, 4);
+}

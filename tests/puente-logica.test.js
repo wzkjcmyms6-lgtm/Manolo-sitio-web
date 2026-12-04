@@ -483,3 +483,102 @@ test("conversar (D-159): recuerda los outfits de antes por su número y su nombr
   assert.match(L.instruccionesCharla(), /si te nombra uno \("la opción 2", "el de capas"\), es ese/);
   assert.equal(L.entradaCharla({ mensaje: "x", ropero: ROPERO_E, hoy: Array.from({ length: 20 }, () => ["idPol1", "idJean3"]) }).hoy.length, 9, "hasta 9");
 });
+
+// ---- Perfumes (D-170): los datos de un perfume por su nombre ----
+const PM = require("../js/perfumes-motor.js");
+test("perfumes: las listas del puente son las de la app", async () => {
+  const L = await cargar();
+  assert.deepEqual(L.FAMILIAS_PERFUME, PM.FAMILIAS.map(f => f.id));
+  assert.deepEqual(L.CONCENTRACIONES, PM.CONCENTRACIONES.map(c => c[0]));
+  assert.deepEqual(L.GENEROS_PERFUME, PM.GENEROS.map(g => g[0]));
+  assert.deepEqual(L.CLIMAS, PM.CLIMAS.map(c => c[0]));
+  assert.deepEqual(L.MOMENTOS, PM.MOMENTOS.map(m => m[0]));
+  assert.deepEqual(L.OCASIONES_PERFUME, PM.OCASIONES.map(o => o[0]));
+  assert.deepEqual(L.DURACIONES, PM.DURACIONES.map(d => d[0]));
+  assert.deepEqual(L.ESTELAS, PM.ESTELAS.map(e => e[0]));
+});
+
+test("perfumes: el esquema es estricto (cada objeto, todo requerido) y la herramienta también", async () => {
+  const L = await cargar();
+  const revisar = (s, donde) => {
+    if (s.type === "object") {
+      assert.equal(s.additionalProperties, false, donde);
+      assert.deepEqual([...s.required].sort(), Object.keys(s.properties).sort(), donde);
+      Object.entries(s.properties).forEach(([k, v]) => revisar(v, `${donde}.${k}`));
+    }
+    if (s.type === "array") revisar(s.items, `${donde}[]`);
+  };
+  revisar(L.ESQUEMA_PERFUME, "perfume");
+  const h = L.herramientaFicha();
+  assert.equal(h.name, "guardar_ficha");
+  assert.equal(h.strict, true);
+  assert.equal(h.input_schema, L.ESQUEMA_PERFUME);
+  assert.match(L.instruccionesPerfume(), /guardar_ficha/);
+  assert.match(L.instruccionesPerfume(), /No inventes/);
+  assert.ok(!/Manolo/.test(L.instruccionesPerfume()), "a la IA no le llega el nombre de la app");
+});
+
+test("perfumes: lo que llega, el pedido y la búsqueda según el modelo", async () => {
+  const L = await cargar();
+  assert.equal(L.entradaPerfume({ nombre: " a " }), null);
+  assert.deepEqual(L.entradaPerfume({ nombre: "  Bleu   de Chanel ", marca: "Chanel", concentracion: "edp" }), { nombre: "Bleu de Chanel", marca: "Chanel", concentracion: "edp" });
+  assert.equal(L.entradaPerfume({ nombre: "Sauvage", concentracion: "raro" }).concentracion, "");
+  assert.match(L.textoPerfume({ nombre: "Sauvage", marca: "Dior", concentracion: "" }), /^Perfume: Sauvage\nMarca: Dior\n\nBusca sus datos/);
+  assert.deepEqual(L.herramientasBusqueda(false).map(t => t.type), ["web_search_20260209", "web_fetch_20260209"], "las de ahora");
+  assert.deepEqual(L.herramientasBusqueda(true).map(t => t.type), ["web_search_20250305", "web_fetch_20250910"], "las de antes");
+  assert.deepEqual(L.herramientasBusqueda(false).map(t => t.name), ["web_search", "web_fetch"]);
+  assert.ok([false, true].every(b => L.herramientasBusqueda(b).every(t => t.max_uses >= 1 && t.max_uses <= 4)), "pocas búsquedas");
+});
+
+test("perfumes: lo que contesta la IA, limpio (listas, sin repetir, reseña válida, solo https)", async () => {
+  const L = await cargar();
+  const p = L.limpiarPerfume({
+    encontrado: true, nombre: "  Bleu de Chanel ", marca: "Chanel", concentracion: "edp", anio: 2014, perfumista: "Jacques Polge", genero: "masculino",
+    familias: ["amaderado", "citrico", "inventada", "amaderado", "aromatico", "ambar", "dulce"],
+    notas: { salida: ["Pomelo", "pomelo", "Limón", ""], corazon: ["Jengibre"], fondo: ["Incienso"] },
+    resena: { valor: 4.317, escala: 5, votos: 21000, fuente: "Fragrantica" },
+    duracion: "larga", estela: "moderada", clima: ["templado", "nieve"], momento: ["dia"], ocasiones: ["trabajo", "fiesta"],
+    situacion: "Ideal para la oficina.", descripcion: "Fresco y amaderado.", parecidos: ["Sauvage de Dior", "", "Dylan Blue"],
+    fuente_url: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", imagen_url: "http://inseguro.com/a.jpg"
+  });
+  assert.equal(p.nombre, "Bleu de Chanel");
+  assert.deepEqual(p.familias, ["amaderado", "citrico", "aromatico", "ambar"]);
+  assert.deepEqual(p.notas.salida, ["Pomelo", "Limón"]);
+  assert.deepEqual(p.resena, { valor: 4.32, escala: 5, votos: 21000, fuente: "Fragrantica" });
+  assert.deepEqual(p.clima, ["templado"]);
+  assert.deepEqual(p.ocasiones, ["trabajo"]);
+  assert.deepEqual(p.parecidos, ["Sauvage de Dior", "Dylan Blue"]);
+  assert.equal(p.imagenUrl, "", "solo https");
+  assert.equal(L.limpiarPerfume({ resena: { valor: 6, escala: 5 } }).resena, null, "más que la escala: no vale");
+  assert.equal(L.limpiarPerfume({ resena: { valor: 4, escala: 7 } }).resena, null, "solo de 5 o de 10");
+  assert.equal(L.limpiarPerfume({ resena: { valor: null, escala: 5 } }).resena, null);
+  assert.equal(L.limpiarPerfume({ encontrado: "si" }).encontrado, false);
+  assert.equal(L.limpiarPerfume({ anio: 2014.5 }).anio, null);
+});
+
+test("perfumes: las páginas que usó, la ficha de Fragrantica y la foto del frasco", async () => {
+  const L = await cargar();
+  const contenido = [
+    { type: "server_tool_use", id: "s1", name: "web_search", input: { query: "bleu de chanel" } },
+    { type: "web_search_tool_result", tool_use_id: "s1", content: [
+      { type: "web_search_result", url: "https://www.fragrantica.es/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", title: "Bleu de Chanel EDP" },
+      { type: "web_search_result", url: "https://www.chanel.com/bleu", title: "Chanel" },
+      { type: "web_search_result", url: "http://inseguro.com", title: "x" }
+    ] },
+    { type: "web_search_tool_result", tool_use_id: "s2", content: { type: "web_search_tool_result_error", error_code: "max_uses_exceeded" } },
+    { type: "web_fetch_tool_result", tool_use_id: "s3", content: { type: "web_fetch_result", url: "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum", document: { title: "Parfumo" } } },
+    { type: "text", text: "Listo", citations: [{ type: "web_search_result_location", url: "https://www.chanel.com/bleu", title: "Chanel" }] }
+  ];
+  const urls = L.urlsDe(contenido);
+  assert.deepEqual(urls.map(u => u.url), ["https://www.fragrantica.es/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", "https://www.chanel.com/bleu", "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum"]);
+  assert.equal(L.fragranticaId("https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html"), "25967");
+  assert.equal(L.fragranticaId("https://www.fragrantica.fr/parfum/Dior/Sauvage-31861.html?x=1"), "31861");
+  assert.equal(L.fragranticaId("https://www.fragrantica.com/designers/Chanel.html"), null);
+  assert.equal(L.fragranticaId("https://fragrantica.com.evil.net/perfume/a-123.html"), null);
+  const p = { fuenteUrl: "https://www.chanel.com/bleu", imagenUrl: "https://www.chanel.com/frasco.jpg" };
+  assert.deepEqual(L.imagenesPerfume(p, urls), ["https://fimgs.net/mdimg/perfume-thumbs/375x500.25967.jpg", "https://fimgs.net/mdimg/perfume/375x500.25967.jpg", "https://www.chanel.com/frasco.jpg"]);
+  assert.deepEqual(L.imagenesPerfume({ fuenteUrl: "", imagenUrl: "" }, []), []);
+  const f = L.fuentesPerfume(p, urls);
+  assert.deepEqual(f.map(x => x.url), ["https://www.chanel.com/bleu", "https://www.fragrantica.es/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum"]);
+  assert.equal(f[0].titulo, "Chanel");
+});

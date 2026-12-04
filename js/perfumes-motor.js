@@ -30,6 +30,9 @@ const MOMENTOS = [["dia", "Día"], ["noche", "Noche"]];
 const OCASIONES = [["diario", "Diario"], ["trabajo", "Trabajo"], ["cita", "Cita"], ["salir", "Salir"], ["formal", "Formal"], ["casa", "En casa"]];
 const MOTIVOS_FUERA = [["termine", "Se me terminó"], ["regale", "Lo regalé"], ["vendi", "Lo vendí"], ["otro", "Otro motivo"]];
 const PRIORIDADES = { 3: "Alta", 2: "Media", 1: "Baja" };
+// Lo que vota la comunidad (D-170: viene de internet, con la IA).
+const DURACIONES = [["muy-debil", "Muy poca (menos de 1 h)"], ["debil", "Poca (1 a 3 h)"], ["moderada", "Moderada (3 a 6 h)"], ["larga", "Larga (6 a 12 h)"], ["muy-larga", "Muy larga (más de 12 h)"]];
+const ESTELAS = [["intima", "Íntima (pegada a la piel)"], ["moderada", "Moderada"], ["fuerte", "Fuerte"], ["enorme", "Enorme"]];
 const nombreDe = (lista, id) => (lista.find(x => x[0] === id) || [null, ""])[1];
 const cortoConc = id => { const c = CONCENTRACIONES.find(x => x[0] === id); return c ? c[2] : ""; };
 
@@ -170,8 +173,117 @@ function normalizar(id, d) {
       .map(f => ({ id: f.id, mini: typeof f.mini === "string" && /^data:image\//.test(f.mini) ? f.mini : "", ancho: Number(f.ancho) || 0, alto: Number(f.alto) || 0 })),
     creado: typeof o.creado === "number" ? o.creado : 0, editado: typeof o.editado === "number" ? o.editado : 0,
     fueraFecha: fechaOk(o.fueraFecha) ? o.fueraFecha : "", fueraMotivo: MOTIVOS_FUERA.some(m => m[0] === o.fueraMotivo) ? o.fueraMotivo : "",
-    comprado: fechaOk(o.comprado) ? o.comprado : ""
+    comprado: fechaOk(o.comprado) ? o.comprado : "",
+    // Lo que trajo la IA de internet (D-170).
+    comunidad: comunidadOk(o.comunidad),
+    duracionComunidad: DURACIONES.some(d => d[0] === o.duracionComunidad) ? o.duracionComunidad : "",
+    estelaComunidad: ESTELAS.some(e => e[0] === o.estelaComunidad) ? o.estelaComunidad : "",
+    situacion: texto(o.situacion, 220), descripcion: texto(o.descripcion, 400),
+    parecidos: (Array.isArray(o.parecidos) ? o.parecidos : []).map(x => texto(x, 80)).filter(Boolean).slice(0, 4),
+    fuentes: (Array.isArray(o.fuentes) ? o.fuentes : []).filter(f => f && /^https:\/\//.test(String(f.url || ""))).slice(0, 3)
+      .map(f => ({ url: String(f.url).slice(0, 500), titulo: texto(f.titulo, 80) || dominio(f.url) })),
+    ia: o.ia && fechaOk(o.ia.fecha) ? { fecha: o.ia.fecha } : null
   };
+}
+// La reseña de la comunidad: { valor, escala (5 o 10), votos, fuente, url, fecha } o null.
+function comunidadOk(c) {
+  if (!c || typeof c !== "object") return null;
+  const escala = [5, 10].includes(c.escala) ? c.escala : null;
+  if (!escala || typeof c.valor !== "number" || !isFinite(c.valor) || c.valor <= 0 || c.valor > escala) return null;
+  return {
+    valor: Math.round(c.valor * 100) / 100, escala, votos: Number.isInteger(c.votos) && c.votos >= 0 ? c.votos : null,
+    fuente: texto(c.fuente, 40), url: /^https:\/\//.test(String(c.url || "")) ? String(c.url).slice(0, 500) : "", fecha: fechaOk(c.fecha) ? c.fecha : ""
+  };
+}
+const dominio = u => { const m = /^https?:\/\/(?:www\.)?([^/?#]+)/i.exec(String(u || "")); return m ? m[1] : ""; };
+// "4,3 de 5" y "21.000 votos".
+const comunidadTexto = c => (c ? `${String(Math.round(c.valor * 10) / 10).replace(".", ",")} de ${c.escala}` : "");
+const votosTexto = c => (c && c.votos ? `${c.votos.toLocaleString("es-BO")} ${c.votos === 1 ? "voto" : "votos"}` : "");
+
+// ---- Lo que trae la IA de internet (D-170) ----
+// La respuesta del puente ({ perfume, fuentes }) → los datos de un perfume,
+// con las listas de Manolo (lo que no es de una lista se descarta).
+function deInternet(r, hoy) {
+  const p = (r && r.perfume) || {};
+  const de = (lista, v) => (lista.some(x => x[0] === v) ? v : "");
+  const varios = (lista, xs, max) => (Array.isArray(xs) ? xs : []).filter((x, i, a) => lista.some(y => y[0] === x) && a.indexOf(x) === i).slice(0, max);
+  const notas = k => {
+    const vistas = new Set();
+    return (p.notas && Array.isArray(p.notas[k]) ? p.notas[k] : []).map(n => mayus(texto(n, 40)))
+      .filter(n => { const q = plano(n); if (!q || vistas.has(q)) return false; vistas.add(q); return true; }).slice(0, 15);
+  };
+  const fuentes = (Array.isArray(r && r.fuentes) ? r.fuentes : []).filter(f => f && /^https:\/\//.test(String(f.url || ""))).slice(0, 3)
+    .map(f => ({ url: String(f.url).slice(0, 500), titulo: texto(f.titulo, 80) || dominio(f.url) }));
+  const res = p.resena && typeof p.resena === "object" ? p.resena : null;
+  // El link de la reseña: la fuente que se llama como ella (Fragrantica, Parfumo…) o la principal.
+  const deLaResena = res ? fuentes.find(f => plano(res.fuente) && plano(dominio(f.url)).includes(plano(res.fuente).replace(/\s+/g, ""))) || fuentes[0] : null;
+  return {
+    nombre: mayus(texto(p.nombre, 80)), marca: mayus(texto(p.marca, 60)),
+    concentracion: de(CONCENTRACIONES, p.concentracion),
+    anio: Number.isInteger(p.anio) && p.anio >= 1700 && p.anio <= 2100 ? p.anio : null,
+    perfumista: mayus(texto(p.perfumista, 80)), genero: de(GENEROS, p.genero),
+    familias: (Array.isArray(p.familias) ? p.familias : []).filter((f, i, a) => FAMILIA[f] && a.indexOf(f) === i).slice(0, 4),
+    notas: { salida: notas("salida"), corazon: notas("corazon"), fondo: notas("fondo") },
+    clima: varios(CLIMAS, p.clima, 3), momento: varios(MOMENTOS, p.momento, 2), ocasiones: varios(OCASIONES, p.ocasiones, 6),
+    comunidad: comunidadOk(res ? { valor: res.valor, escala: res.escala, votos: res.votos, fuente: res.fuente, url: deLaResena ? deLaResena.url : "", fecha: hoy } : null),
+    duracionComunidad: de(DURACIONES, p.duracion), estelaComunidad: de(ESTELAS, p.estela),
+    situacion: texto(p.situacion, 220), descripcion: texto(p.descripcion, 400),
+    parecidos: (Array.isArray(p.parecidos) ? p.parecidos : []).map(x => texto(x, 80)).filter(Boolean).slice(0, 4),
+    fuentes, ia: fechaOk(hoy) ? { fecha: hoy } : null
+  };
+}
+// ¿Lo que escribiste es este perfume? Cada palabra tuya está en el nombre
+// oficial (o en la marca), aunque tenga una letra mal ("Bleu chanel" y
+// "Sauvaje" sí; "El de papá", no).
+function mismoNombre(escrito, oficial, marca) {
+  const suyas = plano(`${oficial || ""} ${marca || ""}`).split(/[^a-z0-9]+/).filter(Boolean);
+  const mias = plano(escrito).split(/[^a-z0-9]+/).filter(Boolean);
+  if (!mias.length || !suyas.length) return false;
+  return mias.every(w => suyas.some(x => x === w || (w.length >= 4 && distancia(w, x) <= (w.length >= 7 ? 2 : 1))));
+}
+// Cuántas letras hay que cambiar para pasar de una palabra a otra.
+function distancia(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let antes = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const ahora = [i];
+    for (let j = 1; j <= b.length; j++) ahora[j] = Math.min(antes[j] + 1, ahora[j - 1] + 1, antes[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    antes = ahora;
+  }
+  return antes[b.length];
+}
+// Lo que se guarda de la comunidad (siempre lo último que se buscó).
+const DE_LA_COMUNIDAD = ["comunidad", "duracionComunidad", "estelaComunidad", "situacion", "descripcion", "parecidos", "fuentes", "ia"];
+// Lo que trajo la IA, sobre lo que ya tiene el perfume: llena solo lo que
+// está vacío (lo tuyo no se toca) y pone lo de la comunidad. El nombre y la
+// marca pasan a como se escriben de verdad si son los mismos que pusiste
+// (o.nombre === false: el nombre no se toca). → { cambios, llenos } (llenos:
+// lo que llenó, para decírtelo).
+function rellenar(actual, ia, o) {
+  const a = actual || {}, cambios = {}, llenos = [];
+  const vacio = v => v == null || v === "" || (Array.isArray(v) && !v.length);
+  const poner = (k, etiqueta) => { if (vacio(a[k]) && !vacio(ia[k])) { cambios[k] = Array.isArray(ia[k]) ? ia[k].slice() : ia[k]; llenos.push(etiqueta); } };
+  if (!(o && o.nombre === false) && ia.nombre && ia.nombre !== a.nombre && mismoNombre(a.nombre, ia.nombre, ia.marca)) cambios.nombre = ia.nombre;
+  if (ia.marca && a.marca && ia.marca !== a.marca && mismoNombre(a.marca, ia.marca)) cambios.marca = ia.marca;
+  poner("marca", "la marca");
+  poner("concentracion", "la concentración");
+  const n = a.notas || {};
+  const pisos = ["salida", "corazon", "fondo"].filter(k => vacio(n[k]) && ia.notas[k].length);
+  if (pisos.length) {
+    cambios.notas = { salida: (n.salida || []).slice(), corazon: (n.corazon || []).slice(), fondo: (n.fondo || []).slice() };
+    pisos.forEach(k => { cambios.notas[k] = ia.notas[k].slice(); });
+    llenos.push("las notas");
+  }
+  poner("familias", "las familias");
+  poner("clima", "el clima");
+  poner("momento", "de día o de noche");
+  poner("ocasiones", "las ocasiones");
+  poner("anio", "el año");
+  poner("perfumista", "el perfumista");
+  poner("genero", "para quién es");
+  DE_LA_COMUNIDAD.forEach(k => { cambios[k] = Array.isArray(ia[k]) ? ia[k].map(x => (x && typeof x === "object" ? Object.assign({}, x) : x)) : ia[k] && typeof ia[k] === "object" ? Object.assign({}, ia[k]) : ia[k]; });
+  if (ia.comunidad) llenos.push("la reseña de la comunidad");
+  return { cambios, llenos };
 }
 // Lo que se revisa antes de guardar ("" si está bien).
 function validar(d) {
@@ -275,7 +387,7 @@ function buscar(xs, q) {
   if (!t) return xs;
   const partes = t.split(/\s+/);
   return xs.filter(p => {
-    const todo = plano([p.nombre, p.marca, p.perfumista, p.comentario, p.tienda, p.donde, cortoConc(p.concentracion),
+    const todo = plano([p.nombre, p.marca, p.perfumista, p.comentario, p.tienda, p.donde, cortoConc(p.concentracion), p.situacion, p.descripcion, ...(p.parecidos || []),
       ...todasLasNotas(p), ...p.familias.map(f => FAMILIA[f] ? FAMILIA[f].nombre : "")].join(" "));
     return partes.every(x => todo.includes(x));
   });
@@ -535,7 +647,8 @@ function fechaDiario(f, hoy) {
 const nombreMes = ym => { const [a, m] = String(ym).split("-").map(Number); return m ? `${mayus(MESES[m - 1])}${a !== new Date().getFullYear() ? ` de ${a}` : ""}` : ""; };
 
 return {
-  ESTADOS, FORMATOS, CONCENTRACIONES, GENEROS, CLIMAS, MOMENTOS, OCASIONES, MOTIVOS_FUERA, PRIORIDADES, FAMILIAS, FAMILIA, NOTAS, ASPECTOS,
+  ESTADOS, FORMATOS, CONCENTRACIONES, GENEROS, CLIMAS, MOMENTOS, OCASIONES, MOTIVOS_FUERA, PRIORIDADES, DURACIONES, ESTELAS, FAMILIAS, FAMILIA, NOTAS, ASPECTOS,
+  comunidadTexto, votosTexto, dominio, deInternet, mismoNombre, rellenar, DE_LA_COMUNIDAD,
   ORDENES, ORDENES_QUIERO, OCASION_PARA, ML_ROCIADA,
   nombreDe, cortoConc, plano, mayus, familiaDeNota, familiasDeNotas, notaCalculada, nota, calificados, notaTexto, notaPalabra,
   normalizar, validar, detalle, todasLasNotas, cuando, climaDeTemp, normalizarUso, resumenUsos, usoDe, diasEntre, alcanza,

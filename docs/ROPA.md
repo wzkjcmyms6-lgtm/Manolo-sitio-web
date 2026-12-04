@@ -159,7 +159,9 @@ permitidos):
 - **Respuestas con esquema fijo** (JSON); la app revisa que cada prenda
   propuesta exista en tu ropero (si no, se descarta).
 - **Gasto**: cada respuesta trae lo que se usó; el puente suma el costo del mes
-  y corta al llegar al **tope** (8 USD al empezar). Manolo lo muestra.
+  y corta al llegar al **tope** (8 USD al empezar). Manolo lo muestra. Desde
+  D-170, Perfumes usa el mismo puente y el mismo tope ("Buscar sus datos en
+  internet": unos US$ 0,05 a 0,20 por perfume; `docs/PERFUMES.md`).
 - **Imágenes**: prendas a 1200 px (como Lugares); pines a 736 px.
 - **Privacidad**: a la IA solo le llegan fotos y listas de ropa, nunca el
   nombre, el correo ni el usuario. El puente no guarda fotos ni textos (solo el

@@ -8,6 +8,10 @@
 // duró, las rociadas, los cumplidos y un comentario. "Lo compré" (pasa a tu
 // colección y, si quieres, a Finanzas), "Ya no lo tengo" (y volver a
 // comprarlo) y "Volver a comprarlo" (a lo que quieres).
+// "Buscar sus datos en internet" (D-170): con el nombre, la IA (por el
+// puente) trae la foto, las notas, la reseña promedio de la comunidad, para
+// qué clima, momento y ocasión es mejor y más; llena solo lo vacío y tú lo
+// revisas antes de guardar.
 (function () {
 "use strict";
 const M = window.PerfumesMotor, D = window.PerfumesDatos, A = () => window.PerfumesApp;
@@ -180,6 +184,9 @@ document.addEventListener("click", e => {
 
 // ---------- El formulario de un perfume ----------
 let datos = null, editando = null, fotoNueva = null, fotoVieja = null, alGuardar = null, guardando = false;
+// La búsqueda con la IA: los datos que se están buscando, lo que llenó (para
+// decírtelo) y lo que salió mal.
+let buscando = null, iaHecho = null, iaError = "";
 const vacio = estado => ({
   estado, nombre: "", marca: "", concentracion: "", anio: "", perfumista: "", genero: "", familias: [],
   notas: { salida: [], corazon: [], fondo: [] }, clima: [], momento: [], ocasiones: [],
@@ -194,20 +201,26 @@ function deP(p) {
     familias: p.familias.slice(), notas: { salida: p.notas.salida.slice(), corazon: p.notas.corazon.slice(), fondo: p.notas.fondo.slice() },
     clima: p.clima.slice(), momento: p.momento.slice(), ocasiones: p.ocasiones.slice(), formato: p.formato, ml: s(p.ml), nivel: p.nivel,
     compra: p.compra, precio: s(p.precio), tienda: p.tienda, prioridad: p.prioridad || "", precioObjetivo: s(p.precioObjetivo), donde: p.donde,
-    probado: p.probado, probadoDonde: p.probadoDonde, comentario: p.comentario, fotos: p.fotos.slice(), cal: Object.assign({}, p.cal), nota: p.nota
+    probado: p.probado, probadoDonde: p.probadoDonde, comentario: p.comentario, fotos: p.fotos.slice(), cal: Object.assign({}, p.cal), nota: p.nota,
+    // Lo que trajo la IA (si ya se buscó): se ve en el formulario y se guarda igual.
+    ...(p.ia ? Object.fromEntries(M.DE_LA_COMUNIDAD.map(k => [k, Array.isArray(p[k]) ? p[k].slice() : p[k]])) : {})
   };
 }
 function nuevo(estado, prefill, despues) {
   editando = null; fotoNueva = null; fotoVieja = null; alGuardar = despues || null;
+  buscando = null; iaHecho = null; iaError = "";
   datos = Object.assign(vacio(estado), prefill || {});
   formulario();
 }
-function editar(id, desde) {
+// o.buscar: abre y busca sus datos en internet enseguida (desde la ficha).
+function editar(id, desde, o) {
   const p = D.una(id);
   if (!p) return;
   editando = id; fotoNueva = null; fotoVieja = null; alGuardar = null;
+  buscando = null; iaHecho = null; iaError = "";
   datos = deP(p);
   formulario(desde);
+  if (o && o.buscar) buscar();
 }
 const H = () => A().hoja("pf-hoja-form");
 const TITULO = { tengo: "Nuevo en tu colección", probado: "Lo probaste", quiero: "Lo quieres", fuera: "Editar perfume" };
@@ -263,6 +276,7 @@ function formulario(desde) {
     <p class="lib-error" data-pf-foto-error hidden></p>
     <label class="rd-campo">Nombre<input class="lib-input" name="nombre" maxlength="80" value="${esc(d.nombre)}" placeholder="Ej.: Bleu de Chanel" autocomplete="off" autocapitalize="words">${err("nombre")}</label>
     <label class="rd-campo">Marca<input class="lib-input" name="marca" maxlength="60" list="pf-marcas" value="${esc(d.marca)}" placeholder="Ej.: Chanel" autocomplete="off" autocapitalize="words"><datalist id="pf-marcas">${marcas().map(m => `<option value="${esc(m)}">`).join("")}</datalist></label>
+    <div class="pf-ia" data-pf-ia>${iaHTML()}</div>
     <fieldset class="ro-campo"><legend>Concentración</legend><div class="ro-opciones">${M.CONCENTRACIONES.map(([v, , c]) => uno("concentracion", v, c, d.concentracion === v)).join("")}</div></fieldset>
     ${porEstadoHTML(d)}
     <fieldset class="ro-campo pf-notas-campo"><legend>Notas <small>(lo que dice la caja o la página del perfume)</small></legend>
@@ -286,6 +300,7 @@ function formulario(desde) {
       <label class="rd-campo">Lo que piensas de él<textarea class="lib-input" name="comentario" rows="3" maxlength="600" placeholder="Ej.: Huele a limpio; ideal para la oficina">${esc(d.comentario)}</textarea></label>
     </details>
     <p class="lib-error" data-pf-resumen hidden></p>
+    <p class="visually-hidden" role="status" aria-live="polite" data-pf-ia-voz></p>
     <div class="ro-form-botones"><button type="button" class="lib-btn-sec" data-cerrar-hoja>Cancelar</button><button type="submit" class="lib-btn">Guardar</button></div>
   </form>`;
   const h = H();
@@ -351,6 +366,7 @@ function alClic(e) {
   const f = form();
   if (!f) return;
   if (clicCal(e, f.querySelector("[data-pf-cal]"))) return;
+  if (e.target.closest("[data-pf-buscar]")) { buscar(); return; }
   const mas = e.target.closest("[data-pf-nota-mas]");
   if (mas) { agregarNota(mas.dataset.pfNotaMas); return; }
   const q = e.target.closest("[data-pf-nota-quitar]");
@@ -426,6 +442,7 @@ function ponerFoto(inp) {
 }
 // Al cerrar sin guardar: la foto nueva se borra del teléfono.
 function descartar() {
+  buscando = null;
   if (guardando) return;
   if (fotoNueva && D.Fotos) D.Fotos.borrar(fotoNueva.id).catch(() => {});
   fotoNueva = null; fotoVieja = null;
@@ -464,6 +481,111 @@ function guardar() {
   const dias = d.compra ? M.diasEntre(d.compra, D.hoy()) : null;
   if (d.estado === "tengo" && Number(d.precio) > 0 && dias != null && dias >= 0 && dias <= 7) setTimeout(() => ofrecerFinanzas(d.nombre, Number(d.precio), d.compra), 400);
 }
+
+// ---------- Sus datos de internet, con la IA (D-170) ----------
+const IA = () => window.RopaIA;
+// Lista y con internet (sin internet, lo avisa en vez del botón).
+const sinRed = () => !!(IA() && IA().sinInternet && IA().sinInternet());
+const puedeIA = () => !!(IA() && IA().perfumes && IA().perfumes()) && !sinRed();
+const usd = v => (v < 0.01 ? "menos de US$\u00a00,01" : `US$\u00a0${v.toFixed(2).replace(".", ",")}`);
+// Lo que dice la comunidad (lo que trajo la IA), en corto.
+function comunidadMini(d) {
+  const c = d.comunidad;
+  const dura = M.nombreDe(M.DURACIONES, d.duracionComunidad), estela = M.nombreDe(M.ESTELAS, d.estelaComunidad);
+  if (!c && !dura && !estela && !d.situacion) return "";
+  const de = c ? [M.votosTexto(c), c.fuente ? `en ${c.fuente}` : ""].filter(Boolean).join(" ") : "";
+  return `<div class="pf-com-mini">
+    <p class="pf-com-mini-t">Lo que dice la comunidad</p>
+    ${c ? `<p><b class="pf-com-mini-v">${esc(M.comunidadTexto(c))}</b>${de ? ` <span class="rd-nota">(${esc(de)})</span>` : ""}</p>` : ""}
+    ${dura || estela ? `<p class="rd-nota">${esc([dura ? `Dura: ${dura.toLowerCase()}` : "", estela ? `Estela: ${estela.toLowerCase()}` : ""].filter(Boolean).join(" · "))}</p>` : ""}
+    ${d.situacion ? `<p class="rd-nota">${esc(d.situacion)}</p>` : ""}
+  </div>`;
+}
+// La caja debajo del nombre y la marca: el botón, "Buscando…", lo que llenó o lo que salió mal.
+function iaHTML() {
+  const d = datos;
+  if (!d) return "";
+  const partes = [];
+  if (iaHecho) partes.push(`<p class="ro-ia-aviso">${icono("sparkle")}Lo llenó la IA con lo que encontró en internet: revísalo antes de guardar.</p>
+    <p class="rd-nota pf-ia-detalle">${iaHecho.llenos.length ? `Puso ${esc(A().lista(iaHecho.llenos))}.` : "Lo tuyo ya estaba completo: solo trajo lo de la comunidad."}${iaHecho.costo != null ? ` Esta búsqueda costó ${esc(usd(iaHecho.costo))}.` : ""}</p>`);
+  partes.push(comunidadMini(d));
+  if (buscando === d) partes.push(`<p class="pf-ia-espera"><span class="rsp-rueda rsp-rueda-chica" aria-hidden="true"></span><span>Buscando «${esc(d.nombre)}» en internet… Puede tardar un minuto.</span></p>`);
+  else if (puedeIA()) partes.push(`<button type="button" class="lib-btn-sec lib-btn-ancho pf-ia-btn" data-pf-buscar>${icono("sparkle")}${d.ia ? "Buscar de nuevo en internet" : "Buscar sus datos en internet"}</button>
+    ${d.ia || iaHecho ? "" : `<small class="rd-nota">Con el nombre (y la marca, si la sabes), la IA trae la foto, las notas, la reseña promedio y para qué es mejor.</small>`}`);
+  else if (sinRed()) partes.push(`<p class="rd-nota">Sin internet: para buscar sus datos hace falta conexión.</p>`);
+  if (iaError) partes.push(`<p class="lib-error">${esc(iaError)}</p>`);
+  return partes.join("");
+}
+function pintarIA() {
+  const caja = form() && form().querySelector("[data-pf-ia]");
+  if (!caja) return;
+  caja.innerHTML = iaHTML();
+  if (typeof renderIcons === "function") renderIcons(caja);
+}
+// Lo que se lee en voz alta (VoiceOver) mientras busca y cuando termina.
+function anunciar(texto) {
+  const v = form() && form().querySelector("[data-pf-ia-voz]");
+  if (v) { v.textContent = ""; setTimeout(() => { if (v.isConnected) v.textContent = texto; }, 60); }
+}
+// La foto que trajo (base64) → un archivo, como si la hubieras elegido.
+function blobDe(f) {
+  const bin = atob(f.datos);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([u8], { type: f.tipo || "image/jpeg" });
+}
+function buscar() {
+  if (buscando || !form()) return;
+  leer();
+  const d = datos;
+  iaError = "";
+  if (d.nombre.replace(/\s+/g, "").length < 2) {
+    ponerError("nombre", "Escribe el nombre del perfume para buscarlo.");
+    const inp = form().elements.nombre;
+    if (inp) inp.focus();
+    return;
+  }
+  if (!puedeIA()) { iaError = sinRed() ? "Sin internet: para buscar hace falta conexión." : "La IA no está disponible ahora."; pintarIA(); return; }
+  buscando = d;
+  pintarIA();
+  anunciar(`Buscando ${d.nombre} en internet. Puede tardar un minuto.`);
+  IA().perfume({ nombre: d.nombre, marca: d.marca, concentracion: d.concentracion })
+    .then(r => traer(d, r))
+    .catch(e => {
+      if (datos !== d) return;
+      buscando = null;
+      const costo = e && e.datos && typeof e.datos.costo === "number" ? e.datos.costo : null;
+      iaError = ((e && e.message) || "La IA no pudo. Intenta de nuevo.") + (costo != null ? ` (Esta búsqueda costó ${usd(costo)}.)` : "");
+      if (datos === d && H().abierta()) { pintarIA(); anunciar(iaError); }
+    });
+}
+// Lo que contestó → el formulario (solo lo vacío) y, si no tiene, la foto.
+async function traer(d, r) {
+  const sigue = () => buscando === d && datos === d && H().abierta();
+  if (!sigue()) return;
+  let reg = null;
+  if (!d.fotos.length && r && r.foto && r.foto.datos && D.Fotos) {
+    try {
+      reg = await D.Fotos.preparar(blobDe(r.foto), "borrador");
+      await D.Fotos.guardar(reg).catch(() => {});
+    } catch (e) { reg = null; }
+  }
+  if (!sigue()) { if (reg) D.Fotos.borrar(reg.id).catch(() => {}); return; }
+  buscando = null;
+  leer();
+  const { cambios, llenos } = M.rellenar(datos, M.deInternet(r, D.hoy()));
+  if ("anio" in cambios) cambios.anio = cambios.anio == null ? "" : String(cambios.anio);
+  Object.assign(datos, cambios);
+  if (reg && !datos.fotos.length) {
+    fotoNueva = reg;
+    datos.fotos = [{ id: reg.id, mini: reg.mini, ancho: reg.ancho, alto: reg.alto }];
+    llenos.unshift("la foto");
+  } else if (reg) D.Fotos.borrar(reg.id).catch(() => {});
+  iaHecho = { llenos, costo: r && typeof r.costo === "number" ? r.costo : null };
+  formulario();
+  anunciar(`Listo: lo llenó la IA. ${llenos.length ? `Puso ${A().lista(llenos)}.` : ""} Revísalo antes de guardar.`);
+}
+if (IA() && IA().alCambiar) IA().alCambiar(() => { if (datos && !buscando && H().abierta()) pintarIA(); });
 
 // ---------- Cuánto le queda ----------
 function nivel(id, desde) {

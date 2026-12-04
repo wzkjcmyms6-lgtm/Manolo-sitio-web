@@ -1,6 +1,32 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-04 (Perfumes: sus datos de internet, D-170): `npm test` → **892**
+  (`perfumes-motor` **21**, +4: la respuesta del puente con las listas de
+  Manolo —familias, notas sin repetir, la reseña con el link de su fuente—,
+  "¿es el mismo perfume?" —una letra mal sí, un nombre tuyo no— y
+  `rellenar` —solo lo vacío, las notas por piso, lo de la comunidad
+  siempre—; `puente-logica` +5: las listas iguales a las de la app, el
+  esquema estricto, la entrada, las búsquedas de ahora y las de antes, la
+  limpieza, las fuentes y la foto de Fragrantica). El Worker con fetch de
+  mentira (`cd puente && npm run prueba`): **14** (+3: todo el camino —costo
+  0,13, herramientas, estricta, `tool_choice: auto`, esfuerzo bajo, a la IA
+  solo el perfume, la foto con cara de navegador—; la pausa, no encontrado,
+  sin ficha, sin nombre y sin foto; si el modelo no conoce las búsquedas de
+  ahora, las de antes una sola vez, y sin crédito no reintenta). E2E `perfumes`: **174** (+51, con un
+  puente de mentira): sin puente o con el de antes no hay botón; sin nombre
+  avisa; "Buscando…"; al puente solo le llega el nombre (con el token y
+  latidos); llena nombre, marca, concentración, notas, familias, clima,
+  ocasiones y la foto, y lo que marcaste se queda; dice qué llenó y cuánto
+  costó; guarda la reseña de la comunidad y lo demás; la foto queda con su
+  perfume; la ficha "Lo que dice la comunidad" (links aparte, 44 px); desde
+  la ficha de uno tuyo solo llena lo vacío y cancelar no guarda nada (y borra
+  la foto); no lo encontró (con lo que costó); sin internet; contraste en
+  oscuro y en claro, 320 px. `ropa`, `ropa-conectar`, `respaldo`,
+  `sin-internet` y `tema-claro`, bien. Lighthouse: accesibilidad **100** en
+  las 5 pantallas de Perfumes con lo de la comunidad. El puente versión 9,
+  instalado; la búsqueda de verdad (cuesta unos centavos) la hace el dueño
+  desde el iPhone.
 - 2026-12-03 (Perfumes, D-169): `npm test` → **883** (nueva
   `perfumes-motor` **17**: normalizar y revisar, la nota —el olor pesa 3—,
   cuándo usarlo por sus familias —lo que más se repite—, las familias por
@@ -797,6 +823,20 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
+
+**Perfumes: sus datos de internet (2026-12-04, D-170)**
+- [ ] Perfumes › "+" › "Lo quiero": escribe solo el nombre de un perfume que
+  conozcas (por ejemplo "bleu de chanel") y toca "Buscar sus datos en
+  internet". Espera (hasta un minuto): ¿trajo la foto del frasco, las notas,
+  la reseña promedio, el clima y las ocasiones? Mira cuánto costó.
+- [ ] Revisa lo que llenó (cambia lo que no te guste) y toca Guardar. En su
+  ficha, "Lo que dice la comunidad": ¿la reseña y los votos se parecen a los
+  de Fragrantica? Toca el link para comparar.
+- [ ] En un perfume que ya tienes, toca "Buscar sus datos con IA": lo que tú
+  pusiste se queda y solo llena lo que faltaba. Cancela y mira que no cambió
+  nada.
+- [ ] Busca un nombre inventado: dice que no lo encontró (y cuánto costó).
+- [ ] Ropa › Ajustes: el gasto del mes suma lo de esas búsquedas.
 
 **Perfumes (2026-12-03, D-169)**
 - [ ] Inicio › Perfumes › "+" › "Lo tengo": agrega uno de tus perfumes con

@@ -1,6 +1,15 @@
 # Estado del proyecto
 
-Actualizado: 2026-12-03 (Perfumes, D-169).
+Actualizado: 2026-12-04 (Perfumes: sus datos de internet, D-170).
+
+- **Perfumes: sus datos de internet (2026-12-04)**: con el nombre, "Buscar
+  sus datos en internet" (la IA, por el puente de Ropa, versión 9 instalada)
+  trae la foto del frasco, las notas, la reseña promedio de la comunidad, el
+  clima, el momento, las ocasiones, para qué situación es ideal, cuánto dura,
+  la estela, cómo huele y a qué se parece; solo llena lo vacío y se revisa
+  antes de guardar. En la ficha, "Lo que dice la comunidad". Unos US$ 0,05 a
+  0,20 por búsqueda (el mismo tope de la IA). `docs/PERFUMES.md` (D-170).
+  Falta que el dueño haga una búsqueda de verdad en el iPhone.
 
 - **Perfumes (2026-12-03)**: sección nueva en Inicio con barra propia
   (Colección · Hoy · ＋ · Quiero · Números). Los perfumes que tiene (frasco,

@@ -1,5 +1,19 @@
 # Cambios
 
+## 2026-12-04 · Perfumes: sus datos de internet, solo con el nombre
+- **"Buscar sus datos en internet"** al agregar o editar un perfume: escribes
+  el nombre (y la marca, si la sabes) y la IA trae **la foto del frasco, las
+  notas, la reseña promedio de la comunidad, para qué clima, momento y
+  ocasión es mejor, en qué situación**, cuánto dura, la estela, cómo huele y
+  a qué se parece.
+- **Solo llena lo que está vacío**: lo que tú pusiste se queda. Lo revisas
+  antes de guardar y te dice cuánto costó la búsqueda (unos centavos de
+  dólar, del mismo tope de la IA de Ropa).
+- En la ficha de cada perfume, **"Lo que dice la comunidad"**: la reseña
+  promedio (por ejemplo "4,3 de 5"), los votos, de dónde lo sacó y "Buscar
+  de nuevo". En los que ya tienes: "Buscar sus datos con IA".
+- A la IA solo le llega el nombre del perfume.
+
 ## 2026-12-03 · Perfumes: tu colección, lo que quieres y qué ponerte hoy
 - **Una sección nueva en Inicio: Perfumes**, con su barra abajo: Colección,
   Hoy, ＋, Quiero y Números.

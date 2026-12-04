@@ -3706,6 +3706,19 @@ html[data-modo="claro"] {
 :where(html[data-modo="claro"]) .pf-lista-simple a {
   color: var(--ink);
 }
+:where(html[data-modo="claro"]) .pf-ia > small {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-ia-espera {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .pf-com-mini .pf-com-mini-t {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .pf-com-de a,
+:where(html[data-modo="claro"]) .pf-fuentes a {
+  color: var(--ink);
+}
 
 /* ---- css/ej-calendario.css ---- */
 :where(html[data-modo="claro"]) .ejc-tarjeta {

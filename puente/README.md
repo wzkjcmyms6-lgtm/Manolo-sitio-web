@@ -1,4 +1,4 @@
-# Puente de Manolo (la IA de Ropa)
+# Puente de Manolo (la IA de Ropa y de Perfumes)
 
 Un Worker de Cloudflare entre Manolo (sitio estático) y la IA de Claude
 (D-147, `docs/ROPA.md`). **No es parte de la app**: la app sigue sin
@@ -20,13 +20,42 @@ te faltan y 0 a 2 cosas para recordar de ti), `/opinar` ("¿Qué opinas?" de un
 outfit tuyo: veredicto y 0 a 2 cambios por prendas tuyas de la misma parte) y
 `/opinion` (el repaso del ropero, con más esfuerzo: comenta los números que
 calcula la app —`h1`, `h2`…— sin cambiarlos, sugiere prendas y dice qué no
-comprar y qué dejar); Pinterest (solo lectura, sin la IA):
+comprar y qué dejar); Perfumes (D-170): `/perfume` (busca en internet los
+datos de un perfume por su nombre y trae la foto del frasco); Pinterest (solo
+lectura, sin la IA):
 `POST /pinterest/tablero`, `/pinterest/pin`, `/pinterest/imagen`. `/quien`
 dice la versión del puente (3: con outfits; 4: `/describir` también dice el
 corte y las mangas de la prenda, D-154; 5: el estilista, D-157; 6: en
 `/charla`, los outfits de antes con su nombre y lo que ya viste hoy, `hoy`,
-D-159; 7: los latidos, D-162; 8: Pinterest con cara de navegador, D-168); la
-app usa lo nuevo solo si el puente lo tiene.
+D-159; 7: los latidos, D-162; 8: Pinterest con cara de navegador, D-168; 9:
+los datos de un perfume, D-170); la app usa lo nuevo solo si el puente lo
+tiene.
+
+**Los datos de un perfume (versión 9, D-170).** `POST /perfume` con
+`{ nombre, marca, concentracion }` (a la IA no le llega nada más; sin nombre,
+400). La IA busca con `web_search` (`web_search_20260209`, hasta 4) y, si
+hace falta, abre una página con `web_fetch` (`web_fetch_20260209`, hasta 2,
+8000 tokens cada una; si el modelo no las conoce —400, que no cuesta—, una
+vez más con las versiones de antes, `web_search_20250305` y
+`web_fetch_20250910`) y
+al final llama a `guardar_ficha`, una herramienta estricta (`strict: true`,
+con el esquema `ESQUEMA_PERFUME` de `src/logica.js`; `tool_choice: auto`,
+porque los modelos nuevos no aceptan forzarla) con lo que vio: lo que no
+encontró va vacío o `null` (la reseña promedio, solo si la vio, con su escala,
+votos y fuente). Esfuerzo bajo. Si el servidor pausa la búsqueda
+(`pause_turn`), se le devuelve su respuesta tal cual para que siga (hasta 4
+vueltas). Se limpia con las listas de la app (`limpiarPerfume`) y las fuentes
+salen de lo que buscó, abrió y citó (`urlsDe`, `fuentesPerfume`: la principal
+y la de Fragrantica o Parfumo, hasta 3). **La foto**: si encontró la ficha de
+Fragrantica (`…-25967.html`), la de `fimgs.net` (375 × 500, fondo blanco); si
+no, la que dio la IA; el puente la trae (con cara de navegador; jpeg, png o
+webp, de 500 bytes a 3 MB) y va en base64. Responde `{ perfume, fuentes,
+foto (o null), gasto, costo }`; no lo encontró: 404 `no-encontrado` (con lo
+que costó); la IA no quiso: 422; no armó la ficha: 502. El costo suma las
+palabras (de todas las vueltas) y US$ 0,01 por búsqueda; va al gasto del mes
+una sola vez (unos US$ 0,05 a 0,20 por perfume). Lo de la red de fimgs.net y
+Fragrantica no se pudo probar desde estas sesiones (no llegan): en las
+pruebas, una foto de mentira.
 
 **Pinterest desde Cloudflare (versión 8, D-168).** Probado desde el puente el
 2026-11-26: si el pedido no trae el `User-Agent` de un navegador, Pinterest

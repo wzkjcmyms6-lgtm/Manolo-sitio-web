@@ -11,6 +11,11 @@
 // Cruz, la ocasión, me lo pongo, el diario: cambiar, borrar con Deshacer y
 // anotar otro día), Tus números y la copia de seguridad con la foto; 390 y
 // 320 px, la compu, oscuro y claro (contraste) y botones de 44 px.
+// Sus datos de internet con la IA (D-170, con un puente de mentira): sin
+// puente o con uno viejo no hay botón; con el nombre llena la foto, las
+// notas, la reseña de la comunidad y para qué es mejor (solo lo vacío; lo
+// tuyo se queda), no lo encontró, sin nombre, sin internet, y la ficha con
+// "Lo que dice la comunidad".
 // Uso: node scripts/e2e/perfumes.js [carpeta-para-capturas]
 const fs = require("node:fs");
 const os = require("node:os");
@@ -543,6 +548,202 @@ async function numeros(browser, base) {
   await p.context().close();
 }
 
+// ---------- Sus datos de internet, con la IA (D-170) ----------
+const PUENTE = "https://puente.prueba";
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
+const FRASCO = fs.readFileSync(path.join(__dirname, "../../icons/icon-192.png")).toString("base64");
+// Lo que contesta /perfume según el nombre que le llega (como el puente: ya limpio).
+const FICHAS = {
+  "bleu de chanel": {
+    perfume: { encontrado: true, nombre: "Bleu de Chanel", marca: "Chanel", concentracion: "edp", anio: 2014, perfumista: "Jacques Polge", genero: "masculino",
+      familias: ["citrico", "amaderado"], notas: { salida: ["Pomelo", "Limón", "Menta"], corazon: ["Jengibre", "Jazmín"], fondo: ["Incienso", "Sándalo", "Cedro"] },
+      resena: { valor: 4.31, escala: 5, votos: 21000, fuente: "Fragrantica" }, duracion: "larga", estela: "moderada",
+      clima: ["templado", "calor"], momento: ["dia"], ocasiones: ["trabajo", "cita"],
+      situacion: "La oficina y salir de día; en calor, con pocas rociadas.", descripcion: "Cítrico y amaderado, limpio y elegante.",
+      parecidos: ["Sauvage", "Dylan Blue"], fuenteUrl: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", imagenUrl: "" },
+    fuentes: [{ url: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", titulo: "Bleu de Chanel Eau de Parfum - Fragrantica" }, { url: "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum", titulo: "Parfumo" }],
+    foto: { tipo: "image/png", datos: FRASCO, url: "https://fimgs.net/mdimg/perfume-thumbs/375x500.25967.jpg" }, costo: 0.12
+  },
+  aventus: {
+    perfume: { encontrado: true, nombre: "Aventus", marca: "Creed", concentracion: "edp", anio: 2010, perfumista: "Olivier Creed", genero: "masculino",
+      familias: ["frutal", "chipre"], notas: { salida: ["Piña", "Grosella negra", "Manzana"], corazon: ["Abedul", "Pachulí"], fondo: ["Almizcle", "Musgo de roble"] },
+      resena: { valor: 8.4, escala: 10, votos: 9100, fuente: "Parfumo" }, duracion: "muy-larga", estela: "fuerte",
+      clima: ["templado"], momento: ["dia", "noche"], ocasiones: ["salir"], situacion: "Salir y ocasiones especiales.", descripcion: "Frutal y ahumado.",
+      parecidos: ["Club de Nuit Intense"], fuenteUrl: "https://www.parfumo.com/Perfumes/Creed/Aventus", imagenUrl: "" },
+    fuentes: [{ url: "https://www.parfumo.com/Perfumes/Creed/Aventus", titulo: "Aventus - Parfumo" }],
+    foto: { tipo: "image/png", datos: FRASCO, url: "https://ejemplo.com/aventus.png" }, costo: 0.09
+  }
+};
+function puenteFalso(o) {
+  const est = Object.assign({ version: 9, gasto: { mes: "2026-11", usd: 0.12, veces: 3, tope: 8 }, demora: 700, pedidos: [] }, o || {});
+  est.perfume = () => est.pedidos.filter(x => x.ruta === "/perfume");
+  est.rutas = async ctx => {
+    await clima(ctx);
+    await ctx.route(`${PUENTE}/**`, async route => {
+      const req = route.request();
+      if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+      const u = new URL(req.url());
+      const cuerpo = req.postData() ? JSON.parse(req.postData()) : null;
+      est.pedidos.push({ ruta: u.pathname, latidos: u.searchParams.get("latidos"), auth: req.headers().authorization, cuerpo });
+      const json = (status, c) => route.fulfill({ status, headers: CORS, contentType: "application/json", body: JSON.stringify(c) });
+      if (u.pathname === "/quien") return json(200, { permitido: true, uid: "test", lista: true, version: est.version, gasto: est.gasto });
+      if (u.pathname === "/perfume") {
+        await new Promise(r => setTimeout(r, est.demora));
+        const f = FICHAS[String(cuerpo.nombre).toLowerCase()];
+        // Con latidos, lo que salió mal llega adentro (con 200).
+        if (!f) return json(200, { error: "no-encontrado", mensaje: `No encontré «${cuerpo.nombre}» en internet. Revisa cómo se escribe (y la marca) o llénalo a mano.`, gasto: est.gasto, costo: 0.03 });
+        est.gasto = Object.assign({}, est.gasto, { usd: Math.round((est.gasto.usd + f.costo) * 100) / 100, veces: est.gasto.veces + 1 });
+        return json(200, Object.assign({}, f, { gasto: est.gasto }));
+      }
+      return json(404, { error: "ruta" });
+    });
+  };
+  return est;
+}
+const abrirIA = (browser, base, seed, est, o) => abrir(browser, base, { __SEED__: seed || {}, "manolo.puente": PUENTE }, Object.assign({ zona: ZONA, fecha: FECHA, ancho: 390, rutas: est.rutas }, o || {}));
+const iaCaja = p => txt(p, enForm("[data-pf-ia]"));
+const marcado = (p, nombre) => p.$$eval(enForm(`input[name="${nombre}"]:checked`), els => els.map(e => e.value).join(","));
+async function conIA(browser, base) {
+  console.log("\nPerfumes: sus datos de internet, con la IA (puente de mentira)");
+  // Sin puente (o con uno de antes): no hay botón.
+  let p = await abrirP(browser, base, SEED, { hash: "#perf-ficha/aventus" });
+  await p.waitForTimeout(500);
+  ok(!(await p.$(".pf-com")), "sin puente: la ficha no ofrece buscar con la IA");
+  await mas(p, "quiero");
+  ok(!(await p.$(enForm("[data-pf-buscar]"))), "sin puente: el formulario no tiene «Buscar sus datos»");
+  await p.context().close();
+  const viejo = puenteFalso({ version: 8 });
+  p = await abrirIA(browser, base, SEED, viejo, { hash: "#perfumes" });
+  await p.waitForTimeout(500);
+  await mas(p, "quiero");
+  ok(!(await p.$(enForm("[data-pf-buscar]"))), "con el puente de antes (versión 8): tampoco");
+  await p.context().close();
+
+  // Con el puente nuevo: escribes el nombre y la IA llena el resto.
+  const est = puenteFalso();
+  p = await abrirIA(browser, base, SEED, est, { hash: "#perfumes" });
+  await p.waitForTimeout(500);
+  await mas(p, "quiero");
+  ok(/Buscar sus datos en internet/.test(await iaCaja(p)) && /la IA trae la foto, las notas, la reseña promedio/.test(await iaCaja(p)), "el formulario: «Buscar sus datos en internet» y qué trae");
+  await p.click(enForm("[data-pf-buscar]"));
+  ok(/Escribe el nombre del perfume para buscarlo/.test(await txt(p, enForm('[data-err="nombre"]'))) && est.perfume().length === 0, "sin nombre: avisa y no busca");
+  await p.fill(enForm('[name="nombre"]'), "bleu de chanel");
+  await marcar(p, "momento", "noche");
+  await p.click(enForm("[data-pf-buscar]"));
+  await p.waitForTimeout(150);
+  ok(/Buscando «Bleu de chanel» en internet… Puede tardar un minuto/.test(await iaCaja(p)) && !(await p.$(enForm("[data-pf-buscar]"))), "mientras busca: «Buscando… puede tardar un minuto» (sin el botón)");
+  await p.waitForSelector(enForm(".pf-ia .ro-ia-aviso"), { timeout: 8000 });
+  await p.waitForTimeout(300);
+  const pedido = est.perfume()[0];
+  ok(pedido && JSON.stringify(pedido.cuerpo) === JSON.stringify({ nombre: "Bleu de chanel", marca: "", concentracion: "" }) && pedido.latidos === "1" && pedido.auth === "Bearer token-de-prueba-test",
+    "al puente solo le llega el nombre del perfume (con tu token y latidos)");
+  ok(await p.$eval(enForm('[name="nombre"]'), i => i.value) === "Bleu de Chanel" && await p.$eval(enForm('[name="marca"]'), i => i.value) === "Chanel", "el nombre como se escribe de verdad y la marca");
+  ok(await p.$eval(enForm('input[name="concentracion"][value="edp"]'), i => i.checked), "la concentración");
+  ok(/Pomelo/.test(await txt(p, enForm('[data-pf-notas="salida"]'))) && /Jazmín/.test(await txt(p, enForm('[data-pf-notas="corazon"]'))) && /Sándalo/.test(await txt(p, enForm('[data-pf-notas="fondo"]'))), "las notas de salida, corazón y fondo");
+  ok((await marcado(p, "familias")) === "citrico,amaderado" && (await marcado(p, "clima")) === "templado,calor" && (await marcado(p, "ocasiones")) === "trabajo,cita", "las familias, el clima y las ocasiones");
+  ok((await marcado(p, "momento")) === "noche", "lo que ya marcaste (de noche) se queda");
+  ok(await p.$(enForm(".pf-form-img img[data-foto]")) !== null, "la foto del frasco");
+  const caja = await iaCaja(p);
+  ok(/Lo llenó la IA con lo que encontró en internet: revísalo antes de guardar/.test(caja) && /Puso la foto, la marca, la concentración, las notas, las familias, el clima, las ocasiones, el año, el perfumista, para quién es y la reseña de la comunidad\./.test(caja), `dice qué llenó (${caja.slice(0, 160)}…)`);
+  ok(/Esta búsqueda costó US\$ 0,12/.test(caja), "y cuánto costó la búsqueda");
+  ok(/Lo que dice la comunidad 4,3 de 5 \(21\.000 votos en Fragrantica\)/i.test(caja) && /Dura: larga \(6 a 12 h\) · Estela: moderada/.test(caja) && /La oficina y salir de día/.test(caja), "lo que dice la comunidad, en corto");
+  ok(/Buscar de nuevo en internet/.test(caja), "y se puede buscar de nuevo");
+  ok(await sobra(p) <= 0, "sin scroll de costado");
+  const malosForm = await contraste(p);
+  ok(!malosForm.length, `en oscuro, lo que llenó la IA se lee bien${mostrarMalos(malosForm)}`);
+  await captura(p, "perfumes-ia-form-390.png");
+  await guardarForm(p);
+  // (el "Bleu de Chanel" que ya tienes es otro: este es el que quieres)
+  const [id, doc] = Object.entries(await docs(p)).find(([k, d]) => d.nombre === "Bleu de Chanel" && k !== "bleu") || [null, null];
+  ok(doc && doc.estado === "quiero" && doc.marca === "Chanel" && doc.anio === 2014 && doc.perfumista === "Jacques Polge" && doc.genero === "masculino" && doc.notas.corazon.join() === "Jengibre,Jazmín", "guarda lo que llenó");
+  ok(doc && doc.comunidad && doc.comunidad.valor === 4.31 && doc.comunidad.escala === 5 && doc.comunidad.votos === 21000 && doc.comunidad.fuente === "Fragrantica" && /fragrantica\.com/.test(doc.comunidad.url) && doc.comunidad.fecha === HOY,
+    "y la reseña de la comunidad (con su fuente y la fecha)");
+  ok(doc && doc.duracionComunidad === "larga" && doc.estelaComunidad === "moderada" && /oficina/.test(doc.situacion) && /amaderado/.test(doc.descripcion) && doc.parecidos.join() === "Sauvage,Dylan Blue" && doc.fuentes.length === 2 && doc.ia.fecha === HOY,
+    "cuánto dura, la estela, para qué es mejor, a qué se parece y de dónde lo sacó");
+  const fotos = await fotosIDB(p);
+  ok(doc && doc.fotos.length === 1 && fotos.some(f => f.perfumeId === id) && !fotos.some(f => f.perfumeId === "borrador"), "la foto queda en el teléfono, con su perfume");
+  // La ficha: "Lo que dice la comunidad".
+  await p.waitForTimeout(400);
+  const com = await txt(p, "#pf-ficha .pf-com");
+  ok(/Lo que dice la comunidad 4,3 de 5 21\.000 votos en Fragrantica/.test(com), `la ficha: la reseña promedio, los votos y la fuente (${com.slice(0, 90)}…)`);
+  ok(/Dura Larga \(6 a 12 h\)/.test(com) && /Estela Moderada/.test(com) && /Ideal para: La oficina y salir de día/.test(com) && /Cítrico y amaderado/.test(com) && /Se parece a Sauvage y Dylan Blue\./.test(com), "cuánto dura, la estela, para qué es mejor, cómo huele y a qué se parece");
+  ok(/De: fragrantica\.com parfumo\.com/.test(com) && /Lo trajo la IA de internet el 23 de noviembre: puede equivocarse/.test(com) && /Buscar de nuevo/.test(com), "de dónde lo sacó, cuándo y «Buscar de nuevo»");
+  ok(await p.$eval("#pf-ficha .pf-com-de a", a => a.href.includes("fragrantica.com") && a.target === "_blank" && /noopener/.test(a.rel)), "los links abren aparte (y sin pasarle nada a la página)");
+  const chicosCom = await chicos(p, "#pf-ficha .pf-com");
+  ok(!chicosCom.length, `botones y links de 44 px${chicosCom.length ? `: ${JSON.stringify(chicosCom)}` : ""}`);
+  ok(await sobra(p) <= 0, "sin scroll de costado en la ficha");
+
+  // Desde la ficha de uno que ya tienes: lo tuyo se queda; solo llena lo vacío.
+  await ir(p, "#perf-ficha/aventus");
+  await p.waitForTimeout(400);
+  ok(/Lo que dice la comunidad/.test(await txt(p, "#pf-ficha .pf-com.is-vacio")) && /Buscar sus datos con IA/.test(await txt(p, "#pf-ficha .pf-com")), "sin buscar todavía: «Buscar sus datos con IA» en la ficha");
+  await p.click('#pf-ficha [data-pff="buscar"]');
+  await p.waitForSelector(enForm(".pf-form"), { timeout: 4000 });
+  ok(/Buscando «Aventus»/.test(await iaCaja(p)), "abre el formulario y busca enseguida");
+  await p.waitForSelector(enForm(".pf-ia .ro-ia-aviso"), { timeout: 8000 });
+  await p.waitForTimeout(300);
+  ok((await marcado(p, "familias")) === "frutal,amaderado", "tus familias se quedan");
+  ok((await txt(p, enForm('[data-pf-notas="salida"]'))) === "Piña Bergamota", "tus notas de salida se quedan");
+  ok(/Abedul/.test(await txt(p, enForm('[data-pf-notas="corazon"]'))) && (await txt(p, enForm('[data-pf-notas="fondo"]'))) === "Almizcle", "llena el corazón (vacío); tu fondo se queda");
+  ok(/Puso la foto, la concentración, las notas, el clima, de día o de noche, las ocasiones, el año, el perfumista, para quién es y la reseña de la comunidad\./.test(await iaCaja(p)), "dice qué llenó (sin las familias, que ya tenías)");
+  ok(/8,4 de 10 \(9\.100 votos en Parfumo\)/.test(await iaCaja(p)), "la reseña de 10 (Parfumo)");
+  // Cancelar: no se guarda nada y la foto que trajo se borra del teléfono.
+  await p.click(enForm('.ro-form-botones [data-cerrar-hoja]'));
+  await p.waitForTimeout(500);
+  const av = (await docs(p)).aventus;
+  ok(av && !("comunidad" in av) && !("ia" in av) && av.familias.join() === "frutal,amaderado", "si cancelas, no se guarda nada");
+  ok(!(await fotosIDB(p)).some(f => f.perfumeId === "borrador"), "y la foto que trajo se borra del teléfono");
+
+  // No lo encontró: lo dice (con lo que costó) y no cambia nada.
+  await mas(p, "probado");
+  await p.fill(enForm('[name="nombre"]'), "Inventado del todo");
+  await p.click(enForm("[data-pf-buscar]"));
+  await p.waitForSelector(enForm(".pf-ia .lib-error"), { timeout: 8000 });
+  const err = await iaCaja(p);
+  ok(/No encontré «Inventado del todo» en internet\. Revisa cómo se escribe \(y la marca\) o llénalo a mano\. \(Esta búsqueda costó US\$ 0,03\.\)/.test(err) && /Buscar sus datos en internet/.test(err), "no lo encontró: lo dice, con lo que costó, y deja buscar de nuevo");
+  ok(await p.$eval(enForm('[name="nombre"]'), i => i.value) === "Inventado del todo" && (await marcado(p, "familias")) === "", "y no cambia lo que escribiste");
+  // Sin internet: lo avisa en vez del botón.
+  await p.context().setOffline(true);
+  await p.waitForTimeout(300);
+  ok(/Sin internet: para buscar sus datos hace falta conexión/.test(await iaCaja(p)) && !(await p.$(enForm("[data-pf-buscar]"))), "sin internet: lo avisa en vez del botón");
+  await p.context().setOffline(false);
+  await p.context().close();
+
+  // Lo de la comunidad en claro (contraste) y a 320 px.
+  const conCom = JSON.parse(JSON.stringify(SEED));
+  Object.assign(conCom[COL].bleu, { comunidad: { valor: 4.31, escala: 5, votos: 21000, fuente: "Fragrantica", url: "https://www.fragrantica.com/x-25967.html", fecha: HOY },
+    duracionComunidad: "larga", estelaComunidad: "moderada", situacion: "La oficina y salir de día.", descripcion: "Cítrico y amaderado.", parecidos: ["Sauvage"],
+    fuentes: [{ url: "https://www.fragrantica.com/x-25967.html", titulo: "Fragrantica" }], ia: { fecha: HOY } });
+  for (const [esquema, ancho] of [["light", 390], ["dark", 390], ["dark", 320]]) {
+    p = await abrirP(browser, base, conCom, { hash: "#perf-ficha/bleu", esquema, ancho });
+    await p.waitForTimeout(500);
+    ok(/4,3 de 5/.test(await txt(p, "#pf-ficha .pf-com")), `${esquema}, ${ancho} px: lo de la comunidad sin puente (ya guardado)`);
+    const y = await p.evaluate(() => document.querySelector("#pf-ficha .pf-com").getBoundingClientRect().top + scrollY - 90);
+    const malos = await contraste(p, [y]);
+    ok(!malos.length, `${esquema}: contraste de lo de la comunidad${mostrarMalos(malos)}`);
+    ok(await sobra(p) <= 0, `${ancho} px: sin scroll de costado`);
+    if (ancho === 390) {
+      await p.evaluate(v => window.scrollTo(0, v), y);
+      await p.waitForTimeout(200);
+      await captura(p, `perfumes-ia-ficha-${esquema === "light" ? "claro" : "oscuro"}-390.png`);
+    }
+    await p.context().close();
+  }
+  // El formulario en claro, recién llenado por la IA.
+  const est2 = puenteFalso({ demora: 200 });
+  p = await abrirIA(browser, base, SEED, est2, { hash: "#perfumes", esquema: "light" });
+  await p.waitForTimeout(500);
+  await mas(p, "quiero");
+  await p.fill(enForm('[name="nombre"]'), "Bleu de Chanel");
+  await p.click(enForm("[data-pf-buscar]"));
+  await p.waitForSelector(enForm(".pf-ia .ro-ia-aviso"), { timeout: 8000 });
+  await p.waitForTimeout(300);
+  const malosClaro = await contraste(p);
+  ok(!malosClaro.length, `en claro, lo que llenó la IA se lee bien${mostrarMalos(malosClaro)}`);
+  await captura(p, "perfumes-ia-form-claro-390.png");
+  await p.context().close();
+}
+
 // ---------- La copia de seguridad lleva tus perfumes y sus fotos ----------
 async function copia(browser, base) {
   console.log("\nPerfumes en la copia de seguridad");
@@ -596,6 +797,7 @@ async function copia(browser, base) {
   await coleccion(browser, base);
   await hoy(browser, base);
   await numeros(browser, base);
+  await conIA(browser, base);
   await copia(browser, base);
   await terminar(browser, srv);
 })();

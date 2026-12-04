@@ -333,6 +333,36 @@ function notasHTML(p) {
     ${hay ? `<div class="pf-piramide">${pisos.filter(([k]) => p.notas[k].length).map(([k, t, s]) => `<div class="pf-piso pf-piso-${k}"><p class="pf-piso-t">${t} <small>${s}</small></p><p class="pf-piso-notas">${p.notas[k].map(esc).join(" · ")}</p></div>`).join("")}</div>` : ""}
   </section>`;
 }
+// Lo que dice la comunidad (D-170): lo que trajo la IA de internet (la
+// reseña promedio, cuánto dura, la estela, para qué es mejor, a qué se parece
+// y de dónde lo sacó). Sin eso y con la IA lista: el botón para buscarlo.
+function comunidadHTML(p) {
+  const IA = window.RopaIA;
+  const sinRed = !!(IA && IA.sinInternet && IA.sinInternet());
+  const puede = !sinRed && !!(IA && IA.perfumes && IA.perfumes());
+  const c = p.comunidad;
+  const boton = t => (puede ? `<button type="button" class="lib-btn-sec lib-btn-ancho" data-pff="buscar">${icono("sparkle")}${t}</button>`
+    : sinRed ? `<p class="rd-nota">Sin internet: para buscar sus datos hace falta conexión.</p>` : "");
+  if (!p.ia) {
+    const b = boton("Buscar sus datos con IA");
+    return b ? `<section class="pf-caja pf-com is-vacio" aria-labelledby="pf-com-t"><h2 class="ro-sub" id="pf-com-t">Lo que dice la comunidad</h2>
+      <p class="rd-nota">La IA busca en internet su reseña promedio, cuánto dura, para qué clima y ocasión es mejor y sus notas${p.fotos.length ? "" : " (y su foto)"}. Tú lo revisas antes de guardar.</p>${b}</section>` : "";
+  }
+  const dura = M.nombreDe(M.DURACIONES, p.duracionComunidad), estela = M.nombreDe(M.ESTELAS, p.estelaComunidad);
+  const filas = [["Dura", dura], ["Estela", estela]].filter(x => x[1]);
+  const de = c ? [M.votosTexto(c), c.fuente ? `en ${c.fuente}` : ""].filter(Boolean).join(" ") : "";
+  return `<section class="pf-caja pf-com" aria-labelledby="pf-com-t"><h2 class="ro-sub" id="pf-com-t">Lo que dice la comunidad</h2>
+    ${c ? `<div class="pf-com-fila"><b class="pf-com-v">${esc(M.comunidadTexto(c))}</b><span class="pf-barra" aria-hidden="true"><i style="width:${Math.round((c.valor / c.escala) * 100)}%"></i></span></div>
+      ${de ? `<p class="rd-nota pf-com-de">${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(de)}</a>` : esc(de)}</p>` : ""}` : `<p class="rd-nota">No encontró su reseña promedio.</p>`}
+    ${filas.length ? `<dl class="ro-datos pf-com-datos">${filas.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
+    ${p.situacion ? `<p class="pf-com-desc"><b>Ideal para:</b> ${esc(p.situacion)}</p>` : ""}
+    ${p.descripcion ? `<p class="pf-com-desc">${esc(p.descripcion)}</p>` : ""}
+    ${p.parecidos.length ? `<p class="rd-nota">Se parece a ${esc(lista(p.parecidos))}.</p>` : ""}
+    ${p.fuentes.length ? `<p class="pf-fuentes"><span class="rd-nota">De:</span> ${p.fuentes.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" title="${esc(f.titulo)}">${esc(M.dominio(f.url) || f.titulo)}</a>`).join(" ")}</p>` : ""}
+    <p class="rd-nota pf-inferido">Lo trajo la IA de internet el ${esc(M.fechaLarga(p.ia.fecha))}: puede equivocarse.</p>
+    ${boton("Buscar de nuevo")}
+  </section>`;
+}
 function datosHTML(p) {
   const pm = M.precioMl(p);
   const esUrl = /^https?:\/\//i.test(p.donde);
@@ -406,6 +436,7 @@ function renderFicha() {
     ${p.estado === "tengo" ? usoHTML(p) + nivelHTML(p) : (D.usosDe(p.id).n ? usoHTML(p) : "")}
     ${cuandoHTML(p)}
     ${notasHTML(p)}
+    ${comunidadHTML(p)}
     ${datosHTML(p)}
     ${accionesHTML(p)}`;
   pintarIconos(ficha);
@@ -434,6 +465,7 @@ if (ficha) ficha.addEventListener("click", e => {
   else if (a === "nivel") { if (F) F.nivel(p.id, b); }
   else if (a === "recomprar") { if (F) F.recomprar(p.id); }
   else if (a === "editar") { if (F) F.editar(p.id, b); }
+  else if (a === "buscar") { if (F) F.editar(p.id, b, { buscar: true }); }
   else if (a === "comprar") { if (F) F.comprar(p.id, b); }
   else if (a === "fuera") { if (F) F.fuera(p.id, b); }
   else if (a === "favorito") D.cambiar(p.id, { favorito: !p.favorito }).catch(fallo);
@@ -477,6 +509,8 @@ D.al(() => {
   if (pantalla() === "perfumes") render();
   else if (pantalla() === "perf-ficha") renderFicha();
 });
+// La IA lista (o sin internet): el botón de "Buscar sus datos" aparece o se va.
+if (window.RopaIA && window.RopaIA.alCambiar) window.RopaIA.alCambiar(() => { if (pantalla() === "perf-ficha") renderFicha(); });
 window.addEventListener("hashchange", () => {
   if (pantalla() === "perfumes") render();
   else if (pantalla() === "perf-ficha") renderFicha();

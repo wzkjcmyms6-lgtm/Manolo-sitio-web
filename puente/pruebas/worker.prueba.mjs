@@ -34,6 +34,7 @@ const RSS = `<?xml version="1.0"?><rss version="2.0"><channel><title>Manolo</tit
 </channel></rss>`;
 let pedidos = [], respuestaIA = null, rssFalla = 0, rssModo = "";   // rssModo: "403", "html" o "404" (siempre)
 const IMG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+const FRASCO = new Uint8Array(1200).map((x, i) => (i < 4 ? [0xff, 0xd8, 0xff, 0xe0][i] : i % 251));
 globalThis.fetch = async (url, init) => {
   const u = String(url instanceof Request ? url.url : url);
   const opciones = init || {};
@@ -63,9 +64,15 @@ globalThis.fetch = async (url, init) => {
   if (u === "https://i.pinimg.com/736x/12/34/56/x.jpg") return r("no", 403);
   if (u === "https://i.pinimg.com/474x/12/34/56/x.jpg") return r(IMG, 200, { "Content-Type": "image/jpeg", "Content-Length": String(IMG.length) });
   if (u.startsWith("https://i.pinimg.com/")) return r("no", 404);
+  // La foto del frasco en Fragrantica (D-170): la de "perfume-thumbs" no está; la otra sí.
+  if (u === "https://fimgs.net/mdimg/perfume-thumbs/375x500.25967.jpg") return r("no", 404);
+  if (u === "https://fimgs.net/mdimg/perfume/375x500.25967.jpg") return r(FRASCO, 200, { "Content-Type": "image/jpeg", "Content-Length": String(FRASCO.length) });
   if (/\/v1\/messages$/.test(u)) {
-    const c = respuestaIA || {};
+    // Varias respuestas seguidas (una lista): una por pedido (pause_turn).
+    const c = (Array.isArray(respuestaIA) ? respuestaIA.shift() : respuestaIA) || {};
     if (c.demora) await new Promise(res => setTimeout(res, c.demora));   // la IA "pensando" (para los latidos)
+    // Un error de la API (400: lo que el modelo no acepta, o sin crédito).
+    if (c.status) return r(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: c.mensaje || "no" } }), c.status, { "Content-Type": "application/json", "request-id": "req_e" });
     return r(JSON.stringify({
       id: "msg_1", type: "message", role: "assistant", model: "modelo-de-prueba",
       content: c.content || [{ type: "text", text: JSON.stringify(c.datos || {}) }],
@@ -104,7 +111,7 @@ test("quién soy: el dueño, la versión y el gasto; los demás no pasan", async
   const r = await pedir(env, "/quien");
   assert.equal(r.status, 200);
   assert.equal(r.json.permitido, true);
-  assert.equal(r.json.version, 8, "8: Pinterest con cara de navegador (D-168)");
+  assert.equal(r.json.version, 9, "9: los datos de un perfume (D-170)");
   assert.equal(r.json.lista, true);
   assert.equal(r.json.gasto.usd, 0);
   assert.equal(r.headers.get("Access-Control-Allow-Origin"), ORIGEN);
@@ -335,3 +342,123 @@ test("Pinterest (D-164): si el tablero no se puede leer, dice qué pasó", async
     assert.equal((await leer("https://www.pinterest.com/juanito_99/manolo/")).titulo, "Manolo", "y si se puede, como siempre");
   } finally { rssModo = ""; }
 });
+
+// ---- Perfumes (D-170): los datos de un perfume por su nombre ----
+const FICHA = {
+  encontrado: true, nombre: "Bleu de Chanel", marca: "Chanel", concentracion: "edp", anio: 2014, perfumista: "Jacques Polge", genero: "masculino",
+  familias: ["amaderado", "citrico", "inventada"], notas: { salida: ["Pomelo", "Limón"], corazon: ["Jengibre"], fondo: ["Incienso", "Sándalo"] },
+  resena: { valor: 4.31, escala: 5, votos: 21000, fuente: "Fragrantica" }, duracion: "larga", estela: "moderada",
+  clima: ["templado", "calor"], momento: ["dia"], ocasiones: ["trabajo", "cita"], situacion: "Ideal para la oficina y salidas de día.",
+  descripcion: "Fresco, cítrico y amaderado.", parecidos: ["Sauvage de Dior"], fuente_url: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", imagen_url: ""
+};
+const BUSQUEDA = [
+  { type: "server_tool_use", id: "srvtoolu_1", name: "web_search", input: { query: "Bleu de Chanel fragrantica" } },
+  { type: "web_search_tool_result", tool_use_id: "srvtoolu_1", content: [
+    { type: "web_search_result", url: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", title: "Bleu de Chanel Eau de Parfum", encrypted_content: "abc", page_age: null }
+  ] }
+];
+test("perfumes: busca en internet y llama a guardar_ficha (estricta); limpia, trae la foto del frasco y suma el gasto", async () => {
+  pedidos = [];
+  const env = entorno();
+  respuestaIA = {
+    content: BUSQUEDA.concat([{ type: "tool_use", id: "toolu_1", name: "guardar_ficha", input: FICHA }]),
+    stop_reason: "tool_use",
+    usage: { input_tokens: 20000, output_tokens: 1500, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, server_tool_use: { web_search_requests: 2 } }
+  };
+  const r = await pedir(env, "/perfume", { nombre: "bleu de chanel", marca: "", concentracion: "edp" });
+  assert.equal(r.status, 200);
+  const p = r.json.perfume;
+  assert.equal(p.nombre, "Bleu de Chanel");
+  assert.deepEqual(p.familias, ["amaderado", "citrico"], "solo las familias de la app");
+  assert.deepEqual(p.resena, { valor: 4.31, escala: 5, votos: 21000, fuente: "Fragrantica" });
+  assert.equal(p.situacion, "Ideal para la oficina y salidas de día.");
+  assert.deepEqual(r.json.fuentes.map(f => f.url), [FICHA.fuente_url]);
+  assert.equal(r.json.foto.tipo, "image/jpeg");
+  assert.equal(r.json.foto.url, "https://fimgs.net/mdimg/perfume/375x500.25967.jpg");
+  assert.deepEqual(new Uint8Array(Buffer.from(r.json.foto.datos, "base64")), FRASCO, "la foto llega entera");
+  // 20.000 × 4 + 1.500 × 20 por millón, más 2 búsquedas de 1 centavo.
+  assert.equal(r.json.costo, 0.13);
+  assert.equal(r.json.gasto.usd, 0.13);
+  const c = cuerpoIA(deIA()[0]);
+  assert.deepEqual(c.tools.map(t => t.type || t.name), ["web_search_20260209", "web_fetch_20260209", "guardar_ficha"]);
+  const h = c.tools.find(t => t.name === "guardar_ficha");
+  assert.equal(h.strict, true);
+  assert.deepEqual(h.input_schema.required.length, Object.keys(h.input_schema.properties).length);
+  assert.deepEqual(c.tool_choice, { type: "auto" }, "sin forzar la herramienta (los modelos nuevos no lo aceptan)");
+  assert.equal(c.output_config.effort, "low");
+  assert.equal(c.fallbacks, "default");
+  assert.match(c.messages[0].content, /Perfume: bleu de chanel\nConcentración: edp/);
+  assert.ok(!/Manolo|dueno123/.test(JSON.stringify(c)), "a la IA no le llega el nombre de la app ni el usuario");
+  const fotos = pedidos.filter(x => /fimgs\.net/.test(x.url));
+  assert.ok(fotos.every(x => /Mozilla\/5\.0/.test(new Headers(x.init.headers || {}).get("User-Agent") || "")), "la foto se pide como un navegador");
+});
+
+test("perfumes: si el servidor pausa la búsqueda, sigue; si no lo encuentra o no arma la ficha, lo dice", async () => {
+  pedidos = [];
+  const env = entorno();
+  respuestaIA = [
+    { content: BUSQUEDA, stop_reason: "pause_turn", usage: { input_tokens: 10000, output_tokens: 200, server_tool_use: { web_search_requests: 1 } } },
+    { content: [{ type: "tool_use", id: "toolu_2", name: "guardar_ficha", input: FICHA }], stop_reason: "tool_use", usage: { input_tokens: 12000, output_tokens: 800 } }
+  ];
+  const r = await pedir(env, "/perfume", { nombre: "Bleu de Chanel" });
+  assert.equal(r.status, 200);
+  assert.equal(deIA().length, 2, "dos pedidos: el pausado y el que sigue");
+  const segundo = cuerpoIA(deIA()[1]);
+  assert.equal(segundo.messages.length, 2);
+  assert.equal(segundo.messages[1].role, "assistant");
+  assert.deepEqual(segundo.messages[1].content.map(b => b.type), ["server_tool_use", "web_search_tool_result"], "devuelve lo pausado tal cual");
+  // La foto sale de la ficha de Fragrantica que apareció en la búsqueda pausada.
+  assert.equal(r.json.foto.url, "https://fimgs.net/mdimg/perfume/375x500.25967.jpg");
+  assert.equal(r.json.costo, Math.round(((10000 * 4 + 200 * 20 + 12000 * 4 + 800 * 20) / 1e6 + 0.01) * 10000) / 10000);
+  // No lo encontró.
+  respuestaIA = { content: [{ type: "tool_use", id: "toolu_3", name: "guardar_ficha", input: Object.assign({}, FICHA, { encontrado: false }) }], stop_reason: "tool_use" };
+  const no = await pedir(env, "/perfume", { nombre: "Perfume que no existe" });
+  assert.equal(no.status, 404);
+  assert.equal(no.json.error, "no-encontrado");
+  assert.match(no.json.mensaje, /No encontré «Perfume que no existe»/);
+  assert.ok(no.json.gasto, "igual cuenta lo gastado");
+  // Contestó con texto en vez de la ficha.
+  respuestaIA = { content: [{ type: "text", text: "Es un perfume de Chanel." }], stop_reason: "end_turn" };
+  const raro = await pedir(env, "/perfume", { nombre: "Bleu de Chanel" });
+  assert.equal(raro.status, 502);
+  assert.equal(raro.json.error, "respuesta");
+  // Sin nombre: ni se llama a la IA.
+  pedidos = [];
+  const vacio = await pedir(env, "/perfume", { nombre: " " });
+  assert.equal(vacio.status, 400);
+  assert.equal(deIA().length, 0);
+  // Sin foto posible: la ficha igual llega (foto null).
+  respuestaIA = { content: [{ type: "tool_use", id: "toolu_4", name: "guardar_ficha", input: Object.assign({}, FICHA, { fuente_url: "https://www.chanel.com/bleu" }) }], stop_reason: "tool_use" };
+  const sinFoto = await pedir(env, "/perfume", { nombre: "Bleu de Chanel" });
+  assert.equal(sinFoto.status, 200);
+  assert.equal(sinFoto.json.foto, null);
+  respuestaIA = null;
+});
+
+test("perfumes: si el modelo no conoce las búsquedas de ahora, usa las de antes (una vez); sin crédito, lo dice", async () => {
+  pedidos = [];
+  const env = entorno();
+  respuestaIA = [
+    { status: 400, mensaje: "tools.0: 'web_search_20260209' is not supported on this model" },
+    { content: BUSQUEDA.concat([{ type: "tool_use", id: "toolu_5", name: "guardar_ficha", input: FICHA }]), stop_reason: "tool_use" }
+  ];
+  const r = await pedir(env, "/perfume", { nombre: "Bleu de Chanel" });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.perfume.nombre, "Bleu de Chanel");
+  assert.deepEqual(deIA().map(p => cuerpoIA(p).tools.map(t => t.type || t.name)),
+    [["web_search_20260209", "web_fetch_20260209", "guardar_ficha"], ["web_search_20250305", "web_fetch_20250910", "guardar_ficha"]], "primero las de ahora; después, las de antes");
+  // Si también falla, o es otra cosa (sin crédito), no insiste.
+  pedidos = [];
+  respuestaIA = [{ status: 400, mensaje: "no" }, { status: 400, mensaje: "tampoco" }];
+  const dos = await pedir(env, "/perfume", { nombre: "Bleu de Chanel" });
+  assert.equal(dos.status, 500);
+  assert.equal(deIA().length, 2, "una sola vez más");
+  pedidos = [];
+  respuestaIA = [{ status: 400, mensaje: "Your credit balance is too low" }];
+  const sin = await pedir(env, "/perfume", { nombre: "Bleu de Chanel" });
+  assert.equal(sin.status, 402);
+  assert.equal(sin.json.error, "credito");
+  assert.equal(deIA().length, 1, "sin crédito no reintenta");
+  respuestaIA = null;
+});
+

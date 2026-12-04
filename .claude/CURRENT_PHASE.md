@@ -8,6 +8,7 @@ comprar … desarróllalo de forma avanzada." Todo en `docs/PERFUMES.md` (D-169)
 | Qué | Estado |
 |---|---|
 | Colección (frascos, decants, muestras), los que probaste, los que quieres y los que ya no tienes; la ficha; calificar del 1 al 10 en 8 aspectos y tu nota; notas y familias; cuánto queda; el diario (me lo puse, cómo te fue); ¿Qué me pongo hoy? (clima, ocasión, día o noche); va con tu gusto; lo compré (y Finanzas); Tus números; fotos y copia de seguridad | ✅ (D-169) · ⏳ el dueño lo prueba en el iPhone (lista "Perfumes" de `docs/TESTING.md`) |
+| Pedido del dueño (2026-12-04): "poniendo el nombre jale la foto, las notas, su reseña promedio, para qué ocasión es mejor, en qué clima, en qué situación": "Buscar sus datos en internet" con la IA (puente versión 9, instalado), solo llena lo vacío; "Lo que dice la comunidad" en la ficha | ✅ (D-170) · ⏳ el dueño hace una búsqueda de verdad en el iPhone (lista "Perfumes: sus datos de internet" de `docs/TESTING.md`) |
 
 ## Finanzas: seguros y mantenimiento de las tarjetas (pedido del dueño, 2026-11-25)
 "No hay un pago mínimo, quiero pagar siempre la tarjeta completa para no

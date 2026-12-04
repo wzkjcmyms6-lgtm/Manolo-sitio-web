@@ -3115,3 +3115,48 @@ nueva `perfumes` (123); las otras 59 suites, bien; Lighthouse: accesibilidad
 100 en las 5 pantallas; detalle en `docs/TESTING.md`. Documentación:
 `docs/PERFUMES.md`.
 
+**D-170 (2026-12-04) · Perfumes: sus datos de internet con la IA, por el
+nombre.** Pedido del dueño: "Quiero que poniendo el nombre jale la foto, las
+notas, su reseña promedio, para qué ocasión es mejor, en qué clima, en qué
+situación, etc". (1) **Por el puente de Ropa** (versión 9, instalado): ruta
+`/perfume` con `{ nombre, marca, concentracion }` (a la IA no le llega nada
+más). No hay una API abierta de Fragrantica ni de Parfumo, y el teléfono no
+puede leer esas páginas (CORS): la IA busca en internet (`web_search` hasta
+4, `web_fetch` hasta 2 páginas, con filtrado dinámico en los modelos nuevos)
+y al final llama a `guardar_ficha`, una herramienta **estricta** con el
+esquema (las salidas estructuradas no se pueden usar con las citas de la
+búsqueda; forzar la herramienta da 400 en los modelos nuevos, así que va con
+`tool_choice: auto` y la instrucción de llamarla siempre). Solo lo que vio:
+la reseña promedio con su escala (5 o 10), votos y fuente, o `null`. Si el
+servidor pausa (`pause_turn`), se le devuelve y sigue (hasta 4 vueltas); el
+costo (palabras y US$ 0,01 por búsqueda) va al gasto del mes, con el mismo
+tope. (2) **La foto**: si encontró la ficha de Fragrantica, la de su
+servidor de imágenes (375 × 500, fondo blanco); si no, la que dio la IA; la
+trae el puente (con cara de navegador) en base64 y el teléfono la achica
+como cualquier foto (borrador hasta guardar). (3) **Solo llena lo vacío**
+(`rellenar`, en el motor y probado): lo tuyo se queda (las notas, por piso);
+el nombre y la marca pasan a como se escriben de verdad solo si son los
+mismos que escribiste (cada palabra, aunque tenga una letra mal); lo de la
+comunidad siempre es lo último que se buscó. Nada se guarda hasta "Guardar";
+cancelar borra la foto que trajo. (4) **Campos nuevos** (solo si se buscó):
+`comunidad { valor, escala, votos, fuente, url, fecha }`,
+`duracionComunidad`, `estelaComunidad`, `situacion`, `descripcion`,
+`parecidos`, `fuentes`, `ia { fecha }`; la ficha los muestra en "Lo que dice
+la comunidad" (con "puede equivocarse" y los links de donde salió) y el
+buscador también los mira. (5) **Dónde**: "Buscar sus datos en internet"
+debajo del nombre y la marca en el formulario, y "Buscar sus datos con IA" /
+"Buscar de nuevo" en la ficha (abre el formulario y busca enseguida, como
+"Describir con IA" de Ropa). Sin puente o con uno de antes, no aparece; sin
+internet, lo avisa. Alternativas: leer Fragrantica directo (bloquea a los
+servidores y no tiene API; tampoco se pudo probar desde aquí), una base de
+perfumes propia (se queda vieja y no tiene reseñas) o llenar todo sin
+preguntar (la IA puede equivocarse: por eso se revisa antes de guardar).
+El puente no mira el nombre del modelo: usa las búsquedas de ahora y, si el
+modelo no las conoce (400, que no cuesta), una vez más con las de antes.
+Pruebas: `npm test` → 892 (`perfumes-motor` +4, `puente-logica` +5), el
+Worker con fetch de mentira 14 (+3: todo el camino con la foto; la pausa, no
+encontrado, sin ficha, sin nombre y sin foto; las búsquedas de antes y sin
+crédito); E2E `perfumes` con un puente de mentira (detalle en
+`docs/TESTING.md`). La búsqueda de verdad la prueba el
+dueño desde el iPhone (cuesta unos centavos). Documentación:
+`docs/PERFUMES.md` y `puente/README.md`.

@@ -83,6 +83,12 @@ function limpio(d) {
   if (d.cal && typeof d.cal === "object") o.cal = calLimpia(d.cal);
   if ("nota" in d) o.nota = notaLimpia(d.nota);
   if (d.favorito === true) o.favorito = true;
+  // Lo que trajo la IA de internet (D-170), si se buscó.
+  if ("comunidad" in d) o.comunidad = d.comunidad || null;
+  ["duracionComunidad", "estelaComunidad", "situacion", "descripcion"].forEach(k => { if (k in d) o[k] = String(d[k] || "").slice(0, 400); });
+  if (Array.isArray(d.parecidos)) o.parecidos = d.parecidos.slice(0, 4);
+  if (Array.isArray(d.fuentes)) o.fuentes = d.fuentes.slice(0, 3);
+  if (d.ia) o.ia = d.ia;
   return o;
 }
 function calLimpia(cal) {

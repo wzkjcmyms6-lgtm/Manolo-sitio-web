@@ -124,6 +124,58 @@ más perfumes así): sus familias (60 %) y sus notas conocidas (40 %), cada una
 contra lo máximo que te gusta o no te gusta → de 5 a 95 %. Sin datos de sus
 familias ni notas, no dice nada.
 
+## Sus datos de internet, con la IA (D-170)
+
+Pedido del dueño (2026-12-04): "Quiero que poniendo el nombre jale la foto,
+las notas, su reseña promedio, para qué ocasión es mejor, en qué clima, en
+qué situación, etc".
+
+- **En el formulario**, debajo del nombre y la marca: **Buscar sus datos en
+  internet** (solo si la IA es tuya y está conectada: el puente versión 9 o
+  más). Con el nombre (y la marca y la concentración, si las pusiste) la IA
+  busca en internet (Fragrantica, Parfumo, la página de la marca) y trae:
+  el nombre como se escribe de verdad, la marca, la concentración, el año,
+  el perfumista, para quién es, las familias, las notas de salida, corazón y
+  fondo, el clima, de día o de noche y las ocasiones, la **reseña promedio
+  de la comunidad** (de 5 o de 10, con los votos y de dónde), cuánto dura y
+  la estela según la comunidad, **para qué es ideal** (la situación), cómo
+  huele, a qué se parece, las fuentes y **la foto del frasco** (la de
+  Fragrantica si encontró su ficha; si no, la que vio la IA).
+- **Solo llena lo vacío**: lo que ya escribiste o marcaste se queda (las
+  notas, por piso: si pusiste las de salida, solo llena corazón y fondo). El
+  nombre pasa a como se escribe de verdad solo si es el mismo que escribiste
+  (cada palabra tuya está en el nombre oficial o en la marca, aunque tenga
+  una letra mal: "bleu chanel" → "Bleu de Chanel"; "El de papá" se queda).
+  Lo de la comunidad se pone siempre (lo último que se buscó).
+- Mientras busca: "Buscando «…» en internet… Puede tardar un minuto." Al
+  terminar: "Lo llenó la IA con lo que encontró en internet: revísalo antes
+  de guardar", qué puso, cuánto costó la búsqueda (US$) y lo de la comunidad
+  en corto. Nada se guarda hasta que tocas Guardar; si cancelas, la foto que
+  trajo se borra del teléfono. VoiceOver lee "Buscando…" y "Listo".
+- No lo encontró: lo dice (con lo que costó) y no cambia nada. Sin internet:
+  lo avisa en vez del botón. Sin nombre: "Escribe el nombre del perfume para
+  buscarlo".
+- **En la ficha, "Lo que dice la comunidad"**: la reseña promedio en grande
+  con su barra ("4,3 de 5"), los votos y la fuente (link a esa página),
+  cuánto dura, la estela, "Ideal para: …", cómo huele, a qué se parece, de
+  dónde lo sacó (links, abren aparte), "Lo trajo la IA de internet el …:
+  puede equivocarse" y **Buscar de nuevo**. Si nunca se buscó y la IA está
+  lista: **Buscar sus datos con IA** (abre el formulario y busca enseguida,
+  para que lo revises antes de guardar, como "Describir con IA" en Ropa).
+- **Privacidad**: a la IA solo le llega el nombre, la marca y la
+  concentración del perfume (ni tu nombre, ni tu correo, ni tu usuario).
+- **Costo**: unos US$ 0,05 a 0,20 por búsqueda (las palabras de la IA y
+  US$ 0,01 por cada búsqueda en internet); se suma al gasto del mes de la IA
+  (el mismo tope que Ropa, en Ajustes de Ropa) y la app dice lo que costó.
+- **Cómo lo hace el puente** (`/perfume`, `puente/README.md`): la IA con
+  `web_search` (hasta 4) y `web_fetch` (hasta 2 páginas; si el modelo no
+  conoce las de ahora, las de antes) y, al final, la
+  herramienta estricta `guardar_ficha` (siempre con el esquema; solo lo que
+  vio, lo demás vacío o `null`); si el servidor pausa la búsqueda
+  (`pause_turn`), se le devuelve para que siga (hasta 4 vueltas). La foto la
+  trae el puente (el teléfono no puede: Fragrantica no deja) y llega en
+  base64; el teléfono la achica como cualquier foto tuya.
+
 ## Datos (solo se suman)
 
 `users/{uid}/perfumes/{id}`:
@@ -146,6 +198,10 @@ familias ni notas, no dice nada.
 | `favorito`, `fotos` | `[{ id, mini (≈200 px), ancho, alto }]` |
 | `fueraFecha`, `fueraMotivo`, `comprado` | ya no lo tienes (`termine`, `regale`, `vendi`, `otro`); cuándo pasó de "quiero" a tu colección |
 | `creado`, `editado` | ms |
+| `comunidad` | la reseña promedio que trajo la IA (D-170): `{ valor, escala (5 o 10), votos, fuente, url, fecha }` o `null` |
+| `duracionComunidad`, `estelaComunidad` | según la comunidad: `muy-debil` · `debil` · `moderada` · `larga` · `muy-larga`; `intima` · `moderada` · `fuerte` · `enorme` |
+| `situacion`, `descripcion`, `parecidos` | para qué es ideal (hasta 220 letras), cómo huele (400) y hasta 4 parecidos |
+| `fuentes`, `ia` | de dónde lo sacó (hasta 3 `{ url (https), titulo }`); `{ fecha }` de cuándo se buscó (sin esto, nunca se buscó) |
 
 `users/{uid}/perfumes_usos/{id}`: `{ perfumeId, fecha (AAAA-MM-DD), ocasion,
 horas, rociadas, cumplidos, comentario, creado }` (uno por cada vez).
@@ -162,12 +218,15 @@ en este teléfono.
 
 | Archivo | Qué hace |
 |---|---|
-| `js/perfumes-motor.js` | La lógica (UMD, sin pantalla): listas, familias y notas, normalizar y revisar, la nota, cuándo usarlo, usos, cuánto queda, buscar, filtrar, ordenar, tu gusto, afinidad, sugerir y los números |
+| `js/perfumes-motor.js` | La lógica (UMD, sin pantalla): listas, familias y notas, normalizar y revisar, la nota, cuándo usarlo, usos, cuánto queda, buscar, filtrar, ordenar, tu gusto, afinidad, sugerir, los números y lo que trae la IA (`deInternet`, `mismoNombre`, `rellenar`) |
 | `js/perfumes-datos.js` | Firestore (perfumes y perfumes_usos) y las fotos del teléfono |
 | `js/perfumes.js` | La colección, la ficha, la tarjeta de Inicio, avisos y hojas |
-| `js/perfumes-form.js` | El ＋, el formulario, calificar, cuánto queda, cómo te fue, lo compré (y Finanzas), ya no lo tengo y volver a comprarlo |
+| `js/perfumes-form.js` | El ＋, el formulario (con "Buscar sus datos en internet"), calificar, cuánto queda, cómo te fue, lo compré (y Finanzas), ya no lo tengo y volver a comprarlo |
+| `js/ropa-ia.js` | El puente de la IA (el mismo de Ropa): `perfumes()` (¿se puede?) y `perfume({ nombre, marca, concentracion })` |
+| `puente/src/index.js`, `puente/src/logica.js` | La ruta `/perfume` del puente (búsqueda, ficha estricta, foto) y su limpieza |
 | `js/perfumes-hoy.js` | Hoy: el clima, las sugerencias y el diario |
 | `js/perfumes-quiero.js` | Quiero y Tus números |
 | `css/perfumes.css` | Estilos (`.pf-`; reutiliza la grilla, la ficha y el formulario de Ropa); el violeta (`--pf`) en `.pf-zona` |
-| `tests/perfumes-motor.test.js` | 17 pruebas de la lógica |
-| `scripts/e2e/perfumes.js` | La prueba de pantalla (123 comprobaciones) |
+| `tests/perfumes-motor.test.js` | 21 pruebas de la lógica (4 de lo que trae la IA) |
+| `tests/puente-logica.test.js`, `puente/pruebas/worker.prueba.mjs` | La ruta `/perfume`: listas iguales a las de la app, el esquema estricto, la limpieza, la foto, la pausa, no encontrado, las búsquedas de antes (5 + 3 pruebas) |
+| `scripts/e2e/perfumes.js` | La prueba de pantalla (174 comprobaciones; 51 de la IA, con un puente de mentira) |
