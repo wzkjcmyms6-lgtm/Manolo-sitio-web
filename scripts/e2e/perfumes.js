@@ -310,6 +310,7 @@ async function agregarYFicha(browser, base) {
 async function quiero(browser, base) {
   console.log("\nPerfumes: lo que quieres, lo compré y lo que probaste");
   const p = await abrirP(browser, base, SEED, { hash: "#perf-quiero" });
+  await p.waitForSelector("#panel-perf-quiero:not([hidden]) .pf-card", { state: "visible", timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(300);
   ok(/2 perfumes que quieres · Bs 6.300 en total/.test(await txt(p, "#pf-quiero .ro-resumen")), "cuántos quieres y cuánto suman");
   const cards = await p.$$eval("#pf-quiero .pf-card .ro-card-t", xs => xs.map(x => x.textContent));
@@ -358,6 +359,7 @@ async function quiero(browser, base) {
 async function coleccion(browser, base) {
   console.log("\nPerfumes: la colección");
   let p = await abrirP(browser, base, SEED, { hash: "#perfumes" });
+  await p.waitForSelector("#panel-perfumes:not([hidden]) .pf-card", { state: "visible", timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(300);
   const titulos = () => p.$$eval("#pf-lista .pf-card .ro-card-t", xs => xs.map(x => x.textContent));
   ok(/4 perfumes en tu colección · 2 que quieres/.test(await txt(p, "#pf-resumen")), "cuántos tienes y quieres");
@@ -508,7 +510,7 @@ async function hoy(browser, base) {
   // Santa Cruz (la ciudad de Ajustes de Ropa): calor.
   p = await abrirP(browser, base, Object.assign({}, SEED, SANTA_CRUZ_META), { hash: "#inicio" });
   await p.waitForTimeout(400);
-  ok(/¿Qué te pones hoy\?/.test(await txt(p, 'a.card[href="#perf-hoy"]')), "Inicio sin nada puesto: «¿Qué te pones hoy?»");
+  ok(/¿Qué te pones hoy\? Acqua di Giò Profumo\./.test(await txt(p, 'a.card[href="#perf-hoy"]')), `Inicio sin nada puesto: «¿Qué te pones hoy?», el mismo que Hoy con el calor (${await txt(p, "#perfumes-inicio")})`);
   await ir(p, "perf-hoy");
   await p.waitForSelector("#pf-hoy .pf-sug", { timeout: 6000 }).catch(() => {});
   await p.waitForTimeout(500);
@@ -522,7 +524,9 @@ async function hoy(browser, base) {
 async function numeros(browser, base) {
   console.log("\nPerfumes: Tus números");
   const p = await abrirP(browser, base, SEED, { hash: "#perf-numeros" });
-  await p.waitForTimeout(400);
+  // Que el panel ya se vea (si no, innerText junta las palabras).
+  await p.waitForSelector("#panel-perf-numeros:not([hidden]) .pf-tiles", { state: "visible", timeout: 8000 }).catch(() => {});
+  await p.waitForTimeout(300);
   const tiles = await txt(p, "#pf-numeros .pf-tiles");
   ok(/4 perfumes en tu colección 2 frascos · 1 decant · 1 muestra/.test(tiles) && /3 veces este mes/.test(tiles) && /Bs 1\.330 lo que pagaste \(de 2\)/.test(tiles) && /187 ml en total/.test(tiles), `las cifras (${tiles})`);
   ok(/1 Sauvage Elixir 9,3 2 Bleu de Chanel 8,7 3 Acqua di Giò Profumo 7,5 4 Ombré Leather 6 5 Invictus 4/.test(await txt(p, "#pf-numeros .pf-ranking")), `tu ranking (${await txt(p, "#pf-numeros .pf-ranking")})`);

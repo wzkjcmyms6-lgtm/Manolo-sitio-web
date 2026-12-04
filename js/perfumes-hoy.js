@@ -46,7 +46,8 @@ function pedirClima() {
   pidiendo = fetch(C.urlPronostico(c.lat, c.lon))
     .then(r => { if (!r.ok) throw new Error(`clima ${r.status}`); return r.json(); })
     .then(json => {
-      if (k !== claveCiudad()) return null;
+      // Mientras llegaba, cambió la ciudad: no sirve; se pide la nueva enseguida.
+      if (k !== claveCiudad()) { intento = 0; return null; }
       guardarLocal(CACHE, { k, hora: Date.now(), json });
       clima = { dias: C.leer(json), offset: json.utc_offset_seconds || 0, k, hora: Date.now() };
       climaError = "";
@@ -58,7 +59,7 @@ function pedirClima() {
       climaError = clima ? "" : navigator.onLine === false ? "Sin internet: no tengo el clima de hoy." : "No pude traer el clima.";
       return clima;
     })
-    .then(x => { pidiendo = null; if (pantalla() === "perf-hoy") render(); return x; });
+    .then(x => { pidiendo = null; if (pantalla() === "perf-hoy") render(); if (window.PerfumesApp) window.PerfumesApp.inicio(); return x; });
   return pidiendo;
 }
 // El día de hoy en la ciudad → { d, clima ("frio" | "templado" | "calor") } o null.
@@ -77,8 +78,11 @@ function contexto() {
   return { hoy: D.hoy(), clima: est.clima || (hc ? hc.clima : null), momento: est.momento || momentoAhora(), ocasion: est.ocasion };
 }
 const sugerencias = ctx => M.sugerir(D.lista(), D.usosMap(), ctx || contexto());
-// Para la tarjeta de Inicio: la primera, con el clima guardado (sin pedirlo).
+// Para la tarjeta de Inicio: la primera, con el mismo clima que Hoy (así
+// Inicio y Hoy dicen el mismo). Si no está, se pide una vez (caché de una
+// hora) y la tarjeta se actualiza al llegar.
 function primera() {
+  if (!clima && !pidiendo && C && Date.now() - intento > 60000) { intento = Date.now(); pedirClima(); }
   const hc = hoyClima(clima || (C ? climaGuardado() : null));
   const xs = M.sugerir(D.lista(), D.usosMap(), { hoy: D.hoy(), clima: hc ? hc.clima : null, momento: momentoAhora(), ocasion: est.ocasion });
   return xs.length && !xs[0].razones.includes("Ya te lo pusiste hoy") ? xs[0].p : null;
@@ -188,6 +192,12 @@ D.al(() => { if (pantalla() === "perf-hoy") render(); });
 window.addEventListener("hashchange", () => { if (pantalla() === "perf-hoy") { verTodos = false; render(); } });
 document.addEventListener("DOMContentLoaded", () => { if (pantalla() === "perf-hoy") render(); });
 // Cambió la ciudad en Ajustes de Ropa: el clima de antes no sirve.
-if (window.RopaInspDatos && window.RopaInspDatos.al) window.RopaInspDatos.al(() => { if (clima && clima.k !== claveCiudad()) { clima = null; if (pantalla() === "perf-hoy") render(); } });
+if (window.RopaInspDatos && window.RopaInspDatos.al) window.RopaInspDatos.al(() => {
+  if (clima && clima.k !== claveCiudad()) {
+    clima = null; intento = 0;
+    if (pantalla() === "perf-hoy") render();
+    if (window.PerfumesApp) window.PerfumesApp.inicio();
+  }
+});
 window.PerfumesHoy = { render, primera };
 })();

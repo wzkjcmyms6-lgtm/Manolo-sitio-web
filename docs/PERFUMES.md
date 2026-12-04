@@ -6,7 +6,8 @@ calificaciones y un diario de cuándo te los pones (pedido del dueño,
 los perfumes en distintas cosas … perfumes que yo uso … y perfumes que me
 quiero comprar … para que pueda llevar un registro"). Se llega desde la
 tarjeta **Perfumes** de Inicio (sub-panel `#perfumes`), que dice cuántos
-tienes y lo que te pusiste hoy (o "¿Qué te pones hoy? …").
+tienes y lo que te pusiste hoy (o "¿Qué te pones hoy? …", el mismo que
+sugiere Hoy: pide el clima de tu ciudad una vez por hora).
 
 ## Pantallas
 
