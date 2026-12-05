@@ -1,5 +1,13 @@
 # Cambios
 
+## 2026-12-05 · Perfumes: los perfumes parecidos
+- En cada perfume que buscas con la IA, **"Perfumes parecidos"**: de 3 a 5
+  perfumes que se le parecen, cada uno con su nombre, la marca y una frase de
+  en qué se parece (por ejemplo "Más fresco y cítrico; ideal para el calor").
+- Si uno de esos ya está en tu colección o en lo que quieres, dice "Lo
+  tienes" (o "Lo quieres") y te lleva a su ficha.
+- En los que buscaste antes, toca "Buscar de nuevo" para ver las frases.
+
 ## 2026-12-04 · Perfumes: la foto correcta del frasco
 - **Arreglado: a veces traía la foto de otro perfume.** Ahora solo usa
   páginas de ese mismo perfume (la marca y el nombre tienen que coincidir) y

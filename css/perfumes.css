@@ -283,3 +283,14 @@
 .pf-ia-oferta-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .pf-ia-oferta > div { min-width: 0; }
 .pf-ia-oferta .rd-nota { margin: 0 0 0.45rem; line-height: 1.4; }
+
+/* ---------- Perfumes parecidos (D-172) ---------- */
+.pf-sims-sub { margin: -0.2rem 0 0.3rem; }
+.pf-sim-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.pf-sim { padding: 0.75rem 0; border-bottom: 1px solid var(--border); min-width: 0; }
+.pf-sim:last-child { border-bottom: 0; padding-bottom: 0; }
+.pf-sim-cab { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.5rem; row-gap: 0.1rem; }
+.pf-sim-n { font-size: 1rem; overflow-wrap: anywhere; }
+.pf-sim-marca { color: var(--muted); font-size: 0.86rem; }
+.pf-sim-d { margin: 0.25rem 0 0; line-height: 1.45; overflow-wrap: anywhere; }
+.pf-sim-tuyo { display: inline-flex; align-items: center; min-height: 44px; color: var(--pf); font-weight: 700; font-size: 0.9rem; text-decoration: none; }

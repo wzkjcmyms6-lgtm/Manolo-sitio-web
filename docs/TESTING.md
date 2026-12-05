@@ -1,6 +1,17 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-05 (Perfumes: los parecidos, D-172): `npm test` → **894**
+  (`perfumes-motor` +1: los parecidos —nombre, marca y frase; sin repetir;
+  hasta 5—, los de antes solo con el nombre, si están en tus listas —la
+  marca más larga, con la marca en el nombre, este mismo no—, `rellenar` y
+  buscar; `puente-logica`: el esquema estricto con `similares` y la
+  limpieza —sin el mismo ni repetidos, y los nombres para la app de antes).
+  El Worker: **15**. E2E `perfumes`: **187** (+6: "Se parece a: …" en el
+  formulario; guarda `similares`; la sección "Perfumes parecidos" con nombre,
+  marca y frase; "Lo tienes ›" lleva a su ficha; 44 px; uno buscado antes,
+  solo con los nombres; contraste en oscuro y en claro). `tema-claro`, bien.
+  Puente versión 11, instalado.
 - 2026-12-04 (Perfumes: la foto del frasco, D-171): `npm test` → **893**
   (`puente-logica` +1: una nota o una noticia de Fragrantica no es ficha; la
   ficha de este perfume —marca, cada palabra del nombre, la misma
@@ -837,6 +848,11 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
+
+**Perfumes: los parecidos (2026-12-05, D-172)**
+- [ ] Abre un perfume y toca "Buscar de nuevo" (o busca uno nuevo). En su
+  ficha, "Perfumes parecidos": ¿cada uno tiene su nombre, la marca y una
+  frase de en qué se parece? Si alguno lo tienes, toca "Lo tienes ›".
 
 **Perfumes: la foto del frasco (2026-12-04, D-171)**
 - [ ] Abre uno de los perfumes que buscaste con la foto equivocada, toca

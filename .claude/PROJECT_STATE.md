@@ -1,6 +1,11 @@
 # Estado del proyecto
 
-Actualizado: 2026-12-04 (Perfumes: la foto del frasco, D-171).
+Actualizado: 2026-12-05 (Perfumes: los parecidos, D-172).
+
+- **Perfumes: los parecidos (2026-12-05)**: la búsqueda con la IA (puente
+  versión 11, instalado) trae de 3 a 5 perfumes parecidos con nombre, marca y
+  una frase; en la ficha, "Perfumes parecidos" (con "Lo tienes ›" si está en
+  tus listas). `docs/PERFUMES.md` (D-172). Falta que el dueño lo vea.
 
 - **Perfumes: la foto del frasco (2026-12-04)**: el dueño dijo que las fotos
   salían mal. El puente (versión 10, instalado) solo usa páginas de ESE

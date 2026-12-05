@@ -29,7 +29,8 @@ corte y las mangas de la prenda, D-154; 5: el estilista, D-157; 6: en
 `/charla`, los outfits de antes con su nombre y lo que ya viste hoy, `hoy`,
 D-159; 7: los latidos, D-162; 8: Pinterest con cara de navegador, D-168; 9:
 los datos de un perfume, D-170; 10: la foto del frasco, solo la de ese
-perfume y revisada, D-171); la app usa lo nuevo solo si el puente lo tiene.
+perfume y revisada, D-171; 11: los perfumes parecidos con una frase, D-172);
+la app usa lo nuevo solo si el puente lo tiene.
 
 **Los datos de un perfume (versión 9, D-170).** `POST /perfume` con
 `{ nombre, marca, concentracion }` (a la IA no le llega nada más; sin nombre,
@@ -61,7 +62,9 @@ este perfume?", esfuerzo bajo, unos 0,3 centavos; hasta 3; si falla, no
 insiste). Si ninguna pasa, `foto: null` (mejor sin foto que la de otro
 perfume). El puente la trae (con cara de navegador; jpeg, png o webp, de 500
 bytes a 3 MB) y va en base64. Responde `{ perfume, fuentes,
-foto (o null), gasto, costo }`; no lo encontró: 404 `no-encontrado` (con lo
+foto (o null), gasto, costo }`; en `perfume`, `similares` (D-172: de 3 a 5
+`{ nombre, marca, descripcion }`, sin repetir ni el mismo) y `parecidos` (los
+nombres solos, "Sauvage de Dior", para la app de antes); no lo encontró: 404 `no-encontrado` (con lo
 que costó); la IA no quiso: 422; no armó la ficha: 502. El costo suma las
 palabras (de todas las vueltas), US$ 0,01 por búsqueda y lo de mirar la foto;
 va al gasto del mes una sola vez (unos US$ 0,05 a 0,20 por perfume). Lo de la red de fimgs.net y

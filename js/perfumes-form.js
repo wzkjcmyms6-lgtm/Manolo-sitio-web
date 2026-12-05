@@ -497,13 +497,15 @@ const usd = v => (v < 0.01 ? "menos de US$\u00a00,01" : `US$\u00a0${v.toFixed(2)
 function comunidadMini(d) {
   const c = d.comunidad;
   const dura = M.nombreDe(M.DURACIONES, d.duracionComunidad), estela = M.nombreDe(M.ESTELAS, d.estelaComunidad);
-  if (!c && !dura && !estela && !d.situacion) return "";
+  const sims = M.similaresDe({ similares: d.similares, parecidos: d.parecidos }).map(x => x.nombre);
+  if (!c && !dura && !estela && !d.situacion && !sims.length) return "";
   const de = c ? [M.votosTexto(c), c.fuente ? `en ${c.fuente}` : ""].filter(Boolean).join(" ") : "";
   return `<div class="pf-com-mini">
     <p class="pf-com-mini-t">Lo que dice la comunidad</p>
     ${c ? `<p><b class="pf-com-mini-v">${esc(M.comunidadTexto(c))}</b>${de ? ` <span class="rd-nota">(${esc(de)})</span>` : ""}</p>` : ""}
     ${dura || estela ? `<p class="rd-nota">${esc([dura ? `Dura: ${dura.toLowerCase()}` : "", estela ? `Estela: ${estela.toLowerCase()}` : ""].filter(Boolean).join(" · "))}</p>` : ""}
     ${d.situacion ? `<p class="rd-nota">${esc(d.situacion)}</p>` : ""}
+    ${sims.length ? `<p class="rd-nota">Se parece a: ${esc(A().lista(sims))}.</p>` : ""}
   </div>`;
 }
 // La caja debajo del nombre y la marca: el botón, "Buscando…", lo que llenó o lo que salió mal.

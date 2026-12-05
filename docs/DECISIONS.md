@@ -3197,3 +3197,21 @@ ofrece si ya tenía, cancelar la borra, usarla la pone y al guardar se borra la
 de antes, sin foto segura lo dice, la tarjeta vertical y la PNG sobre
 blanco); `lugares`, `ropa`, `respaldo` y `tema-claro`, bien.
 
+**D-172 (2026-12-05) · Perfumes: los perfumes parecidos, con una frase.**
+Pedido del dueño: "que diga cuáles son similares … qué otros perfumes se
+parecen, solo el nombre y una descripción". (1) La búsqueda con la IA (puente
+versión 11, instalado) trae `similares`: de 3 a 5 perfumes, primero los que
+dice la comunidad (en Fragrantica, «Este perfume me recuerda a») y, si no hay,
+los más conocidos con un olor parecido; cada uno con nombre, marca y una
+frase de en qué se parece y en qué cambia. Va en el mismo pedido (unas
+palabras más: menos de medio centavo). (2) **Campo nuevo** `similares` (solo
+se suma); `parecidos` (los nombres solos) sigue, para los perfumes buscados
+antes y para la app que todavía no se actualizó: el puente lo arma de
+`similares`. (3) **En la ficha**, la sección "Perfumes parecidos" (después de
+"Lo que dice la comunidad"): nombre, marca y la frase; si uno está en tus
+listas (mismo nombre y marca), "Lo tienes ›" lleva a su ficha. En el
+formulario, "Se parece a: …"; el buscador también mira los parecidos. Sin
+fotos ni notas de los parecidos: el dueño pidió "solo el nombre y una
+descripción". Pruebas: `npm test` → 894 (`perfumes-motor` +1), el Worker 15,
+E2E `perfumes` 187 (+6).
+

@@ -357,10 +357,31 @@ function comunidadHTML(p) {
     ${filas.length ? `<dl class="ro-datos pf-com-datos">${filas.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
     ${p.situacion ? `<p class="pf-com-desc"><b>Ideal para:</b> ${esc(p.situacion)}</p>` : ""}
     ${p.descripcion ? `<p class="pf-com-desc">${esc(p.descripcion)}</p>` : ""}
-    ${p.parecidos.length ? `<p class="rd-nota">Se parece a ${esc(lista(p.parecidos))}.</p>` : ""}
     ${p.fuentes.length ? `<p class="pf-fuentes"><span class="rd-nota">De:</span> ${p.fuentes.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" title="${esc(f.titulo)}">${esc(M.dominio(f.url) || f.titulo)}</a>`).join(" ")}</p>` : ""}
     <p class="rd-nota pf-inferido">Lo trajo la IA de internet el ${esc(M.fechaLarga(p.ia.fecha))}: puede equivocarse.</p>
     ${boton("Buscar de nuevo")}
+  </section>`;
+}
+// Los perfumes parecidos (D-172): el nombre, la marca y en qué se parece cada
+// uno; si alguno está en tus listas, el link a su ficha.
+const ESTADO_SIM = { tengo: "Lo tienes", quiero: "Lo quieres", probado: "Lo probaste", fuera: "Lo tuviste" };
+function parecidosHTML(p) {
+  const xs = M.similaresDe(p);
+  if (!xs.length) return "";
+  const IA = window.RopaIA;
+  const sinFrase = xs.every(x => !x.descripcion);
+  return `<section class="pf-caja pf-sims" aria-labelledby="pf-sims-t"><h2 class="ro-sub" id="pf-sims-t">Perfumes parecidos</h2>
+    <p class="rd-nota pf-sims-sub">Los que la comunidad dice que se le parecen.</p>
+    <ul class="pf-sim-lista">${xs.map(x => {
+      const t = M.deTuLista(D.lista(), x, p.id);
+      const que = t ? ESTADO_SIM[t.estado] || "Está en tus perfumes" : "";
+      return `<li class="pf-sim">
+        <p class="pf-sim-cab"><b class="pf-sim-n">${esc(x.nombre)}</b>${x.marca ? `<span class="pf-sim-marca">${esc(x.marca)}</span>` : ""}</p>
+        ${x.descripcion ? `<p class="pf-sim-d">${esc(x.descripcion)}</p>` : ""}
+        ${t ? `<a class="pf-sim-tuyo" href="#perf-ficha/${encodeURIComponent(t.id)}" aria-label="${esc(`${que}: ${t.nombre}. Ver su ficha`)}">${esc(que)} ›</a>` : ""}
+      </li>`;
+    }).join("")}</ul>
+    ${sinFrase && IA && IA.perfumes && IA.perfumes() ? `<p class="rd-nota pf-inferido">Toca «Buscar de nuevo» (arriba) para ver en qué se parece cada uno.</p>` : ""}
   </section>`;
 }
 function datosHTML(p) {
@@ -437,6 +458,7 @@ function renderFicha() {
     ${cuandoHTML(p)}
     ${notasHTML(p)}
     ${comunidadHTML(p)}
+    ${parecidosHTML(p)}
     ${datosHTML(p)}
     ${accionesHTML(p)}`;
   pintarIconos(ficha);

@@ -186,6 +186,16 @@ qué situación, etc".
   iPhone): el frasco se ve entero, con la tapa. Una foto sin fondo (PNG
   transparente, como las de algunas tiendas) queda sobre blanco
   (`FotosLocales.crear({ …, fondo })`; Lugares y Ropa siguen sobre oscuro).
+- **Perfumes parecidos** (D-172, pedido del dueño: "que diga cuáles son
+  similares … qué otros perfumes se parecen, solo el nombre y una
+  descripción"): la búsqueda también trae de 3 a 5 perfumes que se le
+  parecen (primero los que dice la comunidad: en Fragrantica, «Este perfume
+  me recuerda a»), cada uno con su nombre, la marca y una frase de en qué se
+  parece y en qué cambia ("Más fresco y cítrico; ideal para el calor"). En la
+  ficha, la sección **Perfumes parecidos**; si uno está en tus listas, "Lo
+  tienes ›" (o "Lo quieres", "Lo probaste", "Lo tuviste") lleva a su ficha.
+  En el formulario, "Se parece a: …". Los buscados antes muestran solo los
+  nombres; con "Buscar de nuevo" llegan las frases.
 - **Cómo lo hace el puente** (`/perfume`, `puente/README.md`): la IA con
   `web_search` (hasta 4) y `web_fetch` (hasta 2 páginas; si el modelo no
   conoce las de ahora, las de antes) y, al final, la
@@ -219,7 +229,8 @@ qué situación, etc".
 | `creado`, `editado` | ms |
 | `comunidad` | la reseña promedio que trajo la IA (D-170): `{ valor, escala (5 o 10), votos, fuente, url, fecha }` o `null` |
 | `duracionComunidad`, `estelaComunidad` | según la comunidad: `muy-debil` · `debil` · `moderada` · `larga` · `muy-larga`; `intima` · `moderada` · `fuerte` · `enorme` |
-| `situacion`, `descripcion`, `parecidos` | para qué es ideal (hasta 220 letras), cómo huele (400) y hasta 4 parecidos |
+| `situacion`, `descripcion`, `parecidos` | para qué es ideal (hasta 220 letras), cómo huele (400) y hasta 4 nombres de parecidos ("Sauvage de Dior") |
+| `similares` | los perfumes parecidos (D-172): hasta 5 `{ nombre, marca, descripcion }` (una frase de en qué se parece) |
 | `fuentes`, `ia` | de dónde lo sacó (hasta 3 `{ url (https), titulo }`); `{ fecha }` de cuándo se buscó (sin esto, nunca se buscó) |
 
 `users/{uid}/perfumes_usos/{id}`: `{ perfumeId, fecha (AAAA-MM-DD), ocasion,
@@ -246,6 +257,6 @@ en este teléfono.
 | `js/perfumes-hoy.js` | Hoy: el clima, las sugerencias y el diario |
 | `js/perfumes-quiero.js` | Quiero y Tus números |
 | `css/perfumes.css` | Estilos (`.pf-`; reutiliza la grilla, la ficha y el formulario de Ropa); el violeta (`--pf`) en `.pf-zona` |
-| `tests/perfumes-motor.test.js` | 21 pruebas de la lógica (4 de lo que trae la IA) |
+| `tests/perfumes-motor.test.js` | 22 pruebas de la lógica (5 de lo que trae la IA) |
 | `tests/puente-logica.test.js`, `puente/pruebas/worker.prueba.mjs` | La ruta `/perfume`: listas iguales a las de la app, el esquema estricto, la limpieza, la foto solo de este perfume, la pausa, no encontrado, las búsquedas de antes, la IA que mira la foto (6 + 4 pruebas) |
-| `scripts/e2e/perfumes.js` | La prueba de pantalla (181 comprobaciones; 58 de la IA, con un puente de mentira) |
+| `scripts/e2e/perfumes.js` | La prueba de pantalla (187 comprobaciones; 64 de la IA, con un puente de mentira) |

@@ -72,6 +72,7 @@ const RESPUESTA = () => ({
     resena: { valor: 4.31, escala: 5, votos: 21000, fuente: "Fragrantica" }, duracion: "larga", estela: "moderada",
     clima: ["templado", "calor", "lunar"], momento: ["dia"], ocasiones: ["trabajo", "cita", "boda"],
     situacion: "Ideal para la oficina y salir de día.", descripcion: "Cítrico y amaderado, limpio.", parecidos: ["Sauvage", "", "Dylan Blue"],
+    similares: [{ nombre: "Sauvage", marca: "Dior", descripcion: "Más especiado." }, { nombre: "Dylan Blue", marca: "Versace", descripcion: "Más dulce." }],
     fuenteUrl: "https://www.parfumo.com/x", imagenUrl: ""
   },
   fuentes: [{ url: "https://www.parfumo.com/x", titulo: "Parfumo" }, { url: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", titulo: "" }, { url: "http://inseguro.com" }],
@@ -102,6 +103,40 @@ test("lo que trae la IA (D-170): la respuesta del puente con las listas de Manol
   assert.equal(nada.nombre, "");
   assert.deepEqual(nada.notas, { salida: [], corazon: [], fondo: [] });
   assert.equal(nada.comunidad, null);
+});
+
+test("los perfumes parecidos (D-172): nombre, marca y una frase; los de antes, solo el nombre; si están en tus listas", () => {
+  const p = P.normalizar("bleu", {
+    nombre: "Bleu de Chanel", marca: "Chanel", parecidos: ["Sauvage de Dior"],
+    similares: [{ nombre: "  Sauvage   Elixir ", marca: "Dior", descripcion: "Más especiado y dulce." }, { nombre: "sauvage elixir", marca: "DIOR", descripcion: "Repetido." },
+      { nombre: "", marca: "Nadie" }, "raro", null, { nombre: "Dylan Blue", marca: "Versace", descripcion: "x".repeat(250) },
+      { nombre: "A", marca: "" }, { nombre: "B", marca: "" }, { nombre: "C", marca: "" }, { nombre: "D", marca: "" }]
+  });
+  assert.deepEqual(p.similares[0], { nombre: "Sauvage Elixir", marca: "Dior", descripcion: "Más especiado y dulce." });
+  assert.deepEqual(p.similares.map(x => x.nombre), ["Sauvage Elixir", "Dylan Blue", "A", "B", "C"], "sin repetir ni vacíos; hasta 5");
+  assert.equal(p.similares[1].descripcion.length, 200);
+  assert.deepEqual(P.normalizar("x", {}).similares, []);
+  // Para mostrar: los de ahora; si no hay, los nombres de antes.
+  assert.equal(P.similaresDe(p), p.similares);
+  assert.deepEqual(P.similaresDe(P.normalizar("y", { parecidos: ["Dylan Blue de Versace"] })), [{ nombre: "Dylan Blue de Versace", marca: "", descripcion: "" }]);
+  assert.deepEqual(P.similaresDe(P.normalizar("z", {})), []);
+  // ¿Está en tus listas? (la marca puede venir más larga; de antes, con la marca en el nombre; este mismo, no)
+  const lista = [P.normalizar("elixir", { nombre: "Sauvage Elixir", marca: "Dior", estado: "tengo" }), p, P.normalizar("sauv", { nombre: "Sauvage", marca: "Dior", estado: "quiero" })];
+  assert.equal(P.deTuLista(lista, { nombre: "Sauvage Elixir", marca: "Christian Dior" }, "bleu").id, "elixir");
+  assert.equal(P.deTuLista(lista, { nombre: "Sauvage", marca: "Dior" }, "bleu").id, "sauv", "el Sauvage no es el Elixir");
+  assert.equal(P.deTuLista(lista, { nombre: "Sauvage Elixir de Dior", marca: "" }, "bleu").id, "elixir");
+  assert.equal(P.deTuLista(lista, { nombre: "Bleu de Chanel", marca: "Chanel" }, "bleu"), null, "este mismo no");
+  assert.equal(P.deTuLista(lista, { nombre: "Sauvage Elixir", marca: "Versace" }, "bleu"), null, "otra marca");
+  assert.equal(P.deTuLista(lista, { nombre: "" }, "bleu"), null);
+  // Lo que trae la IA y "rellenar": los parecidos son de la comunidad (siempre lo último).
+  const ia = P.deInternet({ perfume: { nombre: "Bleu de Chanel", similares: [{ nombre: "Sauvage Elixir", marca: "Dior", descripcion: "Más especiado." }] } }, "2026-12-05");
+  assert.deepEqual(ia.similares, [{ nombre: "Sauvage Elixir", marca: "Dior", descripcion: "Más especiado." }]);
+  const r = P.rellenar(p, ia);
+  assert.deepEqual(r.cambios.similares, ia.similares);
+  assert.notEqual(r.cambios.similares[0], ia.similares[0], "una copia");
+  // Buscar también mira los parecidos y su frase.
+  assert.equal(P.buscar([p], "elixir").length, 1);
+  assert.equal(P.buscar([p], "especiado dulce").length, 1);
 });
 
 test("¿es el mismo perfume que escribiste? (una letra mal también)", () => {

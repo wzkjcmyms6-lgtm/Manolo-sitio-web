@@ -88,6 +88,7 @@ function limpio(d) {
   if ("comunidad" in d) o.comunidad = d.comunidad || null;
   ["duracionComunidad", "estelaComunidad", "situacion", "descripcion"].forEach(k => { if (k in d) o[k] = String(d[k] || "").slice(0, 400); });
   if (Array.isArray(d.parecidos)) o.parecidos = d.parecidos.slice(0, 4);
+  if (Array.isArray(d.similares)) o.similares = d.similares.slice(0, 5).map(x => ({ nombre: String(x.nombre || "").slice(0, 80), marca: String(x.marca || "").slice(0, 60), descripcion: String(x.descripcion || "").slice(0, 200) }));
   if (Array.isArray(d.fuentes)) o.fuentes = d.fuentes.slice(0, 3);
   if (d.ia) o.ia = d.ia;
   return o;

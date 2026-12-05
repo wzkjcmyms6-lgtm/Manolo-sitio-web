@@ -889,7 +889,7 @@ const listaNotas = d => ({ type: "array", items: { type: "string" }, description
 export const ESQUEMA_PERFUME = {
   type: "object",
   additionalProperties: false,
-  required: ["encontrado", "nombre", "marca", "concentracion", "anio", "perfumista", "genero", "familias", "notas", "resena", "duracion", "estela", "clima", "momento", "ocasiones", "situacion", "descripcion", "parecidos", "fuente_url", "fragrantica_url", "imagen_url"],
+  required: ["encontrado", "nombre", "marca", "concentracion", "anio", "perfumista", "genero", "familias", "notas", "resena", "duracion", "estela", "clima", "momento", "ocasiones", "situacion", "descripcion", "similares", "fuente_url", "fragrantica_url", "imagen_url"],
   properties: {
     encontrado: { type: "boolean", description: "true si encontraste este perfume (o el que casi seguro buscan)" },
     nombre: { type: "string", description: "El nombre del perfume, sin la marca" },
@@ -915,7 +915,18 @@ export const ESQUEMA_PERFUME = {
     ocasiones: { type: "array", items: { type: "string", enum: OCASIONES_PERFUME } },
     situacion: { type: "string", description: "Una frase: para qué es mejor" },
     descripcion: { type: "string", description: "1 o 2 frases simples de cómo huele" },
-    parecidos: { type: "array", items: { type: "string" }, description: "Hasta 4 perfumes que se le parecen, con la marca" },
+    similares: {
+      type: "array",
+      description: "De 3 a 5 perfumes que se le parecen",
+      items: {
+        type: "object", additionalProperties: false, required: ["nombre", "marca", "descripcion"],
+        properties: {
+          nombre: { type: "string", description: "El nombre del perfume, sin la marca" },
+          marca: { type: "string" },
+          descripcion: { type: "string", description: "Una frase corta: en qué se parece y en qué cambia" }
+        }
+      }
+    },
     fuente_url: { type: "string", description: "La página de donde sacaste los datos" },
     fragrantica_url: { type: "string", description: "La página de ESTE perfume (esta versión) en Fragrantica, si la viste; si no, vacío" },
     imagen_url: { type: "string", description: "Una imagen del frasco que viste escrita en una página que abriste; nunca inventada; si no, vacío" }
@@ -938,7 +949,7 @@ Cada dato:
 - clima (frio, templado, calor), momento (dia, noche) y ocasiones (diario, trabajo, cita, salir, formal, casa): cuándo se usa mejor, según la comunidad y sus notas.
 - situacion: una frase corta en español de Bolivia, para qué es mejor (por ejemplo: "Ideal para la oficina y salidas de día; en verano, mejor en la noche").
 - descripcion: 1 o 2 frases simples de cómo huele.
-- parecidos: hasta 4 perfumes que la comunidad dice que se le parecen, con la marca ("Sauvage de Dior").
+- similares: de 3 a 5 perfumes que se le parecen. Primero los que la comunidad dice que se le parecen (en Fragrantica, «Este perfume me recuerda a»); si no hay, los más conocidos con un olor parecido que conozcas bien. Cada uno con su nombre (sin la marca), la marca y una descripción en español de una frase corta: en qué se parece y en qué cambia (por ejemplo: "Más fresco y cítrico, con el mismo fondo amaderado; dura menos"). Solo perfumes que existen; no repitas este mismo.
 - fuente_url: la página de donde sacaste la mayoría de los datos (la de Fragrantica, si la usaste).
 - fragrantica_url: la dirección exacta de la página de ESTE perfume en Fragrantica (de esta versión: https://www.fragrantica.com/perfume/Marca/Nombre-12345.html), si la viste en la búsqueda; no la de otro perfume, ni una noticia o una nota. Si no, vacío.
 - imagen_url: solo la dirección (https) de una imagen del frasco que viste escrita en una página que abriste con web_fetch. Nunca la inventes ni la armes; si no, vacío.`;
@@ -972,6 +983,15 @@ const notasDe = v => (Array.isArray(v) ? v : []).map(n => corto(n, 40)).filter((
 // Lo que llamó la IA con guardar_ficha → algo seguro para la app.
 export function limpiarPerfume(x) {
   const o = obj(x), r = obj(o.resena), n = obj(o.notas);
+  // Los parecidos (D-172): nombre, marca y una frase; sin repetir ni este mismo; hasta 5.
+  const clave = (nombre, marca) => `${String(nombre).toLowerCase()}|${String(marca).toLowerCase()}`;
+  const sims = [];
+  (Array.isArray(o.similares) ? o.similares : []).forEach(y => {
+    const s = obj(y), v = { nombre: corto(s.nombre, 80), marca: corto(s.marca, 60), descripcion: corto(s.descripcion, 200) };
+    if (!v.nombre || clave(v.nombre, v.marca) === clave(corto(o.nombre, 80), corto(o.marca, 60)) || sims.some(z => clave(z.nombre, z.marca) === clave(v.nombre, v.marca))) return;
+    sims.push(v);
+  });
+  sims.splice(5);
   const escala = [5, 10].includes(Number(r.escala)) ? Number(r.escala) : null;
   const valor = typeof r.valor === "number" && isFinite(r.valor) && escala && r.valor > 0 && r.valor <= escala ? Math.round(r.valor * 100) / 100 : null;
   return {
@@ -988,7 +1008,10 @@ export function limpiarPerfume(x) {
     estela: ESTELAS.includes(o.estela) ? o.estela : "",
     clima: solo(o.clima, CLIMAS, 3), momento: solo(o.momento, MOMENTOS, 2), ocasiones: solo(o.ocasiones, OCASIONES_PERFUME, 6),
     situacion: corto(o.situacion, 220), descripcion: corto(o.descripcion, 400),
-    parecidos: (Array.isArray(o.parecidos) ? o.parecidos : []).map(p => corto(p, 80)).filter(Boolean).slice(0, 4),
+    similares: sims,
+    // Los nombres solos (como antes de D-172), para la app que todavía no conoce "similares".
+    parecidos: sims.length ? sims.slice(0, 4).map(x => (x.marca ? `${x.nombre} de ${x.marca}` : x.nombre))
+      : (Array.isArray(o.parecidos) ? o.parecidos : []).map(x => corto(x, 80)).filter(Boolean).slice(0, 4),
     fuenteUrl: httpsOk(o.fuente_url), fragranticaUrl: httpsOk(o.fragrantica_url), imagenUrl: httpsOk(o.imagen_url)
   };
 }

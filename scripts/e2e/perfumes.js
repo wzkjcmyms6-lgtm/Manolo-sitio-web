@@ -560,7 +560,11 @@ const FICHAS = {
       resena: { valor: 4.31, escala: 5, votos: 21000, fuente: "Fragrantica" }, duracion: "larga", estela: "moderada",
       clima: ["templado", "calor"], momento: ["dia"], ocasiones: ["trabajo", "cita"],
       situacion: "La oficina y salir de día; en calor, con pocas rociadas.", descripcion: "Cítrico y amaderado, limpio y elegante.",
-      parecidos: ["Sauvage", "Dylan Blue"], fuenteUrl: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", imagenUrl: "" },
+      parecidos: ["Sauvage Elixir de Dior", "Dylan Blue de Versace", "Allure Homme Sport de Chanel"],
+      similares: [{ nombre: "Sauvage Elixir", marca: "Dior", descripcion: "Más especiado y dulce, con lavanda y ámbar; más intenso." },
+        { nombre: "Dylan Blue", marca: "Versace", descripcion: "Más acuático y con más almizcle; un poco más dulce." },
+        { nombre: "Allure Homme Sport", marca: "Chanel", descripcion: "Más fresco y cítrico; ideal para el calor." }],
+      fuenteUrl: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", imagenUrl: "" },
     fuentes: [{ url: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", titulo: "Bleu de Chanel Eau de Parfum - Fragrantica" }, { url: "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum", titulo: "Parfumo" }],
     foto: { tipo: "image/png", datos: FRASCO, url: "https://fimgs.net/mdimg/perfume-thumbs/375x500.25967.jpg" }, costo: 0.12
   },
@@ -681,6 +685,7 @@ async function conIA(browser, base) {
   ok(/Lo llenó la IA con lo que encontró en internet: revísalo antes de guardar/.test(caja) && /Puso la foto, la marca, la concentración, las notas, las familias, el clima, las ocasiones, el año, el perfumista, para quién es y la reseña de la comunidad\./.test(caja), `dice qué llenó (${caja.slice(0, 160)}…)`);
   ok(/Esta búsqueda costó US\$ 0,12/.test(caja), "y cuánto costó la búsqueda");
   ok(/Lo que dice la comunidad 4,3 de 5 \(21\.000 votos en Fragrantica\)/i.test(caja) && /Dura: larga \(6 a 12 h\) · Estela: moderada/.test(caja) && /La oficina y salir de día/.test(caja), "lo que dice la comunidad, en corto");
+  ok(/Se parece a: Sauvage Elixir, Dylan Blue y Allure Homme Sport\./.test(caja), "y a qué perfumes se parece (D-172)");
   ok(/Buscar de nuevo en internet/.test(caja), "y se puede buscar de nuevo");
   ok(await sobra(p) <= 0, "sin scroll de costado");
   const malosForm = await contraste(p);
@@ -692,7 +697,7 @@ async function conIA(browser, base) {
   ok(doc && doc.estado === "quiero" && doc.marca === "Chanel" && doc.anio === 2014 && doc.perfumista === "Jacques Polge" && doc.genero === "masculino" && doc.notas.corazon.join() === "Jengibre,Jazmín", "guarda lo que llenó");
   ok(doc && doc.comunidad && doc.comunidad.valor === 4.31 && doc.comunidad.escala === 5 && doc.comunidad.votos === 21000 && doc.comunidad.fuente === "Fragrantica" && /fragrantica\.com/.test(doc.comunidad.url) && doc.comunidad.fecha === HOY,
     "y la reseña de la comunidad (con su fuente y la fecha)");
-  ok(doc && doc.duracionComunidad === "larga" && doc.estelaComunidad === "moderada" && /oficina/.test(doc.situacion) && /amaderado/.test(doc.descripcion) && doc.parecidos.join() === "Sauvage,Dylan Blue" && doc.fuentes.length === 2 && doc.ia.fecha === HOY,
+  ok(doc && doc.duracionComunidad === "larga" && doc.estelaComunidad === "moderada" && /oficina/.test(doc.situacion) && /amaderado/.test(doc.descripcion) && doc.parecidos.join() === "Sauvage Elixir de Dior,Dylan Blue de Versace,Allure Homme Sport de Chanel" && doc.similares.length === 3 && doc.similares[0].nombre === "Sauvage Elixir" && doc.similares[0].marca === "Dior" && /lavanda/.test(doc.similares[0].descripcion) && doc.fuentes.length === 2 && doc.ia.fecha === HOY,
     "cuánto dura, la estela, para qué es mejor, a qué se parece y de dónde lo sacó");
   const fotos = await fotosIDB(p);
   ok(doc && doc.fotos.length === 1 && fotos.some(f => f.perfumeId === id) && !fotos.some(f => f.perfumeId === "borrador"), "la foto queda en el teléfono, con su perfume");
@@ -700,7 +705,15 @@ async function conIA(browser, base) {
   await p.waitForTimeout(400);
   const com = await txt(p, "#pf-ficha .pf-com");
   ok(/Lo que dice la comunidad 4,3 de 5 21\.000 votos en Fragrantica/.test(com), `la ficha: la reseña promedio, los votos y la fuente (${com.slice(0, 90)}…)`);
-  ok(/Dura Larga \(6 a 12 h\)/.test(com) && /Estela Moderada/.test(com) && /Ideal para: La oficina y salir de día/.test(com) && /Cítrico y amaderado/.test(com) && /Se parece a Sauvage y Dylan Blue\./.test(com), "cuánto dura, la estela, para qué es mejor, cómo huele y a qué se parece");
+  ok(/Dura Larga \(6 a 12 h\)/.test(com) && /Estela Moderada/.test(com) && /Ideal para: La oficina y salir de día/.test(com) && /Cítrico y amaderado/.test(com), "cuánto dura, la estela, para qué es mejor y cómo huele");
+  // Los perfumes parecidos (D-172): el nombre, la marca y en qué se parece; el que tienes, con su link.
+  const sims = await txt(p, "#pf-ficha .pf-sims");
+  ok(/Perfumes parecidos Los que la comunidad dice que se le parecen\./.test(sims) && /Sauvage Elixir Dior Más especiado y dulce, con lavanda y ámbar; más intenso\./.test(sims)
+    && /Dylan Blue Versace Más acuático y con más almizcle/.test(sims) && /Allure Homme Sport Chanel Más fresco y cítrico; ideal para el calor\./.test(sims), `la ficha: los parecidos, cada uno con su nombre, la marca y una frase (${sims.slice(0, 80)}…)`);
+  ok(await p.$$eval("#pf-ficha .pf-sim-tuyo", as => as.map(a => `${a.textContent.trim()}|${a.getAttribute("href")}|${a.getAttribute("aria-label")}`).join()) === "Lo tienes ›|#perf-ficha/elixir|Lo tienes: Sauvage Elixir. Ver su ficha",
+    "el parecido que tienes: «Lo tienes ›» lleva a su ficha");
+  const chicosSims = await chicos(p, "#pf-ficha .pf-sims");
+  ok(!chicosSims.length, `los parecidos: links de 44 px${chicosSims.length ? `: ${JSON.stringify(chicosSims)}` : ""}`);
   ok(/De: fragrantica\.com parfumo\.com/.test(com) && /Lo trajo la IA de internet el 23 de noviembre: puede equivocarse/.test(com) && /Buscar de nuevo/.test(com), "de dónde lo sacó, cuándo y «Buscar de nuevo»");
   ok(await p.$eval("#pf-ficha .pf-com-de a", a => a.href.includes("fragrantica.com") && a.target === "_blank" && /noopener/.test(a.rel)), "los links abren aparte (y sin pasarle nada a la página)");
   const chicosCom = await chicos(p, "#pf-ficha .pf-com");
@@ -790,20 +803,37 @@ async function conIA(browser, base) {
   // Lo de la comunidad en claro (contraste) y a 320 px.
   const conCom = JSON.parse(JSON.stringify(SEED));
   Object.assign(conCom[COL].bleu, { comunidad: { valor: 4.31, escala: 5, votos: 21000, fuente: "Fragrantica", url: "https://www.fragrantica.com/x-25967.html", fecha: HOY },
-    duracionComunidad: "larga", estelaComunidad: "moderada", situacion: "La oficina y salir de día.", descripcion: "Cítrico y amaderado.", parecidos: ["Sauvage"],
+    duracionComunidad: "larga", estelaComunidad: "moderada", situacion: "La oficina y salir de día.", descripcion: "Cítrico y amaderado.", parecidos: ["Sauvage Elixir de Dior"],
+    similares: [{ nombre: "Sauvage Elixir", marca: "Dior", descripcion: "Más especiado y dulce, con lavanda y ámbar; más intenso." },
+        { nombre: "Dylan Blue", marca: "Versace", descripcion: "Más acuático y con más almizcle; un poco más dulce." },
+        { nombre: "Allure Homme Sport", marca: "Chanel", descripcion: "Más fresco y cítrico; ideal para el calor." }],
     fuentes: [{ url: "https://www.fragrantica.com/x-25967.html", titulo: "Fragrantica" }], ia: { fecha: HOY } });
+  // Uno buscado antes de D-172: solo los nombres de los parecidos.
+  Object.assign(conCom[COL].acqua, { parecidos: ["Bleu de Chanel", "Dylan Blue de Versace"], ia: { fecha: HOY } });
   for (const [esquema, ancho] of [["light", 390], ["dark", 390], ["dark", 320]]) {
     p = await abrirP(browser, base, conCom, { hash: "#perf-ficha/bleu", esquema, ancho });
     await p.waitForTimeout(500);
     ok(/4,3 de 5/.test(await txt(p, "#pf-ficha .pf-com")), `${esquema}, ${ancho} px: lo de la comunidad sin puente (ya guardado)`);
     const y = await p.evaluate(() => document.querySelector("#pf-ficha .pf-com").getBoundingClientRect().top + scrollY - 90);
-    const malos = await contraste(p, [y]);
-    ok(!malos.length, `${esquema}: contraste de lo de la comunidad${mostrarMalos(malos)}`);
+    const ySims = await p.evaluate(() => document.querySelector("#pf-ficha .pf-sims").getBoundingClientRect().top + scrollY - 90);
+    const malos = await contraste(p, [y, ySims]);
+    ok(!malos.length, `${esquema}: contraste de lo de la comunidad y los parecidos${mostrarMalos(malos)}`);
     ok(await sobra(p) <= 0, `${ancho} px: sin scroll de costado`);
     if (ancho === 390) {
       await p.evaluate(v => window.scrollTo(0, v), y);
       await p.waitForTimeout(200);
       await captura(p, `perfumes-ia-ficha-${esquema === "light" ? "claro" : "oscuro"}-390.png`);
+      await p.evaluate(v => window.scrollTo(0, v), ySims);
+      await p.waitForTimeout(200);
+      await captura(p, `perfumes-parecidos-${esquema === "light" ? "claro" : "oscuro"}-390.png`);
+    }
+    if (esquema === "light") {
+      // El de antes: solo los nombres (el que tienes, con su link).
+      await ir(p, "#perf-ficha/acqua");
+      await p.waitForTimeout(400);
+      const viejo = await txt(p, "#pf-ficha .pf-sims");
+      ok(/Perfumes parecidos/.test(viejo) && /Bleu de Chanel/.test(viejo) && /Dylan Blue de Versace/.test(viejo) && !(await p.$("#pf-ficha .pf-sim-d")), "buscado antes: los parecidos, solo con el nombre");
+      ok(await p.$eval("#pf-ficha .pf-sim-tuyo", a => a.getAttribute("href")) === "#perf-ficha/bleu", "y el que tienes, con su link");
     }
     await p.context().close();
   }

@@ -121,7 +121,7 @@ test("quién soy: el dueño, la versión y el gasto; los demás no pasan", async
   const r = await pedir(env, "/quien");
   assert.equal(r.status, 200);
   assert.equal(r.json.permitido, true);
-  assert.equal(r.json.version, 10, "10: la foto del frasco, revisada (D-171)");
+  assert.equal(r.json.version, 11, "11: los perfumes parecidos, con una frase (D-172)");
   assert.equal(r.json.lista, true);
   assert.equal(r.json.gasto.usd, 0);
   assert.equal(r.headers.get("Access-Control-Allow-Origin"), ORIGEN);
@@ -359,7 +359,7 @@ const FICHA = {
   familias: ["amaderado", "citrico", "inventada"], notas: { salida: ["Pomelo", "Limón"], corazon: ["Jengibre"], fondo: ["Incienso", "Sándalo"] },
   resena: { valor: 4.31, escala: 5, votos: 21000, fuente: "Fragrantica" }, duracion: "larga", estela: "moderada",
   clima: ["templado", "calor"], momento: ["dia"], ocasiones: ["trabajo", "cita"], situacion: "Ideal para la oficina y salidas de día.",
-  descripcion: "Fresco, cítrico y amaderado.", parecidos: ["Sauvage de Dior"], fuente_url: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", imagen_url: ""
+  descripcion: "Fresco, cítrico y amaderado.", similares: [{ nombre: "Sauvage", marca: "Dior", descripcion: "Más especiado y con más ámbar." }], fuente_url: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", imagen_url: ""
 };
 const BUSQUEDA = [
   { type: "server_tool_use", id: "srvtoolu_1", name: "web_search", input: { query: "Bleu de Chanel fragrantica" } },
@@ -382,6 +382,8 @@ test("perfumes: busca en internet y llama a guardar_ficha (estricta); limpia, tr
   assert.deepEqual(p.familias, ["amaderado", "citrico"], "solo las familias de la app");
   assert.deepEqual(p.resena, { valor: 4.31, escala: 5, votos: 21000, fuente: "Fragrantica" });
   assert.equal(p.situacion, "Ideal para la oficina y salidas de día.");
+  assert.deepEqual(p.similares, [{ nombre: "Sauvage", marca: "Dior", descripcion: "Más especiado y con más ámbar." }], "los parecidos, con su frase (D-172)");
+  assert.deepEqual(p.parecidos, ["Sauvage de Dior"]);
   assert.deepEqual(r.json.fuentes.map(f => f.url), [FICHA.fuente_url]);
   assert.equal(r.json.foto.tipo, "image/jpeg");
   assert.equal(r.json.foto.url, "https://fimgs.net/mdimg/perfume/375x500.25967.jpg");

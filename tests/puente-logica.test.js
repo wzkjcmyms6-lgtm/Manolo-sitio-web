@@ -516,6 +516,8 @@ test("perfumes: el esquema es estricto (cada objeto, todo requerido) y la herram
   assert.match(L.instruccionesPerfume(), /guardar_ficha/);
   assert.match(L.instruccionesPerfume(), /No inventes/);
   assert.match(L.instruccionesPerfume(), /fragrantica_url: la dirección exacta de la página de ESTE perfume/);
+  assert.match(L.instruccionesPerfume(), /similares: de 3 a 5 perfumes que se le parecen/);
+  assert.deepEqual(L.ESQUEMA_PERFUME.properties.similares.items.required, ["nombre", "marca", "descripcion"]);
   assert.match(L.instruccionesPerfume(), /imagen_url: solo la dirección \(https\) de una imagen del frasco que viste escrita/);
   assert.ok(!/Manolo/.test(L.instruccionesPerfume()), "a la IA no le llega el nombre de la app");
   // Revisar la foto (D-171): también estricto.
@@ -546,7 +548,10 @@ test("perfumes: lo que contesta la IA, limpio (listas, sin repetir, reseña vál
     notas: { salida: ["Pomelo", "pomelo", "Limón", ""], corazon: ["Jengibre"], fondo: ["Incienso"] },
     resena: { valor: 4.317, escala: 5, votos: 21000, fuente: "Fragrantica" },
     duracion: "larga", estela: "moderada", clima: ["templado", "nieve"], momento: ["dia"], ocasiones: ["trabajo", "fiesta"],
-    situacion: "Ideal para la oficina.", descripcion: "Fresco y amaderado.", parecidos: ["Sauvage de Dior", "", "Dylan Blue"],
+    situacion: "Ideal para la oficina.", descripcion: "Fresco y amaderado.",
+    similares: [{ nombre: " Sauvage ", marca: "Dior", descripcion: "Más especiado y con más ámbar." }, { nombre: "Bleu de Chanel", marca: "Chanel", descripcion: "Este mismo." },
+      { nombre: "sauvage", marca: "dior", descripcion: "Repetido." }, { nombre: "", marca: "Nadie", descripcion: "Sin nombre." }, { nombre: "Dylan Blue", marca: "Versace", descripcion: "x".repeat(300) },
+      { nombre: "Allure Homme Sport", marca: "Chanel", descripcion: "Más fresco." }, { nombre: "L'Homme", marca: "Prada", descripcion: "Más atalcado." }, { nombre: "Y", marca: "Yves Saint Laurent", descripcion: "Más dulce." }, { nombre: "Uno de más", marca: "X", descripcion: "Sobra." }],
     fuente_url: "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html", imagen_url: "http://inseguro.com/a.jpg",
     fragrantica_url: " https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html "
   });
@@ -556,7 +561,13 @@ test("perfumes: lo que contesta la IA, limpio (listas, sin repetir, reseña vál
   assert.deepEqual(p.resena, { valor: 4.32, escala: 5, votos: 21000, fuente: "Fragrantica" });
   assert.deepEqual(p.clima, ["templado"]);
   assert.deepEqual(p.ocasiones, ["trabajo"]);
-  assert.deepEqual(p.parecidos, ["Sauvage de Dior", "Dylan Blue"]);
+  // Los parecidos (D-172): nombre, marca y una frase; sin este mismo ni repetidos; hasta 5.
+  assert.deepEqual(p.similares.map(x => `${x.nombre} · ${x.marca}`), ["Sauvage · Dior", "Dylan Blue · Versace", "Allure Homme Sport · Chanel", "L'Homme · Prada", "Y · Yves Saint Laurent"]);
+  assert.equal(p.similares[0].descripcion, "Más especiado y con más ámbar.");
+  assert.equal(p.similares[1].descripcion.length, 200);
+  assert.deepEqual(p.parecidos, ["Sauvage de Dior", "Dylan Blue de Versace", "Allure Homme Sport de Chanel", "L'Homme de Prada"], "los nombres solos, para la app de antes");
+  assert.deepEqual(L.limpiarPerfume({ parecidos: ["Sauvage de Dior", "", "Dylan Blue"] }).parecidos, ["Sauvage de Dior", "Dylan Blue"], "sin similares, los nombres de antes");
+  assert.deepEqual(L.limpiarPerfume({}).similares, []);
   assert.equal(p.imagenUrl, "", "solo https");
   assert.equal(p.fragranticaUrl, "https://www.fragrantica.com/perfume/Chanel/Bleu-de-Chanel-Eau-de-Parfum-25967.html");
   assert.equal(L.limpiarPerfume({ resena: { valor: 6, escala: 5 } }).resena, null, "más que la escala: no vale");

@@ -180,6 +180,7 @@ function normalizar(id, d) {
     estelaComunidad: ESTELAS.some(e => e[0] === o.estelaComunidad) ? o.estelaComunidad : "",
     situacion: texto(o.situacion, 220), descripcion: texto(o.descripcion, 400),
     parecidos: (Array.isArray(o.parecidos) ? o.parecidos : []).map(x => texto(x, 80)).filter(Boolean).slice(0, 4),
+    similares: similaresOk(o.similares),
     fuentes: (Array.isArray(o.fuentes) ? o.fuentes : []).filter(f => f && /^https:\/\//.test(String(f.url || ""))).slice(0, 3)
       .map(f => ({ url: String(f.url).slice(0, 500), titulo: texto(f.titulo, 80) || dominio(f.url) })),
     ia: o.ia && fechaOk(o.ia.fecha) ? { fecha: o.ia.fecha } : null
@@ -196,6 +197,34 @@ function comunidadOk(c) {
   };
 }
 const dominio = u => { const m = /^https?:\/\/(?:www\.)?([^/?#]+)/i.exec(String(u || "")); return m ? m[1] : ""; };
+// Los perfumes parecidos (D-172): [{ nombre, marca, descripcion }], hasta 5, sin repetir.
+function similaresOk(xs) {
+  const vistos = new Set(), r = [];
+  (Array.isArray(xs) ? xs : []).forEach(x => {
+    if (!x || typeof x !== "object") return;
+    const v = { nombre: texto(x.nombre, 80), marca: texto(x.marca, 60), descripcion: texto(x.descripcion, 200) };
+    const k = plano(`${v.nombre}|${v.marca}`);
+    if (!v.nombre || vistos.has(k)) return;
+    vistos.add(k);
+    r.push(v);
+  });
+  return r.slice(0, 5);
+}
+// Los parecidos para mostrar: los de ahora (con su frase) o, de antes de D-172, solo los nombres.
+const similaresDe = p => (p.similares && p.similares.length ? p.similares : (p.parecidos || []).map(n => ({ nombre: n, marca: "", descripcion: "" })));
+// ¿Ese parecido está en tus listas? → el perfume (no este mismo) o null.
+const letras = s => plano(s).replace(/[^a-z0-9]/g, "");
+function deTuLista(lista, s, sinId) {
+  const n = letras(s && s.nombre), m = letras(s && s.marca);
+  if (!n) return null;
+  return (lista || []).find(p => {
+    if (p.id === sinId) return false;
+    const pn = letras(p.nombre), pm = letras(p.marca);
+    if (m) return pn === n && (!pm || pm.includes(m) || m.includes(pm));
+    // De antes, el nombre venía con la marca ("Sauvage de Dior").
+    return pn === n || (pm && (letras(`${p.nombre} de ${p.marca}`) === n || letras(`${p.nombre} ${p.marca}`) === n));
+  }) || null;
+}
 // "4,3 de 5" y "21.000 votos".
 const comunidadTexto = c => (c ? `${String(Math.round(c.valor * 10) / 10).replace(".", ",")} de ${c.escala}` : "");
 const votosTexto = c => (c && c.votos ? `${c.votos.toLocaleString("es-BO")} ${c.votos === 1 ? "voto" : "votos"}` : "");
@@ -229,6 +258,7 @@ function deInternet(r, hoy) {
     duracionComunidad: de(DURACIONES, p.duracion), estelaComunidad: de(ESTELAS, p.estela),
     situacion: texto(p.situacion, 220), descripcion: texto(p.descripcion, 400),
     parecidos: (Array.isArray(p.parecidos) ? p.parecidos : []).map(x => texto(x, 80)).filter(Boolean).slice(0, 4),
+    similares: similaresOk(p.similares),
     fuentes, ia: fechaOk(hoy) ? { fecha: hoy } : null
   };
 }
@@ -253,7 +283,7 @@ function distancia(a, b) {
   return antes[b.length];
 }
 // Lo que se guarda de la comunidad (siempre lo último que se buscó).
-const DE_LA_COMUNIDAD = ["comunidad", "duracionComunidad", "estelaComunidad", "situacion", "descripcion", "parecidos", "fuentes", "ia"];
+const DE_LA_COMUNIDAD = ["comunidad", "duracionComunidad", "estelaComunidad", "situacion", "descripcion", "parecidos", "similares", "fuentes", "ia"];
 // Lo que trajo la IA, sobre lo que ya tiene el perfume: llena solo lo que
 // está vacío (lo tuyo no se toca) y pone lo de la comunidad. El nombre y la
 // marca pasan a como se escriben de verdad si son los mismos que pusiste
@@ -387,7 +417,7 @@ function buscar(xs, q) {
   if (!t) return xs;
   const partes = t.split(/\s+/);
   return xs.filter(p => {
-    const todo = plano([p.nombre, p.marca, p.perfumista, p.comentario, p.tienda, p.donde, cortoConc(p.concentracion), p.situacion, p.descripcion, ...(p.parecidos || []),
+    const todo = plano([p.nombre, p.marca, p.perfumista, p.comentario, p.tienda, p.donde, cortoConc(p.concentracion), p.situacion, p.descripcion, ...(p.parecidos || []), ...(p.similares || []).flatMap(x => [x.nombre, x.marca, x.descripcion]),
       ...todasLasNotas(p), ...p.familias.map(f => FAMILIA[f] ? FAMILIA[f].nombre : "")].join(" "));
     return partes.every(x => todo.includes(x));
   });
@@ -648,7 +678,7 @@ const nombreMes = ym => { const [a, m] = String(ym).split("-").map(Number); retu
 
 return {
   ESTADOS, FORMATOS, CONCENTRACIONES, GENEROS, CLIMAS, MOMENTOS, OCASIONES, MOTIVOS_FUERA, PRIORIDADES, DURACIONES, ESTELAS, FAMILIAS, FAMILIA, NOTAS, ASPECTOS,
-  comunidadTexto, votosTexto, dominio, deInternet, mismoNombre, rellenar, DE_LA_COMUNIDAD,
+  comunidadTexto, votosTexto, dominio, deInternet, mismoNombre, rellenar, DE_LA_COMUNIDAD, similaresDe, deTuLista,
   ORDENES, ORDENES_QUIERO, OCASION_PARA, ML_ROCIADA,
   nombreDe, cortoConc, plano, mayus, familiaDeNota, familiasDeNotas, notaCalculada, nota, calificados, notaTexto, notaPalabra,
   normalizar, validar, detalle, todasLasNotas, cuando, climaDeTemp, normalizarUso, resumenUsos, usoDe, diasEntre, alcanza,
