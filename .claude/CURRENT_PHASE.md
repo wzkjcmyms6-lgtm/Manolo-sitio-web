@@ -1,5 +1,13 @@
 # Fase actual
 
+## El Wrapped de Manolo (pedido del dueño, 2026-12-06)
+"Viste el nuevo Wrapped de Spotify, quiero que hagas un prompt buenísimo
+para hacer eso en Manolo."
+
+| Qué | Estado |
+|---|---|
+| El prompt: convertir "Tu 2026 en Manolo" en historias con adivinanzas, cartas, recibos, "Tu relación con…", tu año como un libro, máquina del tiempo, las áreas que faltan (Perfumes, Inversiones, Tarjetas, Scalping) y compartir sin plata | ✅ `docs/WRAPPED_PROMPT.md` · ⏳ el dueño decide si se hace |
+
 ## Perfumes (pedido del dueño, 2026-12-03)
 "Una sección en Manolo sólo para perfumes … para que yo califique los
 perfumes en distintas cosas … perfumes que yo uso … y perfumes que me quiero
