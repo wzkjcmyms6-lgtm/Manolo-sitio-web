@@ -194,6 +194,9 @@ function diasActivos(x, desde, hasta) {
   if (x.finanzas) (x.finanzas.movs || []).forEach(e => poner(e.fecha));
   if (x.lugares) x.lugares.forEach(l => (l.visitas || []).forEach(poner));
   if (x.ropa) (x.ropa.usos || []).forEach(u => { if ((u.prendas || []).length) poner(u.fecha); });
+  // Perfumes e Inversiones (D-173): cada vez que te pusiste uno y cada movimiento.
+  if (x.perfumes) (x.perfumes.usos || []).forEach(u => poner(u.fecha));
+  if (x.inversiones) (x.inversiones.movs || []).forEach(m => poner(m.fecha));
   return s;
 }
 

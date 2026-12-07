@@ -569,6 +569,29 @@ window.HabitoScalping = {
   },
   // Minutos reales registrados (para los logros); null si no tienes el hábito.
   minutosTotales: () => (st ? S.getStats(st, hoy()).minutosTotales : null),
+  // "Tu año" (D-173): lo de ese año, hasta hoy. Solo lee. → { diasCompletos,
+  // sesiones, minutos, mejorRacha, diaPlan } o null (sin el hábito o sin nada ese año).
+  anio(a) {
+    if (!st || !st.settings) return null;
+    const h = hoy(), ini = `${a}-01-01`, fin = `${a}-12-31` < h ? `${a}-12-31` : h;
+    const desde = st.settings.startDate > ini ? st.settings.startDate : ini;
+    if (!desde || desde > fin) return null;
+    let diasCompletos = 0, sesiones = 0, minutos = 0, racha = 0, mejorRacha = 0;
+    for (let f = desde, n = 0; f <= fin && n < 400; f = S.addDays(f, 1), n++) {
+      const log = S.getLog(st, f);
+      let plan = null;
+      ["manana", "noche"].forEach(k => {
+        if (!log[k].hecho) return;
+        sesiones++;
+        if (typeof log[k].minutos === "number" && isFinite(log[k].minutos)) minutos += log[k].minutos;
+        else { plan = plan || S.getPlanForDate(st.settings, f); minutos += (plan[k] && plan[k].minutos) || 0; }
+      });
+      if (log.manana.hecho && log.noche.hecho) { diasCompletos++; racha++; mejorRacha = Math.max(mejorRacha, racha); }
+      else if (f < h) racha = 0;
+    }
+    if (!sesiones) return null;
+    return { diasCompletos, sesiones, minutos: Math.round(minutos), mejorRacha, diaPlan: S.getStats(st, fin).diaHoy };
+  },
   filaHtml,
   sugerenciaHtml,
   crear,

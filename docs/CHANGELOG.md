@@ -1,5 +1,28 @@
 # Cambios
 
+## 2026-12-07 · «Tu año» ahora es un Wrapped
+- **Historias que avanzan solas**, como en el teléfono, con el botón de
+  **Pausa** siempre arriba. Mantén apretado para pausar, desliza para pasar
+  o volver, toca a los costados como siempre.
+- **Adivina** (hasta 4 veces): antes de ver tu número, elige entre 3
+  ("¿Cuántos km crees que corriste?"). "¡Le atinaste!" o "Eran 996"; o
+  "Saltar".
+- **Cartas** de lo mejor de tu año: tu perfume (con la foto del frasco), tu
+  prenda (con su foto), tu libro, tu ejercicio, tu hábito y tu lugar. Tócala
+  y se da vuelta: su rareza (Común, Especial o Legendaria) y sus números.
+- **Recibos**: tus km de cada mes, tus libros, tus perfumes y tus gastos
+  (los gastos, con montos solo en tu pantalla).
+- **Tu relación con cada cosa** ("Inseparables", "Amor de verano", "Es
+  complicado"…), **lo primero de tu año**, **tu mejor día**, **tu año como
+  un libro** (con sus capítulos), la **máquina del tiempo** (año a año) y
+  **tu tipo del año** ("Todoterreno", "Lector de fondo"…).
+- **Nuevas áreas**: Perfumes, Inversiones (solo para ti) y Scalping (en
+  Hábitos).
+- Cada área con su color, números que suben y confeti cuando hay un récord.
+- **Compartir** también las cartas (con su foto) y los recibos. Nunca con
+  montos de dinero.
+- Si tu iPhone tiene "Reducir movimiento", no avanza solo ni se anima.
+
 ## 2026-12-05 · Perfumes: los perfumes parecidos
 - En cada perfume que buscas con la IA, **"Perfumes parecidos"**: de 3 a 5
   perfumes que se le parecen, cada uno con su nombre, la marca y una frase de

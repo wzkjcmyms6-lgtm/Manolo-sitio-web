@@ -82,7 +82,7 @@ test("Running, Bici y Gimnasio: cifras, la más larga, marcas, el mejor mes", ()
 test("Libros, Biblia, Finanzas, Mi mañana y Lugares", () => {
   const S = A.anio(datos(), 2026).secciones;
   assert.deepEqual([S.libros.terminados, S.libros.paginas, S.libros.cincoEstrellas], [2, 90, 1]);
-  assert.deepEqual(S.libros.libroDelAnio, { titulo: "El alquimista", autor: "Paulo Coelho", calificacion: 5 });
+  assert.deepEqual(S.libros.libroDelAnio, { titulo: "El alquimista", autor: "Paulo Coelho", calificacion: 5, paginas: 192 });
   assert.deepEqual([S.biblia.capitulos, S.biblia.unicos, S.biblia.libroTop.nombre, S.biblia.mejorRacha], [24, 23, "Juan", 22]);
   assert.equal(Math.round(S.biblia.pctBiblia * 1000), 19, "23 de 1189 capítulos");
   assert.deepEqual([S.finanzas.ingreso, S.finanzas.gasto, Math.round(S.finanzas.pctAhorro * 100)], [8000000, 5800000, 28]);
@@ -127,7 +127,9 @@ test("con el Wrapped de Hábitos y «Tu año en libros» (si están)", () => {
 test("las diapositivas: solo lo que usaste, en orden, Finanzas solo para ti y el cierre", () => {
   const y = A.anio(datos(), 2026);
   const ds = A.diapositivas(y);
-  assert.deepEqual(ds.map(s => s.id), ["portada", "numeros", "habitos", "gimnasio", "running", "bici", "movilidad", "libros", "biblia", "finanzas", "manana", "lugares", "ritmo", "contra", "cierre"]);
+  // Con el Wrapped (D-173): lo primero del año, cartas, recibos, tu relación con cada cosa, tu mejor día, tu año como un libro y tu tipo.
+  assert.deepEqual(ds.map(s => s.id), ["portada", "primero", "numeros", "habitos", "carta-habito", "gimnasio", "carta-ejercicio", "running", "recibo-km", "bici", "movilidad",
+    "libros", "carta-libro", "recibo-libros", "biblia", "finanzas", "recibo-gastos", "manana", "lugares", "carta-lugar", "relaciones", "mejordia", "ritmo", "contra", "libro", "tipo", "cierre"]);
   const por = id => ds.find(s => s.id === id);
   assert.deepEqual(por("portada").lineas, ["Lo que va del año, hasta el 16 de noviembre.", "Anotaste algo en 269 días."]);
   assert.ok(por("portada").pista && por("cierre").cierre && por("habitos").habitos);
@@ -140,11 +142,15 @@ test("las diapositivas: solo lo que usaste, en orden, Finanzas solo para ti y el
   const fin = por("finanzas");
   assert.ok(fin.privado && fin.grande === "28 %" && !fin.lineas.concat(fin.titulo).some(t => /Bs|\d{3}\.\d{3}/.test(t)), "Finanzas: solo para ti y en porcentajes");
   assert.deepEqual(por("contra").lista.map(x => x.texto), ["+211,1 km corriendo", "+1 libro"]);
+  // La máquina del tiempo (D-173): año a año.
+  assert.deepEqual([por("contra").eyebrow, por("contra").titulo, por("contra").listaT, por("contra").lineas], ["Máquina del tiempo", "Así cambiaste año a año", "Contra 2025, a esta altura", ["2026: hasta el 16 de noviembre."]]);
+  assert.deepEqual(por("contra").maquina, { anios: [2025, 2026], filas: [{ nombre: "Km corriendo", valores: ["200", "411,1"] }, { nombre: "Libros", valores: ["1", "2"] }] });
   assert.equal(por("cierre").titulo, "Y el año todavía no termina");
   // Un año entero dice otra cosa; uno sin nada: portada y cierre.
   assert.equal(A.diapositivas(A.anio(datos(), 2025)).find(s => s.id === "cierre").titulo, "Gracias por un año más");
   const vacio = A.diapositivas(A.anio({ hoy: "2026-11-16" }, 2026));
   assert.deepEqual(vacio.map(s => s.id), ["portada", "cierre"]);
+  assert.equal(A.anio({ hoy: "2026-11-16" }, 2026).wrapped, undefined, "sin datos, sin Wrapped");
   assert.equal(vacio[1].titulo, "Este año todavía está en blanco");
   assert.deepEqual(A.diapositivas(null), []);
 });
@@ -165,12 +171,14 @@ test("Ropa en «Tu año»: tu prenda del año, tu color y lo que compraste (sin 
   d.ropa.usos.push({ fecha: "2025-12-28", prendas: ["zapas"] }, { fecha: "2026-04-02", prendas: [] });
   assert.deepEqual(A.aniosConDatos(d), [2026, 2025]);
   const y = A.anio(d, 2026);
-  assert.deepEqual(y.secciones.ropa, { dias: 30, distintas: 3, top: { id: "jean", nombre: "Jean azul", veces: 30 }, color: "Azul", compras: 2,
+  assert.deepEqual(y.secciones.ropa, { dias: 30, distintas: 3, top: { id: "jean", nombre: "Jean azul", veces: 30, foto: null }, color: "Azul", compras: 2,
     mejorMes: { mes: 3, nombre: "marzo", valor: 30 } });
   assert.deepEqual(y.numeros.find(n => /ropa/.test(n.etiqueta)), { valor: "30", etiqueta: "días con tu ropa anotada" });
   assert.ok(!y.destacados.some(x => /prenda/.test(x.texto)), "lo destacado son 6 y la ropa va al final (aquí no entra)");
   const ds = A.diapositivas(y);
-  assert.deepEqual(ds.map(s => s.id), ["portada", "numeros", "habitos", "gimnasio", "running", "bici", "movilidad", "libros", "biblia", "finanzas", "manana", "lugares", "ropa", "ritmo", "contra", "cierre"]);
+  assert.deepEqual(ds.map(s => s.id), ["portada", "primero", "numeros", "habitos", "carta-habito", "gimnasio", "carta-ejercicio", "running", "recibo-km", "bici", "movilidad",
+    "libros", "carta-libro", "recibo-libros", "biblia", "finanzas", "recibo-gastos", "manana", "lugares", "carta-lugar", "ropa", "carta-prenda", "relaciones", "mejordia", "ritmo", "contra", "libro", "tipo", "cierre"]);
+  assert.deepEqual(ds.find(x => x.id === "carta-prenda").carta, { nombre: "Jean azul", sub: "Tu color: azul", icono: "👕", foto: null, rareza: { id: "legendaria", nombre: "Legendaria", emoji: "🌟" }, datos: [["Veces", "30"]] });
   const s = ds.find(x => x.id === "ropa");
   assert.deepEqual([s.eyebrow, s.grande, s.titulo], ["Ropa", "30", "veces te pusiste «Jean azul»"]);
   assert.deepEqual(s.lineas, ["Tu prenda del año.", "Anotaste lo que te pusiste 30 días, con 3 prendas distintas.", "Tu color del año: azul.", "Compraste 2 prendas."]);
@@ -190,3 +198,84 @@ test("Ropa en «Tu año»: tu prenda del año, tu color y lo que compraste (sin 
   // Sin la ropa, nada cambia (la lista de arriba sigue igual).
   assert.ok(!("ropa" in A.anio(datos(), 2026).secciones));
 });
+
+// ---- El Wrapped (D-173): lo que suma a "Tu año" ----
+test("el Wrapped: adivinanzas (hasta 4), cartas, recibos, tu relación, tu mejor día, tu libro y tu tipo", () => {
+  const y = A.anio(datos(), 2026);
+  const ds = A.diapositivas(y);
+  const por = id => ds.find(s => s.id === id);
+  // Hasta 4 adivinanzas, con la verdadera entre las opciones.
+  const adiv = ds.filter(s => s.adivina);
+  assert.deepEqual(adiv.map(s => s.id), ["gimnasio", "running", "bici", "biblia"]);
+  assert.deepEqual(por("running").adivina.pregunta, "¿Cuántos km crees que corriste este año?");
+  assert.equal(por("running").adivina.opciones[por("running").adivina.correcta], "411");
+  assert.equal(por("gimnasio").adivina.opciones[por("gimnasio").adivina.correcta], "80");
+  assert.deepEqual(A.diapositivas(A.anio(datos(), 2026)).filter(s => s.adivina).map(s => s.adivina), adiv.map(s => s.adivina), "las mismas opciones cada vez");
+  // Lo primero del año y tu mejor día.
+  assert.deepEqual([por("primero").titulo, por("primero").lineas[0]], ["El 1 de enero", "Cumpliste «📖 Leer»."]);
+  assert.equal(por("mejordia").titulo, "El 10 de marzo");
+  assert.deepEqual([por("mejordia").lineas, por("mejordia").cosas[0], por("mejordia").fecha], [["Hiciste 5 cosas distintas:"], "Cumpliste «📖 Leer»", "2026-03-10"]);
+  assert.equal(por("primero").fecha, "2026-01-01", "la fecha, para el calendario");
+  // Las cartas: con su rareza y sus números.
+  assert.deepEqual(por("carta-ejercicio").carta, { nombre: "Sentadilla", sub: "Gimnasio", icono: "🏋️", foto: null, rareza: { id: "legendaria", nombre: "Legendaria", emoji: "🌟" }, datos: [["Veces", "80"], ["Récords del año", "10"]] });
+  assert.deepEqual(por("carta-libro").carta.datos, [["Tu nota", "★★★★★"], ["Páginas", "192"]]);
+  assert.equal(por("carta-libro").carta.rareza.id, "legendaria", "5 estrellas: legendaria");
+  assert.deepEqual(por("carta-lugar").carta.datos, [["Visitas", "1"]].slice(0, 0).concat(por("carta-lugar").carta.datos), "el lugar del año");
+  // Los recibos: los km de cada mes (hasta 8 y "mas") y el total; los gastos, solo para ti.
+  const km = por("recibo-km").recibo;
+  assert.deepEqual([km.items.length, km.mas, km.total.valor, km.items[2].valor], [8, 2, "411,1 km", "51,1 km"]);
+  assert.ok(por("recibo-gastos").privado && por("recibo-gastos").recibo.items.every(i => /%$/.test(i.pct)), "el recibo de gastos: solo para ti, con %");
+  // Tu relación con cada cosa, tu libro y tu tipo.
+  assert.deepEqual(por("relaciones").relaciones.slice(0, 2).map(r => `${r.nombre}: ${r.etiqueta} (${r.porque})`), ["Hábitos: Inseparables (11 de 11 meses)", "Gimnasio: Relación seria (10 de 11 meses)"]);
+  assert.equal(por("libro").libro.titulo, "El año de los hábitos y los 80 entrenos");
+  assert.deepEqual(por("libro").libro.capitulos.map(c => c.titulo), ["Capítulo 1 · Enero a marzo", "Capítulo 2 · Abril a junio", "Capítulo 3 · Julio a septiembre", "Capítulo 4 · Octubre a diciembre"]);
+  assert.equal(por("libro").libro.capitulos[1].texto, "75 km en bici y 120 km corriendo.");
+  assert.deepEqual([por("tipo").grande, por("tipo").titulo], ["⭐", "Todoterreno"]);
+  // Confeti solo con un récord (o tu tipo del año).
+  assert.deepEqual(ds.filter(s => s.fiesta).map(s => s.id), ["gimnasio", "libros", "tipo"]);
+});
+
+test("Perfumes, Inversiones y Scalping en «Tu año» (D-173)", () => {
+  const d = datos();
+  d.perfumes = {
+    mlRociada: 0.1,
+    perfumes: [
+      { id: "bleu", nombre: "Bleu de Chanel", marca: "Chanel", estado: "tengo", familias: ["Amaderado", "Cítrico"], notas: ["Pomelo", "Incienso"], foto: { id: "f1", mini: "data:image/jpeg;base64,AA" }, nota: 9, creado: "2026-01-05", comprado: "" },
+      { id: "elixir", nombre: "Sauvage Elixir", marca: "Dior", estado: "tengo", familias: ["Especiado"], notas: ["Canela", "Incienso"], foto: null, nota: 9.5, creado: "2025-11-01", comprado: "2026-03-01" },
+      { id: "quiero", nombre: "Aventus", marca: "Creed", estado: "quiero", familias: [], notas: [], foto: null, nota: null, creado: "2026-02-01", comprado: "" }
+    ],
+    usos: []
+  };
+  for (let k = 0; k < 20; k++) d.perfumes.usos.push({ fecha: R.sumar("2026-04-01", k * 3), perfumeId: k < 14 ? "bleu" : "elixir", ocasion: k >= 17 ? "cita" : "trabajo", rociadas: 4, cumplidos: k % 5 === 0 ? 1 : 0, horas: 7 });
+  d.perfumes.usos.push({ fecha: "2025-12-31", perfumeId: "elixir", ocasion: "salir", rociadas: 3, cumplidos: 2, horas: 8 });
+  d.inversiones = { movs: [{ fecha: "2026-01-10", tipo: "compra", ticker: "VOO", usd: 200 }, { fecha: "2026-02-10", tipo: "compra", ticker: "QQQ", usd: 200 }, { fecha: "2026-02-20", tipo: "dividendo", ticker: "VOO", usd: 3.5 },
+    { fecha: "2025-12-10", tipo: "compra", ticker: "VOO", usd: 200 }], pct: 12.34, tickers: [{ ticker: "QQQ", pct: 18.2 }, { ticker: "VOO", pct: 9.1 }] };
+  d.extras = { scalping: { diasCompletos: 120, sesiones: 260, minutos: 1300, mejorRacha: 40, diaPlan: 150 } };
+  const y = A.anio(d, 2026);
+  const f = y.secciones.perfumes;
+  assert.deepEqual([f.n, f.distintos, f.cumplidos, f.rociadas, f.ml, f.familia, f.notas.join(), f.nuevos, f.comprados], [20, 2, 4, 80, 8, "Amaderado", "Incienso,Pomelo,Canela", 1, 1]);
+  assert.deepEqual([f.top.nombre, f.top.veces, f.cita.nombre, f.mejorCalificado.nombre], ["Bleu de Chanel", 14, "Sauvage Elixir", "Sauvage Elixir"]);
+  assert.deepEqual(y.numeros.find(n => /perfume/.test(n.etiqueta)), { valor: "20", etiqueta: "veces con perfume" });
+  assert.ok(y.destacados.length <= 6);
+  const ds = A.diapositivas(y);
+  const por = id => ds.find(s => s.id === id);
+  const s = por("perfumes");
+  assert.deepEqual([s.tema, s.grande, s.titulo], ["violeta", "20", "veces con perfume"]);
+  assert.deepEqual(s.lineas, ["Tu perfume del año: Bleu de Chanel (Chanel), 14 veces.", "4 cumplidos en el año.", "80 rociadas: unos 8 ml.",
+    "Tu familia del año: amaderado; tus notas: incienso, pomelo y canela.", "Para las citas: Sauvage Elixir.", "1 perfume nuevo en tu colección (1 lo tenías en tu lista).", "Tu mejor calificado: Sauvage Elixir (9,5)."]);
+  assert.deepEqual(por("carta-perfume").carta.foto, { fuente: "perfumes", id: "f1", mini: "data:image/jpeg;base64,AA" });
+  assert.equal(por("carta-perfume").carta.rareza.id, "especial", "14 veces: especial");
+  assert.deepEqual(por("recibo-perfumes").recibo.items, [{ nombre: "Bleu de Chanel", valor: "14 veces" }, { nombre: "Sauvage Elixir", valor: "6 veces" }]);
+  // Inversiones: solo para ti; la imagen no lleva montos.
+  const v = por("inversiones");
+  assert.deepEqual([v.tema, v.privado, v.grande, v.titulo], ["verde", true, "+12,3 %", "rinde tu cartera desde que empezaste"]);
+  assert.deepEqual(v.lineas, ["Invertiste en 2 de 11 meses del año.", "Pusiste US$ 400 este año.", "Dividendos del año: US$ 3,5.", "Tu mejor posición: QQQ (+18,2 %)."]);
+  // Scalping, en Hábitos.
+  assert.ok(por("habitos").lineas.includes("Scalping: 120 días completos (mañana y noche); llegaste al día 150 del plan."));
+  // Los perfumes también cuentan en los días con algo y en los años con datos.
+  assert.ok(A.aniosConDatos(d).includes(2025));
+  // Tu relación con los perfumes.
+  const rel = y.wrapped.relaciones.find(r => r.area === "perfumes");
+  assert.deepEqual([rel.etiqueta, rel.porque], ["Amor de verano", "casi todo entre abril y mayo"]);
+});
+

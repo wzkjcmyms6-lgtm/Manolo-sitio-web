@@ -6,7 +6,13 @@ para hacer eso en Manolo."
 
 | Qué | Estado |
 |---|---|
-| El prompt: convertir "Tu 2026 en Manolo" en historias con adivinanzas, cartas, recibos, "Tu relación con…", tu año como un libro, máquina del tiempo, las áreas que faltan (Perfumes, Inversiones, Tarjetas, Scalping) y compartir sin plata | ✅ `docs/WRAPPED_PROMPT.md` · ⏳ el dueño decide si se hace |
+| El prompt: convertir "Tu 2026 en Manolo" en historias con adivinanzas, cartas, recibos, "Tu relación con…", tu año como un libro, máquina del tiempo, las áreas que faltan (Perfumes, Inversiones, Tarjetas, Scalping) y compartir sin plata | ✅ `docs/WRAPPED_PROMPT.md` · el dueño: "Meteme maestro" |
+| Fase 1: el motor (`js/wrapped-motor.js`) y sus pruebas | ✅ (D-173) |
+| Fase 2: el visor de historias (avanza solo, Pausa, mantener, deslizar, menos movimiento, números que suben, confeti) | ✅ (D-173) |
+| Fase 3: cartas (con foto), recibos y adivinanzas; tu relación, lo primero, tu mejor día, tu libro, la máquina del tiempo y tu tipo | ✅ (D-173) |
+| Fase 4: las áreas que faltaban: Perfumes, Inversiones y Scalping | ✅ (D-173) · Tarjetas, para después (el ciclo de cada tarjeta y el pago como transferencia) |
+| Fase 5: compartir (cartas con su foto, recibos solo con %, lo nuevo) | ✅ (D-173) · ⏳ el dueño lo prueba en el iPhone (lista "«Tu año» como un Wrapped" de `docs/TESTING.md`) |
+| Fase 6 (opcional): "Tu año como un libro" con la IA, por el puente | ⏳ |
 
 ## Perfumes (pedido del dueño, 2026-12-03)
 "Una sección en Manolo sólo para perfumes … para que yo califique los

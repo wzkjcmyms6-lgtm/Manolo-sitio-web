@@ -1,6 +1,18 @@
 # Estado del proyecto
 
-Actualizado: 2026-12-05 (Perfumes: los parecidos, D-172).
+Actualizado: 2026-12-07 («Tu año» como un Wrapped, D-173).
+
+- **«Tu año» como un Wrapped (2026-12-07)**: el dueño pidió el Wrapped de
+  Spotify en Manolo (prompt en `docs/WRAPPED_PROMPT.md`, "Meteme maestro").
+  Historias que avanzan solas con Pausa (mantener apretado, deslizar,
+  "menos movimiento"), adivinanzas, cartas que se dan vuelta (perfume y
+  prenda con su foto), recibos (gastos con montos solo en pantalla), tu
+  relación con cada cosa, lo primero del año, tu mejor día, tu año como un
+  libro, la máquina del tiempo y tu tipo del año; Perfumes, Inversiones y
+  Scalping entran; compartir cartas y recibos sin montos. Motor nuevo
+  `js/wrapped-motor.js`, visor `js/resumen-anio-ui.js`, `docs/RESUMENES.md`
+  (D-173). Tarjetas, para después; la IA del libro (opcional), pendiente.
+  Falta que el dueño lo pruebe en el iPhone.
 
 - **Perfumes: los parecidos (2026-12-05)**: la búsqueda con la IA (puente
   versión 11, instalado) trae de 3 a 5 perfumes parecidos con nombre, marca y

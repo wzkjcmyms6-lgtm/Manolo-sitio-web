@@ -4921,7 +4921,9 @@ button.res-cat { cursor: pointer; }
   animation: sheet-fade-in 0.25s ease-out; transition: background 0.35s ease;
 }
 .hb-wrapped[data-tema="oscuro"] { --wr-fondo: radial-gradient(120% 80% at 50% 0%, #2a1a10 0%, var(--bg) 70%); --wr-tinta: var(--ink); --wr-suave: var(--muted); --wr-pista: rgba(255, 255, 255, 0.16); }
-.hb-wrapped[data-tema="oro"] { --wr-fondo: linear-gradient(160deg, var(--gold) 0%, #8a6428 100%); }
+/* El oro, más claro (D-173): la tinta oscura se lee en todo el degradado
+   (4,5:1 o más). En hsl() para que el modo claro lo deje igual. */
+.hb-wrapped[data-tema="oro"] { --wr-fondo: linear-gradient(160deg, hsl(40 82% 74%) 0%, hsl(36 56% 57%) 100%); }
 .hb-wrapped.closing { opacity: 0; transition: opacity 0.2s ease; }
 .hb-wr-progreso { display: flex; gap: 4px; margin-right: 52px; position: relative; z-index: 3; }
 .hb-wr-progreso span { flex: 1; height: 3px; border-radius: 2px; background: var(--wr-pista); overflow: hidden; }
@@ -9672,7 +9674,7 @@ body.in-bici .topbar-ajustes[data-engranaje="bicicleta"] span { width: 20px; hei
   font-family: var(--font-display); font-size: clamp(1.7rem, 9vw, 2.4rem); font-weight: 600; line-height: 1;
   letter-spacing: -0.01em; overflow-wrap: anywhere;
 }
-.anio-numeros span { color: var(--wr-suave); font-size: 0.88rem; line-height: 1.3; }
+.anio-numeros div > span { color: var(--wr-suave); font-size: 0.88rem; line-height: 1.3; }
 .anio-frase { margin-top: 0.3rem !important; padding: 0.15rem 0 0.15rem 0.9rem; border-left: 3px solid currentColor; }
 .anio-frase p { margin: 0; font-size: 1.1rem; font-style: italic; line-height: 1.45; }
 .anio-frase cite { display: block; margin-top: 0.35rem; color: var(--wr-suave); font-size: 0.85rem; font-style: normal; }
@@ -9693,6 +9695,195 @@ body.in-bici .topbar-ajustes[data-engranaje="bicicleta"] span { width: 20px; hei
   .anio-wrapped .hb-wr-p { font-size: 0.98rem; }
   .anio-wrapped .hb-wr-mes-col { height: 52px; }
   .anio-wrapped .hb-wr-acciones { margin-top: 0.9rem !important; }
+}
+
+/* ---------- El Wrapped (D-173) ----------
+   Historias que avanzan solas (con Pausa), adivinanzas, cartas, recibos, tu
+   relación con cada cosa, tu año como un libro y la máquina del tiempo
+   (js/resumen-anio-ui.js). Los fondos de color van directo en background
+   (no en una variable) para que el modo claro los deje iguales; los pocos
+   colores en hsl() son los que deben quedar iguales en los dos modos
+   (npm run tema solo cambia los #hex y rgb()). */
+.anio-wrapped {
+  --wr-contra: hsl(40 12% 96%);   /* el texto sobre la tinta (botón lleno, pastilla) */
+  touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.anio-wrapped[data-tema="oscuro"] { --wr-contra: var(--bg); }
+.anio-wrapped .hb-wr-btn:not(.is-sec) { color: var(--wr-contra); }
+/* Cada área con su color (contraste de 4,5:1 o más con la tinta y el texto suave). */
+.anio-wrapped[data-tema="violeta"] { background: linear-gradient(160deg, #ead6ff 0%, #bb8ff5 100%); }
+.anio-wrapped[data-tema="verde"] { background: linear-gradient(160deg, #c4f2d9 0%, #57c793 100%); }
+.anio-wrapped[data-tema="cielo"] { background: linear-gradient(160deg, #d3e9ff 0%, #78b9ff 100%); }
+.anio-wrapped[data-tema="papel"] { background: linear-gradient(170deg, #f7f1e6 0%, #e8ddca 100%); }
+
+/* La barra de cada historia se llena en lo que dura (--dur); en pausa se
+   congela. Sin "avanzar solo" (menos movimiento), la barra va llena. */
+/* Con 30 historias, cada barra es chiquita: la de la historia que ves se
+   estira (y se ve cómo se llena). */
+.anio-wrapped .hb-wr-progreso { margin-right: 100px; gap: 3px; }
+.anio-wrapped .hb-wr-progreso span { flex: 1 1 0; min-width: 0; transition: flex-grow 0.3s ease; }
+.anio-wrapped .hb-wr-progreso .is-on { flex-grow: 7; }
+.anio-wrapped:not(.is-auto) .hb-wr-progreso { margin-right: 52px; }
+.anio-wrapped.is-auto .hb-wr-progreso .is-on i { width: 0; animation: anio-avance var(--dur, 7s) linear forwards; }
+.anio-wrapped.is-auto.is-quieto .hb-wr-progreso .is-on i { animation-play-state: paused; }
+.anio-wrapped .hb-wr-progreso .is-fin i { width: 100%; animation: none !important; }
+@keyframes anio-avance { from { width: 0; } to { width: 100%; } }
+.anio-pausa {
+  position: absolute; top: calc(env(safe-area-inset-top) + 0.2rem); right: 54px; z-index: 4;
+  width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 50%; background: transparent; color: var(--wr-tinta); cursor: pointer;
+}
+.anio-pausa [data-icon] { width: 22px; height: 22px; display: flex; }
+.anio-pausa:focus-visible, .anio-wrapped .hb-wr-cerrar:focus-visible { outline: 2px solid var(--wr-tinta); outline-offset: -2px; }
+
+/* Adivina */
+.anio-wrapped .anio-pregunta { font-size: clamp(1.5rem, 7vw, 1.9rem); }
+.anio-opciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.9rem !important; }
+.anio-opcion {
+  min-height: 72px; padding: 0.4rem; border: 0; border-radius: 18px; cursor: pointer;
+  font-family: var(--font-display); font-size: clamp(1.25rem, 6.2vw, 1.8rem); font-weight: 600; line-height: 1;
+  background: transparent; color: var(--wr-tinta); box-shadow: inset 0 0 0 2px var(--wr-tinta); overflow-wrap: anywhere;
+}
+.anio-opcion:active { transform: scale(0.97); }
+.anio-saltar {
+  align-self: flex-start; min-height: 44px; padding: 0 0.3rem; border: 0; background: transparent; cursor: pointer;
+  color: var(--wr-tinta); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+.anio-resultado {
+  align-self: flex-start; padding: 0.4rem 0.9rem; border-radius: 999px; font-size: 1rem; font-weight: 700;
+  background: var(--wr-tinta); color: var(--wr-contra);
+}
+.anio-resultado:focus { outline: none; }
+.anio-resultado:focus-visible { outline: 2px solid var(--wr-tinta); outline-offset: 3px; }
+.hb-wr-grande.anio-emoji { overflow: visible; font-size: clamp(5rem, 30vw, 8rem); }
+
+/* Lo primero de tu año y tu mejor día: una hoja de calendario. */
+.anio-cal {
+  align-self: flex-start; display: flex; flex-direction: column; width: 88px; overflow: hidden;
+  border-radius: 18px; background: #ffffff; color: #1c1b18; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25); text-align: center;
+}
+.anio-cal span { padding: 0.25rem 0; background: #c2410c; color: #ffffff; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; }
+.anio-cal b { padding: 0.15rem 0 0.35rem; font-family: var(--font-display); font-size: 2.6rem; font-weight: 600; line-height: 1.1; }
+.anio-cosas { list-style: none; display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.1rem !important; padding: 0; }
+.anio-cosas li { display: flex; align-items: baseline; gap: 0.55rem; font-size: 1.08rem; line-height: 1.35; overflow-wrap: anywhere; }
+.anio-cosas li::before { content: "✓"; flex-shrink: 0; font-weight: 800; }
+
+/* Las cartas: se dan vuelta al tocarlas. El borde dice la rareza. */
+.anio-carta { align-self: center; width: min(70vw, 270px); aspect-ratio: 5 / 7; margin-top: 0.3rem !important; perspective: 1200px; cursor: pointer; }
+.anio-carta-in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.anio-carta.is-vuelta .anio-carta-in { transform: rotateY(180deg); }
+.anio-carta[data-rareza="comun"] { --rz: #9a978f; }
+.anio-carta[data-rareza="especial"] { --rz: #c58cff; }
+.anio-carta[data-rareza="legendaria"] { --rz: #f2c46d; }
+.anio-cara {
+  position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 20px;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  background: var(--surface); color: var(--ink); box-shadow: 0 0 0 3px var(--rz), 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+.anio-cara p { margin: 0; }
+.anio-cara.is-atras { transform: rotateY(180deg); justify-content: center; gap: 0.85rem; padding: 1.2rem 1.1rem; }
+.anio-carta-arte { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: var(--surface-raised); }
+.anio-carta-foto { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+.anio-carta-foto[data-fuente="perfumes"] { object-fit: contain; background: #ffffff; }
+.anio-carta-icono { font-size: 5.5rem; line-height: 1; }
+.anio-carta-pie { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.75rem 1rem 0.9rem; }
+.anio-carta-pie b { font-size: 1.12rem; line-height: 1.2; overflow-wrap: anywhere; }
+.anio-carta-pie span { color: var(--muted); font-size: 0.85rem; }
+.anio-carta-rareza {
+  align-self: flex-start; padding: 0.3rem 0.8rem; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--rz);
+  font-size: 0.82rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+}
+.anio-carta-nombre { font-family: var(--font-display); font-size: 1.45rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.anio-carta-datos { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; }
+.anio-carta-datos div { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; padding-bottom: 0.45rem; border-bottom: 1px solid var(--border); }
+.anio-carta-datos dt { color: var(--muted); font-size: 0.9rem; }
+.anio-carta-datos dd { margin: 0; font-size: 1.12rem; font-weight: 700; text-align: right; }
+.anio-carta-anio { color: var(--muted); font-size: 0.8rem; }
+/* La legendaria brilla (un reflejo que pasa cada tanto). */
+.anio-carta[data-rareza="legendaria"] .anio-cara::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; background-size: 300% 100%; background-position: 150% 0;
+  background-image: linear-gradient(115deg, transparent 40%, rgba(255, 236, 190, 0.28) 50%, transparent 60%);
+  animation: anio-brillo 4.2s ease-in-out 0.8s infinite;
+}
+@keyframes anio-brillo { from { background-position: 150% 0; } 55%, to { background-position: -50% 0; } }
+.anio-wrapped .anio-voltear { align-self: center; }
+/* En las cartas y los recibos, todo al centro. */
+.anio-wrapped[data-tipo="carta"] .hb-wr-acciones, .anio-wrapped[data-tipo="recibo"] .hb-wr-acciones { justify-content: center; }
+.anio-wrapped[data-tipo="recibo"] .anio-privado { text-align: center; }
+
+/* Los recibos: un ticket de papel, letra de máquina y el borde de abajo cortado. */
+.anio-recibo-sombra { align-self: center; width: min(100%, 340px); filter: drop-shadow(0 10px 18px rgba(60, 40, 10, 0.25)); }
+.anio-recibo {
+  --zz: 9px;
+  padding: 1.1rem 1.05rem calc(1rem + var(--zz)); background: #fffdf8; color: #1c1b18;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; font-size: 0.86rem; line-height: 1.45;
+  -webkit-mask: conic-gradient(from -45deg at bottom, transparent, currentColor 1deg 89deg, transparent 90deg) bottom / calc(2 * var(--zz)) var(--zz) repeat-x,
+    linear-gradient(currentColor 0 0) top / 100% calc(100% - var(--zz)) no-repeat;
+  mask: conic-gradient(from -45deg at bottom, transparent, currentColor 1deg 89deg, transparent 90deg) bottom / calc(2 * var(--zz)) var(--zz) repeat-x,
+    linear-gradient(currentColor 0 0) top / 100% calc(100% - var(--zz)) no-repeat;
+}
+.anio-recibo p, .anio-recibo h2 { margin: 0; }
+.anio-rec-cab { text-align: center; font-weight: 700; letter-spacing: 0.14em; }
+.anio-rec-t { margin-top: 0.15rem !important; text-align: center; font: inherit; font-size: 1.05rem; font-weight: 800; text-transform: uppercase; }
+.anio-rec-fecha, .anio-rec-mas, .anio-rec-pie, .anio-rec-n, .anio-rec-v small { color: #5f5a50; }
+.anio-rec-fecha { text-align: center; font-size: 0.78rem; }
+.anio-rec-items { list-style: none; display: flex; flex-direction: column; gap: 0.3rem; margin: 0.7rem 0 0; padding: 0.65rem 0 0; border-top: 2px dashed #b9b2a3; }
+.anio-rec-items li { display: flex; align-items: baseline; gap: 0.5rem; }
+.anio-rec-n { flex-shrink: 0; }
+.anio-rec-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anio-rec-v { flex-shrink: 0; font-weight: 700; text-align: right; }
+.anio-rec-v small { font-size: 0.78rem; font-weight: 400; }
+.anio-rec-mas { margin-top: 0.3rem !important; }
+.anio-rec-total { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.65rem !important; padding-top: 0.6rem; border-top: 2px dashed #b9b2a3; font-size: 1rem; font-weight: 800; }
+.anio-rec-pie { margin-top: 0.8rem !important; text-align: center; font-size: 0.78rem; }
+.anio-rec-barras {
+  height: 36px; margin-top: 0.55rem;
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 7px, transparent 7px 9px, currentColor 9px 10px, transparent 10px 13px);
+}
+
+/* Tu relación con cada cosa */
+.anio-rel { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.3rem !important; padding: 0; }
+.anio-rel li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "e a" "e t" "e p"; column-gap: 0.75rem;
+  padding: 0.6rem 0.85rem; border-radius: 16px; background: hsl(0 0% 100% / 0.45);
+}
+.anio-rel-emoji { grid-area: e; align-self: center; font-size: 1.6rem; line-height: 1; }
+.anio-rel-area { grid-area: a; color: var(--wr-suave); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.anio-rel-tag { grid-area: t; font-size: 1.12rem; line-height: 1.25; }
+.anio-rel-porque { grid-area: p; color: var(--wr-suave); font-size: 0.85rem; line-height: 1.3; }
+
+/* Tu año como un libro */
+.anio-libro-t { font-family: var(--font-display); font-size: clamp(1.7rem, 8vw, 2.3rem); font-style: italic; font-weight: 600; line-height: 1.12; }
+.anio-capitulos { list-style: none; display: flex; flex-direction: column; gap: 0.8rem; margin-top: 0.5rem !important; padding: 0; }
+.anio-capitulos li { padding-left: 0.9rem; border-left: 3px solid currentColor; }
+.anio-capitulos b { display: block; color: var(--wr-suave); font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.anio-capitulos p { margin: 0.15rem 0 0; font-size: 1.04rem; line-height: 1.4; }
+
+/* La máquina del tiempo: año a año */
+.anio-maquina { width: 100%; border-collapse: collapse; margin-top: 0.4rem !important; font-variant-numeric: tabular-nums; }
+.anio-maquina th, .anio-maquina td { padding: 0.5rem 0.3rem; border-bottom: 1px solid var(--wr-pista); text-align: right; font-size: 0.95rem; }
+.anio-maquina thead th { color: var(--wr-suave); font-size: 0.8rem; font-weight: 700; }
+.anio-maquina tbody th { padding-left: 0; text-align: left; font-size: 0.88rem; font-weight: 600; line-height: 1.25; }
+.anio-maquina .is-este { font-weight: 800; }
+.anio-maquina thead .is-este { color: var(--wr-tinta); }
+.anio-lista-t { margin-top: 0.5rem !important; color: var(--wr-suave); font-size: 0.85rem; font-weight: 700; }
+.anio-lista.is-chica li { font-size: 1rem; }
+
+/* Confeti (solo con un récord, un acierto o una carta legendaria) */
+.anio-confeti { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+.anio-confeti i {
+  position: absolute; top: -20px; left: var(--x); width: 9px; height: 15px; border-radius: 2px; background: var(--c);
+  animation: anio-cae var(--t) cubic-bezier(0.25, 0.5, 0.45, 1) var(--d) both;
+}
+@keyframes anio-cae {
+  from { transform: translate3d(0, 0, 0) rotate(var(--r)); }
+  to { transform: translate3d(var(--dx), 110vh, 0) rotate(calc(var(--r) + 720deg)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anio-carta-in, .anio-wrapped .hb-wr-progreso span { transition: none; }
+  .anio-wrapped .hb-wr-progreso i { animation: none !important; }
+  .anio-confeti, .anio-pausa, .anio-carta[data-rareza="legendaria"] .anio-cara::after { display: none; }
 }
 
 /* ---- css/viewport.css ---- */

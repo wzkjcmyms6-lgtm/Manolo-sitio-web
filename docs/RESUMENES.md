@@ -43,7 +43,8 @@ instantáneos, no cuestan lecturas y funcionan sin internet.
 | `js/resumen-motor.js` | Sin pantalla (UMD, `node --test`): con los datos ya normalizados de cada sección arma la semana (cifras por área, contra la semana anterior y tu promedio de 4 semanas, lo mejor, lo que se quedó atrás y una sugerencia) y el año (cifras, récords, mejor mes, rachas, comparación con el año anterior) |
 | `js/resumen-fuentes.js` | Junta lo que cada sección ya tiene en memoria y lo deja en un formato común (fechas AAAA-MM-DD, km, minutos, centavos) |
 | `js/resumen-semana-ui.js` | La tarjeta de Inicio y la pantalla `#semana` |
-| `js/resumen-anio-ui.js` | "Tu año" a pantalla completa (diapositivas tipo historia) |
+| `js/resumen-anio-ui.js` | "Tu año" a pantalla completa (historias que avanzan solas, con Pausa; adivinanzas, cartas y recibos: D-173) |
+| `js/wrapped-motor.js` | Sin pantalla (UMD, `node --test`, D-173): adivinanzas, lo de cada día, lo primero del año, tu mejor día, tu relación con cada cosa, rarezas, recibos, tu tipo del año, tu año como un libro y la máquina del tiempo |
 | `js/resumen-imagen.js` | Imágenes para compartir (1080 × 1920): `plan()` sin pantalla, `dibujar()` en un canvas, como `js/run-compartir.js` |
 
 ### "Tu semana"
@@ -91,9 +92,11 @@ Para esta semana
 
 ### "Tu año" ("Tu 2026 en Manolo")
 
-- Diapositivas a pantalla completa, como el "Manolo Wrapped" de Hábitos:
-  tocar a la derecha avanza, a la izquierda vuelve; teclado y lector de
-  pantalla.
+- Historias a pantalla completa (el Wrapped de Manolo, D-173): avanzan
+  solas, con **Pausa** siempre a la vista; tocar a la derecha avanza, a la
+  izquierda vuelve; deslizar también; mantener apretado pausa; teclado
+  (flechas, Escape, P) y lector de pantalla. Con "menos movimiento" no
+  avanzan solas ni se animan. Detalle en "El Wrapped (D-173)", más abajo.
 - **Cuándo**: siempre disponible (menú ☰ › "Tu año"; si el año no
   terminó dice "hasta hoy"). En Inicio aparece una tarjeta del 1 de
   diciembre al 31 de enero (en enero, la del año que terminó). Años
@@ -152,6 +155,68 @@ enero, "Tu año" en el menú ☰ y al pie de Inicio), las imágenes de cada
 diapositiva y la del año en `js/resumen-imagen.js` y, en Hábitos,
 `HabitosApp.abrirWrapped(año)` para "Ver tu año en hábitos".
 
+### El Wrapped (D-173)
+
+Pedido del dueño: "Viste el nuevo Wrapped de Spotify… hacer eso en Manolo"
+(el prompt: `docs/WRAPPED_PROMPT.md`; "Meteme maestro"). Con identidad de
+Manolo: sus colores, sus letras y sus nombres.
+
+- **Historias**: con un año lleno, 33 (entre 25 y 35). Cada una dura de 6 a
+  10 segundos según el texto (cartas 9; recibos, tablas y "tu relación" 10;
+  la última no avanza). La barra de la que ves es más larga y se llena; en
+  pausa se congela. También pausa con la app en segundo plano y con el
+  teclado sobre un botón de la historia. Los números grandes suben
+  animados; confeti solo con un récord, un acierto, una carta legendaria y
+  tu tipo del año.
+- **Adivina** (hasta 4 en el recorrido): antes del número, 3 opciones
+  (enteras, de 15 a 30 % arriba o abajo, siempre las mismas para ese año).
+  No avanza hasta que contestas: "¡Le atinaste!" o "Eran 996 (elegiste
+  1.198)"; "Saltar" muestra el número. En: Gimnasio, Running, Bici, Libros,
+  Biblia y Perfumes (las 4 primeras que tengan datos suficientes).
+- **Cartas** (se dan vuelta al tocarlas o con "Dar vuelta la carta"): tu
+  hábito estrella, tu ejercicio estrella, tu libro del año, tu perfume del
+  año (con la foto del frasco), tu lugar del año y tu prenda del año (con su
+  foto). Atrás: la rareza (Común · Especial · Legendaria, según cuántas
+  veces o tus estrellas) y sus números. Las fotos del teléfono se cargan al
+  abrir; si no están, la miniatura.
+- **Recibos** (un ticket con letra de máquina, hasta 8 renglones y el
+  total): tus km de cada mes, tus libros (páginas), tus perfumes (veces) y
+  tus gastos por categoría (montos y % en pantalla; "Solo para ti").
+- **Tu relación con…** (una etiqueta por área, con reglas, en este orden):
+  💞 Inseparables (una racha de 30 días o 11 de 12 meses), 💍 Relación seria
+  (9 meses o más), 🌱 Recién se conocen (empezaste este año), ☀️ Amor de
+  verano (el 70 % en 3 meses seguidos), 📅 Nos vemos los fines de semana (el
+  60 % en sábado o domingo), 🌀 Es complicado (4 pausas de más de un mes) y
+  👋 Se ven de vez en cuando.
+- **Lo primero de tu año** y **tu mejor día** (el de más cosas distintas),
+  con una hoja de calendario.
+- **Máquina del tiempo** (con 2 años o más): km, entrenos, libros,
+  capítulos, % de hábitos y % de ahorro, año a año, y lo que más cambió
+  contra el año pasado.
+- **Tu año como un libro**: un título ("El año de los 996 km corriendo y
+  los 5 libros") y un capítulo por trimestre con lo que más pesó ahí. Con
+  reglas (la IA, opcional, va aparte).
+- **Tu tipo del año**: Todoterreno (5 áreas o más, medio año o más) o el de
+  tu área más constante (Atleta constante, Lector de fondo, Constante de
+  hierro, Madrugador de hierro, Estratega del ahorro, Coleccionista de
+  aromas, Con estilo propio, Explorador), y el porqué.
+- **Áreas nuevas**: Perfumes (tu perfume del año, cumplidos, rociadas y ml,
+  tu familia y tus notas, el de las citas, los nuevos, los que compraste de
+  tu lista y el mejor calificado), Inversiones (meses invirtiendo, lo que
+  pusiste, dividendos, el rendimiento de tu cartera y tu mejor posición;
+  "Solo para ti") y Scalping (días completos y hasta qué día del plan
+  llegaste, en la de Hábitos). **Tarjetas** (los meses que pagaste las
+  tarjetas completas) queda para después: el pago de la tarjeta es una
+  transferencia y Finanzas no las cuenta en sus resúmenes.
+- **Colores**: cada área con el suyo (fuego, oro, violeta de Perfumes, verde
+  de Inversiones, cielo de "tu relación", papel de los recibos y el libro),
+  con contraste de 4,5:1 o más en todo el degradado, igual en oscuro y en
+  claro.
+- **Compartir** (1080 × 1920, sin montos nunca): cada historia, la carta
+  (con su foto y atrás su rareza y sus números), el recibo (los de dinero,
+  solo con %), tu relación, tu libro, la máquina del tiempo, tu mejor día y
+  lo primero. La imagen final ("Compartir tu año") suma tu tipo del año.
+
 ### Ropa (D-151)
 "Tu semana" suma el área Ropa (los días que anotaste lo que te pusiste, lo
 que más te pusiste y lo que compraste) y "Tu año", su diapositiva (tu prenda
@@ -159,6 +224,7 @@ del año). Los días con ropa anotada cuentan como días con algo.
 
 ### Datos
 
-Ningún campo nuevo en Firestore para los resúmenes. En el teléfono:
-"manolo.semana.vista" (la semana que ya viste en Inicio) y
-"manolo.anio.visto" (la tarjeta del año que cerraste).
+Ningún campo nuevo en Firestore para los resúmenes (tampoco con el Wrapped:
+las respuestas a las adivinanzas y las cartas que diste vuelta duran lo que
+está abierto). En el teléfono: "manolo.semana.vista" (la semana que ya viste
+en Inicio) y "manolo.anio.visto" (la tarjeta del año que cerraste).

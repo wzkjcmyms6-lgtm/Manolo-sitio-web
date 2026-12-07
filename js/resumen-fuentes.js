@@ -161,9 +161,39 @@ function ropa() {
   const usos = Object.keys(docs).filter(R.fechaOk).map(f => ({ fecha: f, prendas: Array.isArray(docs[f].prendas) ? docs[f].prendas.slice() : [] })).filter(u => u.prendas.length);
   const prendas = D.lista().map(p => {
     const c = N.familiaDe(p);
-    return { id: p.id, nombre: M.titulo(p), color: c ? c.nombre : "", compra: p.compra || "", precio: p.precio || 0 };
+    const f = (p.fotos || [])[0];
+    return { id: p.id, nombre: M.titulo(p), color: c ? c.nombre : "", compra: p.compra || "", precio: p.precio || 0,
+      foto: f && f.id ? { id: f.id, mini: f.mini || "" } : null };
   });
   return usos.length || prendas.some(p => p.compra) ? { usos, prendas } : null;
+}
+
+// Perfumes (js/perfumes-datos.js, D-173): cada vez que te pusiste uno y tus
+// perfumes (nombre, marca, familias y notas, la foto, tu nota, cuándo lo
+// agregaste y cuándo lo compraste de tu lista).
+const fechaDe = ms => { if (!ms) return ""; const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+function perfumes() {
+  const D = window.PerfumesDatos, M = window.PerfumesMotor;
+  if (!D || !M || !D.cargada()) return null;
+  const usos = D.usos().filter(u => R.fechaOk(u.fecha) && u.perfumeId).map(u => ({
+    fecha: u.fecha, perfumeId: u.perfumeId, ocasion: u.ocasion || "", rociadas: u.rociadas == null ? null : Number(u.rociadas),
+    cumplidos: u.cumplidos == null ? null : Number(u.cumplidos), horas: u.horas == null ? null : Number(u.horas)
+  }));
+  const lista = D.lista().map(p => {
+    const f = (p.fotos || [])[0];
+    return { id: p.id, nombre: p.nombre, marca: p.marca || "", estado: p.estado,
+      familias: (p.familias || []).map(id => (M.FAMILIA[id] ? M.FAMILIA[id].nombre : "")).filter(Boolean),
+      notas: M.todasLasNotas(p), foto: f && f.id ? { id: f.id, mini: f.mini || "" } : null,
+      nota: M.nota(p), creado: fechaDe(p.creado), comprado: p.comprado || "" };
+  });
+  return usos.length || lista.length ? { perfumes: lista, usos, mlRociada: M.ML_ROCIADA || 0.1 } : null;
+}
+// Inversiones (js/inversiones.js, D-173): los movimientos y cómo va la cartera hoy.
+function inversiones() {
+  const I = window.InversionesResumen;
+  if (!I || !I.listo()) return null;
+  const x = I.datos();
+  return x && x.movs && x.movs.length ? x : null;
 }
 
 // Lo que Hábitos y Libros ya calculan para un año ("Manolo Wrapped" de
@@ -173,6 +203,9 @@ function extrasDelAnio(anio) {
   const A = window.HabitosApp, HE = window.HabitosEngine;
   const st = A && A.estado ? A.estado() : null;
   if (st && st.cargado && st.res && HE && HE.wrapped) out.habitos = probar(() => HE.wrapped(st.res, anio, A.areasDef ? A.areasDef() : null));
+  // Scalping (D-173): los días completos de ese año.
+  const SC = window.HabitoScalping;
+  if (SC && SC.anio) out.scalping = probar(() => SC.anio(anio));
   const D = window.LibrosDatos, E = window.LibrosEstadisticas;
   if (D && E && D.listo() && D.lista().length) {
     out.libros = probar(() => {
@@ -201,7 +234,9 @@ function datos(o) {
     finanzas: probar(finanzas),
     manana: probar(manana),
     lugares: probar(lugares),
-    ropa: probar(ropa)
+    ropa: probar(ropa),
+    perfumes: probar(perfumes),
+    inversiones: probar(inversiones)
   };
 }
 
@@ -215,6 +250,7 @@ function avisar() {
 }
 ["manolo:fuente", "manolo:actividades", "libros:datos"].forEach(ev => window.addEventListener(ev, avisar));
 if (window.RopaDatos) window.RopaDatos.al(avisar);
+if (window.PerfumesDatos) window.PerfumesDatos.al(avisar);
 
 window.ResumenFuentes = { datos, alCambiar: fn => { oyentes.push(fn); } };
 })();

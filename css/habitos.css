@@ -634,7 +634,9 @@
   animation: sheet-fade-in 0.25s ease-out; transition: background 0.35s ease;
 }
 .hb-wrapped[data-tema="oscuro"] { --wr-fondo: radial-gradient(120% 80% at 50% 0%, #2a1a10 0%, var(--bg) 70%); --wr-tinta: var(--ink); --wr-suave: var(--muted); --wr-pista: rgba(255, 255, 255, 0.16); }
-.hb-wrapped[data-tema="oro"] { --wr-fondo: linear-gradient(160deg, var(--gold) 0%, #8a6428 100%); }
+/* El oro, más claro (D-173): la tinta oscura se lee en todo el degradado
+   (4,5:1 o más). En hsl() para que el modo claro lo deje igual. */
+.hb-wrapped[data-tema="oro"] { --wr-fondo: linear-gradient(160deg, hsl(40 82% 74%) 0%, hsl(36 56% 57%) 100%); }
 .hb-wrapped.closing { opacity: 0; transition: opacity 0.2s ease; }
 .hb-wr-progreso { display: flex; gap: 4px; margin-right: 52px; position: relative; z-index: 3; }
 .hb-wr-progreso span { flex: 1; height: 3px; border-radius: 2px; background: var(--wr-pista); overflow: hidden; }

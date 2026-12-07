@@ -1115,4 +1115,21 @@ onAuthReady(() => {
 });
 render();
 cargarPrecios();
+
+// "Tu año" (D-173): los movimientos (en US$) y cómo va la cartera hoy (el
+// rendimiento total y el de cada posición, en %). Solo lee.
+window.InversionesResumen = {
+  listo: () => cargado,
+  datos() {
+    if (!cargado) return null;
+    const usd = m => (m.tipo === "compra" ? m.total : m.tipo === "aporte" || m.tipo === "dividendo" || m.tipo === "interes" ? m.monto : m.tipo === "fondeo" ? m.usd : 0) || 0;
+    let r = null;
+    try { r = S && precios ? S.rendimiento(movs, precios, aj(), tipoCambio, hoyLocal()) : null; } catch (e) { r = null; }
+    return {
+      movs: movs.filter(m => /^\d{4}-\d{2}-\d{2}$/.test(m.fecha)).map(m => ({ fecha: m.fecha, tipo: m.tipo, ticker: m.ticker || "", usd: usd(m) })),
+      pct: r && r.usd ? r.usd.pct : null,
+      tickers: r ? r.tickers.filter(t => !t.sinPrecio).map(t => ({ ticker: t.ticker, pct: t.pct })) : []
+    };
+  }
+};
 })();

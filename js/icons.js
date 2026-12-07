@@ -111,7 +111,10 @@ const ICONS = {
   fuel: `<svg viewBox="0 0 24 24" ${ICON_ATTRS}><path d="M4 21V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v16"/><path d="M4 12h9"/><path d="M15 8l3 3v6.5a1.5 1.5 0 0 0 3 0V9c0-1-.5-1.7-1.3-2.3L17 4.5"/><path d="M2 21h15"/></svg>`,
   bank: `<svg viewBox="0 0 24 24" ${ICON_ATTRS}><path d="M3 10l9-5 9 5"/><path d="M5 10v9M9.5 10v9M14.5 10v9M19 10v9"/><path d="M3 19h18"/></svg>`,
   bolt: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>`,
-  water: `<svg viewBox="0 0 24 24" ${ICON_ATTRS}><path d="M12 3s6 7 6 11.5a6 6 0 0 1-12 0C6 10 12 3 12 3Z"/></svg>`
+  water: `<svg viewBox="0 0 24 24" ${ICON_ATTRS}><path d="M12 3s6 7 6 11.5a6 6 0 0 1-12 0C6 10 12 3 12 3Z"/></svg>`,
+  // Pausa y seguir (las historias de "Tu año", D-173).
+  pause: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>`,
+  play: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.6v12.8a1 1 0 0 0 1.52.85l10.2-6.4a1 1 0 0 0 0-1.7L9.52 4.75A1 1 0 0 0 8 5.6Z"/></svg>`
 };
 
 function renderIcons(root = document) {

@@ -1,6 +1,31 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-07 («Tu año» como un Wrapped, D-173): `npm test` → **906**
+  (nueva `wrapped-motor` **8**: las adivinanzas —3 enteras, de 15 a 30 %,
+  nunca iguales, la verdadera en cualquier lugar, siempre las mismas, sin 0
+  con números chicos—, lo de cada día en cada área, lo primero y tu mejor
+  día, las 7 etiquetas de "tu relación", las rarezas, tu tipo —con "y 3
+  más"—, los recibos y la máquina del tiempo; `resumen-anio` **9** (+2: las
+  historias del Wrapped —adivinanzas hasta 4, cartas, recibos, el calendario
+  de lo primero y del mejor día, la máquina del tiempo con "a esta altura"—
+  y Perfumes, Inversiones y Scalping); `resumen-imagen` **6** (+2: la carta
+  con su foto o su ícono, el nombre largo con "…", el recibo de gastos solo
+  con %, el de km con "y 3 más", tu relación, el libro con letra de libro,
+  la máquina sin filas de dinero, tu mejor día; la imagen del año con tu
+  tipo). E2E nueva `wrapped` **67** (un año entero sembrado en todas las
+  áreas, con 2025): 33 historias, todas las áreas, de 3 a 4 adivinanzas,
+  nada se sale, 44 px, contraste en claro y a 320 px; avanza sola, Pausa
+  (la barra quieta y "En pausa"), la tecla P, mantener apretado, deslizar;
+  adivinar (acertar con confeti, fallar, "Saltar", no avanza hasta
+  contestar); la carta con la foto del teléfono, darla vuelta (la rareza,
+  aria-hidden, aria-pressed) y su imagen 1080 × 1920 con el frasco; el
+  recibo de gastos con montos en pantalla y la imagen solo con %; "menos
+  movimiento" (sin Pausa, la barra llena, no avanza). `resumenes` (ahora con
+  "menos movimiento" y "Saltar" en las adivinanzas), bien. Lighthouse:
+  accesibilidad **100** en 17 historias (pregunta, acierto, carta de frente
+  y de vuelta, recibos, tu relación, el libro, la máquina, tu tipo, el
+  cierre), en oscuro y en claro.
 - 2026-12-05 (Perfumes: los parecidos, D-172): `npm test` → **894**
   (`perfumes-motor` +1: los parecidos —nombre, marca y frase; sin repetir;
   hasta 5—, los de antes solo con el nombre, si están en tus listas —la
@@ -749,7 +774,7 @@
   retiraron en D-033.
 - **Dispositivo real (iPhone)**: pantalla encendida, voz y sonido se validan
   en el teléfono del dueño; nada se da por funcionando sin esa prueba.
-- **Regresión** en cada fase: `npm test` + las 48 suites de `scripts/e2e/`
+- **Regresión** en cada fase: `npm test` + las 56 suites de `scripts/e2e/`
   (ver "Cómo correr todo"; D-115: una prueba que quedó fuera de la lista
   corta se rompió sin que se viera).
 
@@ -763,7 +788,7 @@ for f in fase1 regresion hojas sw-instala emojis scalping inversiones tarjetas m
   lectura-qa tiempos finanzas-diario lugares respaldo sin-internet pantalla tarjetas-cargos tarjetas-avance \
   biblia-marcar biblia-audio rr-editor rutina-entreno tema-claro libros-n3 bici resumenes \
   ropa ropa-insp ropa-outfits ropa-compras ropa-numeros ropa-final ropa-corte ropa-armar \
-  ropa-opinion ropa-estilista ropa-conectar ropa-favoritos ropa-ideas; do node scripts/e2e/$f.js || break; done
+  ropa-opinion ropa-estilista ropa-conectar ropa-favoritos ropa-ideas perfumes wrapped; do node scripts/e2e/$f.js || break; done
 (cd puente && npm install && npm run prueba)   # el Worker del puente de Ropa
 ```
 Cada script termina con "Todo bien" (código 0) o con la cantidad de fallos.
@@ -848,6 +873,27 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
+
+**«Tu año» como un Wrapped (2026-12-07, D-173)**
+- [ ] Menú ☰ › "Tu año" (o la tarjeta de diciembre en Inicio): ¿avanza
+  solo? Toca el botón de Pausa (arriba, al lado de la ✕): ¿se queda quieta
+  la barra y dice "En pausa"? Tócalo de nuevo para seguir.
+- [ ] Mantén el dedo apretado en una historia: ¿se pausa y al soltar sigue
+  en la misma? Desliza a la izquierda y a la derecha: ¿pasa y vuelve?
+- [ ] En una adivinanza ("¿Cuántos km crees que…?"): ¿espera a que elijas?
+  Elige una: "¡Le atinaste!" o "Eran…". En otra, toca "Saltar".
+- [ ] La carta de tu perfume del año: ¿se ve la foto de tu frasco? Tócala:
+  ¿se da vuelta y muestra la rareza y tus números? Toca "Compartir": ¿la
+  imagen tiene la carta con la foto?
+- [ ] El recibo de tus gastos: ¿están tus montos en la pantalla? Compártelo:
+  ¿la imagen tiene solo porcentajes (ningún "Bs")?
+- [ ] Mira "Tu relación con…", "Tu mejor día", "Tu año como un libro", la
+  "Máquina del tiempo" y "Tu tipo de 2026": ¿tienen sentido con tu año?
+- [ ] Ajustes del iPhone › Accesibilidad › Movimiento › Reducir movimiento:
+  abre "Tu año": ¿no avanza solo y no hay Pausa? (Después, apágalo.)
+- [ ] Con VoiceOver: ¿lee cada historia y los botones (Pausa, las opciones,
+  "Dar vuelta la carta")?
+- [ ] En modo claro (Ajustes de Manolo › Apariencia › Claro): ¿se lee todo?
 
 **Perfumes: los parecidos (2026-12-05, D-172)**
 - [ ] Abre un perfume y toca "Buscar de nuevo" (o busca uno nuevo). En su

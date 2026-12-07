@@ -6,14 +6,18 @@
 // misma altura si el año no terminó) y lo destacado para compartir.
 // Usa, si están, el "Wrapped" de Hábitos y "Tu año en libros" que ya
 // calculan esas secciones (d.extras). Sin DOM: tests/resumen-anio.test.js.
+// El Wrapped (D-173): las adivinanzas, las cartas, los recibos, "Tu relación
+// con…", lo primero del año, tu mejor día, tu tipo y tu año como un libro
+// salen de js/wrapped-motor.js; Perfumes e Inversiones suman su parte.
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./resumen-motor.js"));
-  else root.ResumenAnio = factory(root.ResumenMotor);
-})(typeof self !== "undefined" ? self : this, function (R) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./resumen-motor.js"), require("./wrapped-motor.js"));
+  else root.ResumenAnio = factory(root.ResumenMotor, root.WrappedMotor);
+})(typeof self !== "undefined" ? self : this, function (R, W) {
 "use strict";
 
 const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const pad = n => String(n).padStart(2, "0");
+const mayus = t => String(t || "").replace(/^./, c => c.toUpperCase());
 const CAPITULOS_BIBLIA = 1189;
 const DIAS_LARGOS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const DIAS_PLURAL = ["domingos", "lunes", "martes", "miércoles", "jueves", "viernes", "sábados"];
@@ -47,6 +51,8 @@ function aniosConDatos(d) {
   if (x.finanzas) (x.finanzas.movs || []).forEach(e => poner(e.fecha));
   if (x.lugares) x.lugares.forEach(l => (l.visitas || []).forEach(poner));
   if (x.ropa) { (x.ropa.usos || []).forEach(u => { if ((u.prendas || []).length) poner(u.fecha); }); (x.ropa.prendas || []).forEach(p => poner(p.compra)); }
+  if (x.perfumes) (x.perfumes.usos || []).forEach(u => poner(u.fecha));
+  if (x.inversiones) (x.inversiones.movs || []).forEach(m => poner(m.fecha));
   return Array.from(anios).sort((a, b) => b - a);
 }
 
@@ -95,7 +101,9 @@ function anio(d, anioN) {
       mejorMes: mm ? { mes: mm.mes, nombre: R.MESES_LARGOS[mm.mes - 1], pct: mm.pct } : null,
       estrella: w && w.estrella ? Object.assign({ veces: w.estrella.veces }, nombre(w.estrella.id)) : top ? { nombre: top.nombre, emoji: top.emoji, veces: top.h } : null,
       racha: w && w.racha ? Object.assign({ n: w.racha.n, unidad: w.racha.unidad }, nombre(w.racha.id)) : null,
-      conWrapped: !!w
+      conWrapped: !!w,
+      // Scalping (D-173): los días completos (mañana y noche) y hasta qué día del plan llegaste.
+      scalping: extras.scalping && extras.scalping.sesiones ? extras.scalping : null
     };
   }
 
@@ -145,12 +153,13 @@ function anio(d, anioN) {
       terminados: la ? la.terminados : ts.length,
       paginas: la ? la.paginas : p.libros.paginas,
       dias: la ? la.diasLeidos : p.libros.dias,
-      libroDelAnio: delAnio ? { titulo: delAnio.titulo, autor: delAnio.autor || "", calificacion: delAnio.calificacion || null } : null,
+      libroDelAnio: delAnio ? { titulo: delAnio.titulo, autor: delAnio.autor || "", calificacion: delAnio.calificacion || null, paginas: delAnio.paginas || null } : null,
       cincoEstrellas: cinco.length,
       autorTop: la && la.autorTop ? { nombre: la.autorTop.nombre || la.autorTop.autor || "", libros: la.autorTop.libros } : null,
       masLargo: la && la.masLargo ? { titulo: la.masLargo.titulo, paginas: la.masLargo.paginas } : null,
       frase: la && la.fraseFav && la.fraseFav.texto ? { texto: la.fraseFav.texto, libro: la.fraseFav.libro || "" } : null,
-      mejorMes: mejorMes(meses, q => (q.libros ? q.libros.terminados.length : 0))
+      mejorMes: mejorMes(meses, q => (q.libros ? q.libros.terminados.length : 0)),
+      leidos: ts.map(t => ({ titulo: t.titulo, paginas: t.paginas || null }))
     };
   }
 
@@ -187,6 +196,7 @@ function anio(d, anioN) {
       pctAhorro: fz.ingreso > 0 ? (fz.ingreso - fz.gasto) / fz.ingreso : null,
       mejorMesAhorro: mejor && mejor.valor > 0 ? { mes: mejor.mes, nombre: R.MESES_LARGOS[mejor.mes - 1], cent: mejor.valor } : null,
       catTop: fz.porCat[0] ? { nombre: fz.porCat[0].nombre, cent: fz.porCat[0].cent, pct: fz.gasto ? fz.porCat[0].cent / fz.gasto : 0 } : null,
+      porCat: fz.porCat.slice(0, 10).map(c => ({ nombre: c.nombre, cent: c.cent, pct: fz.gasto ? c.cent / fz.gasto : 0 })),
       diasSinGasto: Math.max(0, diasCubiertos - conGasto.size)
     };
   }
@@ -205,13 +215,75 @@ function anio(d, anioN) {
     (x.lugares || []).forEach(l => { const n = (l.visitas || []).filter(f => f >= desde && f <= hasta).length; if (n && l.zona) zonas[l.zona] = (zonas[l.zona] || 0) + n; });
     const zona = Object.keys(zonas).sort((m, n) => zonas[n] - zonas[m])[0];
     const mejor = p.lugares.nuevos.filter(l => l.calificacion).sort((m, n) => n.calificacion - m.calificacion || m.fecha.localeCompare(n.fecha))[0];
-    S.lugares = { visitas: p.lugares.visitas, nuevos: p.lugares.nuevos.length, mejor: mejor || null, zonaTop: zona ? { nombre: zona, visitas: zonas[zona] } : null };
+    // El que más visitaste ese año (D-173: tu carta de lugares).
+    const top = (x.lugares || []).map(l => ({ id: l.id, nombre: l.nombre, calificacion: l.calificacion || null, zona: l.zona || "",
+      n: (l.visitas || []).filter(f => f >= desde && f <= hasta).length })).filter(l => l.n).sort((m, n) => n.n - m.n || num(n.calificacion) - num(m.calificacion))[0];
+    S.lugares = { visitas: p.lugares.visitas, nuevos: p.lugares.nuevos.length, mejor: mejor || null, zonaTop: zona ? { nombre: zona, visitas: zonas[zona] } : null,
+      masVisitado: top && top.n >= 2 ? top : null };
   }
 
   // ---- Ropa (D-151): tu prenda del año, tu color y lo que compraste ----
   if (p.ropa && (p.ropa.dias || p.ropa.compras)) {
-    S.ropa = { dias: p.ropa.dias, distintas: p.ropa.distintas, top: p.ropa.top, color: p.ropa.color, compras: p.ropa.compras,
-      mejorMes: mejorMes(meses, q => (q.ropa ? q.ropa.dias : 0)) };
+    const pr = p.ropa.top && x.ropa ? (x.ropa.prendas || []).find(q => q.id === p.ropa.top.id) : null;
+    S.ropa = { dias: p.ropa.dias, distintas: p.ropa.distintas, top: p.ropa.top ? Object.assign({ foto: pr && pr.foto ? pr.foto : null }, p.ropa.top) : null,
+      color: p.ropa.color, compras: p.ropa.compras, mejorMes: mejorMes(meses, q => (q.ropa ? q.ropa.dias : 0)) };
+  }
+
+  // ---- Perfumes (D-173): el perfume del año, tus notas, las citas ----
+  if (x.perfumes) {
+    const pf = x.perfumes;
+    const us = en(pf.usos, desde, hasta);
+    const por = new Map((pf.perfumes || []).map(q => [q.id, q]));
+    if (us.length) {
+      const veces = {}, cumplidosDe = {}, rociadasDe = {}, citas = {};
+      let cumplidos = 0, rociadas = 0;
+      us.forEach(u => {
+        veces[u.perfumeId] = (veces[u.perfumeId] || 0) + 1;
+        cumplidosDe[u.perfumeId] = (cumplidosDe[u.perfumeId] || 0) + num(u.cumplidos);
+        rociadasDe[u.perfumeId] = (rociadasDe[u.perfumeId] || 0) + num(u.rociadas);
+        cumplidos += num(u.cumplidos);
+        rociadas += num(u.rociadas);
+        if (u.ocasion === "cita") citas[u.perfumeId] = (citas[u.perfumeId] || 0) + 1;
+      });
+      const orden = obj => Object.keys(obj).filter(id => por.has(id)).sort((m, n) => obj[n] - obj[m] || num(cumplidosDe[n]) - num(cumplidosDe[m]) || por.get(m).nombre.localeCompare(por.get(n).nombre, "es"));
+      const ids = orden(veces);
+      const de = id => { const q = por.get(id); return { id, nombre: q.nombre, marca: q.marca || "", foto: q.foto || null, veces: veces[id] || 0, cumplidos: cumplidosDe[id] || 0, rociadas: rociadasDe[id] || 0 }; };
+      // Tus familias y notas: las de lo que te pusiste (cada vez cuenta).
+      const fam = {}, notas = {};
+      us.forEach(u => { const q = por.get(u.perfumeId); if (!q) return; (q.familias || []).forEach(f => { fam[f] = (fam[f] || 0) + 1; }); (q.notas || []).forEach(n => { notas[n] = (notas[n] || 0) + 1; }); });
+      const familia = Object.keys(fam).sort((m, n) => fam[n] - fam[m] || m.localeCompare(n, "es"))[0] || "";
+      const notasTop = Object.keys(notas).sort((m, n) => notas[n] - notas[m] || m.localeCompare(n, "es")).slice(0, 3);
+      const cita = orden(citas)[0];
+      const nuevos = (pf.perfumes || []).filter(q => q.estado !== "quiero" && q.creado >= desde && q.creado <= hasta).length;
+      const comprados = (pf.perfumes || []).filter(q => q.comprado >= desde && q.comprado <= hasta).length;
+      const mejor = (pf.perfumes || []).filter(q => q.nota != null).sort((m, n) => n.nota - m.nota || m.nombre.localeCompare(n.nombre, "es"))[0];
+      const porMes = meses.map(m => ({ mes: m.mes, valor: en(pf.usos, m.p.desde, m.p.hasta).length }));
+      const mm = porMes.reduce((b, m) => (m.valor > 0 && (!b || m.valor > b.valor) ? m : b), null);
+      S.perfumes = {
+        n: us.length, distintos: ids.length, cumplidos, rociadas, ml: Math.round(rociadas * num(pf.mlRociada || 0.1) * 10) / 10,
+        top: ids.length ? de(ids[0]) : null, ranking: ids.slice(0, 8).map(de),
+        familia, notas: notasTop, cita: cita ? de(cita) : null, nuevos, comprados,
+        mejorCalificado: mejor ? { nombre: mejor.nombre, nota: mejor.nota } : null,
+        porMes, mejorMes: mm ? { mes: mm.mes, nombre: R.MESES_LARGOS[mm.mes - 1], valor: mm.valor } : null
+      };
+    }
+  }
+
+  // ---- Inversiones (D-173): los meses que invertiste, lo de este año y cómo va la cartera ----
+  if (x.inversiones) {
+    const ms = en(x.inversiones.movs, desde, hasta);
+    const compras = ms.filter(m => m.tipo === "compra" || m.tipo === "aporte");
+    if (ms.length) {
+      const mesesInv = new Set(compras.map(m => Number(m.fecha.slice(5, 7))));
+      const tickers = (x.inversiones.tickers || []).filter(t => Number.isFinite(t.pct)).sort((m, n) => n.pct - m.pct);
+      S.inversiones = {
+        movimientos: ms.length, meses: mesesInv.size, mesesTotal: meses.length,
+        invertido: compras.reduce((s, m) => s + num(m.usd), 0),
+        dividendos: ms.filter(m => m.tipo === "dividendo").reduce((s, m) => s + num(m.usd), 0),
+        pct: Number.isFinite(x.inversiones.pct) ? x.inversiones.pct : null,
+        mejor: tickers[0] && tickers[0].pct > 0 ? tickers[0] : null
+      };
+    }
   }
 
   // ---- El año en números ----
@@ -225,6 +297,7 @@ function anio(d, anioN) {
   if (S.biblia) nums.push({ valor: R.miles(S.biblia.capitulos), etiqueta: S.biblia.capitulos === 1 ? "capítulo de la Biblia" : "capítulos de la Biblia" });
   if (S.movilidad) nums.push({ valor: R.miles(S.movilidad.n), etiqueta: S.movilidad.n === 1 ? "rutina de movilidad" : "rutinas de movilidad" });
   if (S.ropa && S.ropa.dias) nums.push({ valor: R.miles(S.ropa.dias), etiqueta: S.ropa.dias === 1 ? "día con tu ropa anotada" : "días con tu ropa anotada" });
+  if (S.perfumes) nums.push({ valor: R.miles(S.perfumes.n), etiqueta: S.perfumes.n === 1 ? "vez con perfume" : "veces con perfume" });
   out.numeros = nums;
 
   // ---- Tu mejor mes (más días con algo) y tu día de la semana ----
@@ -260,17 +333,38 @@ function anio(d, anioN) {
   if (S.habitos && S.habitos.pct != null) dest.push({ icono: "✅", texto: `${R.pct(S.habitos.pct)} de tus hábitos` });
   if (S.movilidad) dest.push({ icono: "🧘", texto: R.plural(S.movilidad.n, "rutina de movilidad", "rutinas de movilidad") });
   if (S.ropa && S.ropa.top && S.ropa.top.veces >= 2) dest.push({ icono: "👕", texto: `Tu prenda del año: ${S.ropa.top.nombre}` });
+  if (S.perfumes && S.perfumes.top && S.perfumes.top.veces >= 2) dest.push({ icono: "✨", texto: `Tu perfume del año: ${S.perfumes.top.nombre}` });
   out.destacados = dest.slice(0, 6);
   out.hayDatos = Object.keys(S).length > 0;
+
+  // ---- El Wrapped (D-173) ----
+  if (W && out.hayDatos) {
+    const evs = W.eventos(x, desde, hasta);
+    const rel = W.relaciones(x, desde, hasta);
+    out.wrapped = {
+      primero: W.primero(evs),
+      mejorDia: W.mejorDia(evs),
+      relaciones: rel,
+      tipo: W.tipoDelAnio(rel),
+      libro: W.libroDelAnio(out, x, rel),
+      maquina: W.maquina(x, aniosConDatos(x).filter(n => n <= a), hasta)
+    };
+  }
   return out;
 }
 
 
 // ---- Las diapositivas (fase 4, D-140) ----
-// y: resultado de anio(). → [{ id, tema ("fuego" | "oscuro" | "oro"),
-// eyebrow, grande?, titulo?, lineas: [texto], barras?: [{ etiqueta, valor (0–1), texto }],
-// numeros?: [{ valor, etiqueta }], lista?: [{ texto, signo }], frase?: { texto, de },
-// privado? (Finanzas: no entra en la imagen del año), habitos? (botón al Wrapped de Hábitos) }]
+// y: resultado de anio(). → [{ id, tema ("fuego" | "oscuro" | "oro" |
+// "violeta" | "verde" | "cielo" | "papel"), eyebrow, grande?, titulo?, lineas: [texto],
+// barras?: [{ etiqueta, valor (0–1), texto }], numeros?: [{ valor, etiqueta }],
+// lista?: [{ texto, signo }], frase?: { texto, de }, privado? (Finanzas e
+// Inversiones: no entran en la imagen del año), habitos? (botón al Wrapped de
+// Hábitos), fiesta? (un récord: confeti) }]. El Wrapped (D-173) suma:
+// adivina?: { pregunta, opciones: [texto], correcta } (antes del número
+// grande) y diapositivas con tipo: "carta" ({ carta: { nombre, sub, icono,
+// foto, rareza, datos } }), "recibo" ({ recibo }), "relaciones" ({ relaciones }),
+// "libro" ({ libro }) y "maquina" (en la de "contra").
 const INICIAL = ["E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 const estrellas = n => "★".repeat(Math.max(0, Math.round(num(n))));
 function fechaCorta(f) { return `${Number(f.slice(8, 10))} de ${R.MESES_LARGOS[Number(f.slice(5, 7)) - 1]}`; }
@@ -278,16 +372,33 @@ function barrasDe(porMes, fmt) {
   const max = Math.max(0, ...porMes.map(m => num(m.valor)));
   return porMes.map(m => ({ etiqueta: INICIAL[m.mes - 1], valor: max > 0 ? num(m.valor) / max : 0, texto: `${R.MESES_LARGOS[m.mes - 1]}: ${fmt(m.valor)}` }));
 }
+// La nota de un perfume ("9,5").
+const notaTxt = v => String(Math.round(num(v) * 10) / 10).replace(".", ",");
 function diapositivas(y) {
   if (!y) return [];
-  const S = y.secciones, out = [];
+  const S = y.secciones, out = [], w = y.wrapped || {};
   const pon = d => out.push(Object.assign({ lineas: [] }, d));
+  // Hasta 4 adivinanzas en todo el recorrido (D-173).
+  let adivinanzas = 4;
+  const adivina = (pregunta, valor, clave) => {
+    if (!W || adivinanzas <= 0) return null;
+    const a = W.adivinanza(valor, `${y.anio}-${clave}`);
+    if (!a) return null;
+    adivinanzas--;
+    return { pregunta, opciones: a.opciones.map(n => R.miles(n)), correcta: a.correcta };
+  };
+  const carta = (id, eyebrow, c) => pon({ id: `carta-${id}`, tipo: "carta", tema: "oscuro", eyebrow, carta: c });
+  const recibo = (r, extra) => { if (r && r.items.length >= 2) pon(Object.assign({ id: `recibo-${r.id}`, tipo: "recibo", tema: "papel", eyebrow: "Recibo", recibo: r }, extra || {})); };
   pon({ id: "portada", tema: "fuego", eyebrow: "Manolo", titulo: `Tu ${y.anio} en Manolo`,
     lineas: [y.completo ? "Un año entero, en un resumen." : `Lo que va del año, hasta el ${fechaCorta(y.hasta)}.`,
       y.diasActivos ? `Anotaste algo en ${R.plural(y.diasActivos, "día", "días")}.` : "Todavía no anotaste nada este año."], pista: true });
   if (!y.hayDatos) {
     pon({ id: "cierre", tema: "oro", eyebrow: String(y.anio), titulo: "Este año todavía está en blanco", lineas: ["Anota un entreno, una lectura o un hábito y este resumen empezará a llenarse."], cierre: true });
     return out;
+  }
+  if (w.primero) {
+    pon({ id: "primero", tema: "oscuro", eyebrow: "Lo primero de tu año", titulo: `El ${fechaCorta(w.primero.fecha)}`, fecha: w.primero.fecha,
+      lineas: [`${w.primero.texto}.`, `Así empezó tu ${y.anio} en Manolo, en ${w.primero.nombre}.`] });
   }
   if (y.numeros.length > 1) pon({ id: "numeros", tema: "oscuro", eyebrow: "Tu año en números", numeros: y.numeros.slice(0, 8) });
   if (S.habitos) {
@@ -296,15 +407,25 @@ function diapositivas(y) {
     if (h.estrella) l.push(`Tu hábito estrella: ${h.estrella.emoji ? `${h.estrella.emoji} ` : ""}${h.estrella.nombre} (${R.plural(h.estrella.veces, "vez", "veces")}).`);
     if (h.racha && h.racha.n >= 3) l.push(`Tu mejor racha: ${R.plural(h.racha.n, h.racha.unidad === "semanas" ? "semana seguida" : "día seguido", h.racha.unidad === "semanas" ? "semanas seguidas" : "días seguidos")}${h.racha.nombre ? ` con ${h.racha.nombre}` : ""}.`);
     if (h.perfectos) l.push(`${R.plural(h.perfectos, "día perfecto", "días perfectos")}, sin dejar nada pendiente.`);
+    if (h.scalping && h.scalping.diasCompletos) l.push(`Scalping: ${R.plural(h.scalping.diasCompletos, "día completo", "días completos")} (mañana y noche)${h.scalping.diaPlan ? `; llegaste al día ${R.miles(h.scalping.diaPlan)} del plan` : ""}.`);
     pon({ id: "habitos", tema: "fuego", eyebrow: "Hábitos", grande: h.pct != null ? R.pct(h.pct) : R.miles(h.cumplidos), titulo: h.pct != null ? "de lo que te propusiste" : "hábitos cumplidos",
-      barras: barrasDe(h.porMes.map(m => ({ mes: m.mes, valor: m.pct || 0 })), v => R.pct(v)), lineas: l, habitos: true });
+      barras: barrasDe(h.porMes.map(m => ({ mes: m.mes, valor: m.pct || 0 })), v => R.pct(v)), lineas: l, habitos: true, fiesta: !!(h.racha && h.racha.n >= 30) });
+    if (W && h.estrella && h.estrella.veces >= 5) {
+      carta("habito", "Tu hábito estrella", { nombre: h.estrella.nombre, sub: "Hábitos", icono: h.estrella.emoji || "🔥", foto: null, rareza: W.rareza(h.estrella.veces, { especial: 50, legendaria: 200 }),
+        datos: [["Veces", R.miles(h.estrella.veces)]].concat(h.racha && h.racha.nombre === h.estrella.nombre && h.racha.n >= 3 ? [["Mejor racha", R.plural(h.racha.n, h.racha.unidad === "semanas" ? "semana" : "día", h.racha.unidad === "semanas" ? "semanas" : "días")]] : []) });
+    }
   }
   if (S.gimnasio) {
     const g = S.gimnasio, l = [`${R.dec1(g.horas)} horas · ${R.plural(g.series, "serie", "series")}${g.volumen ? ` · ${R.miles(g.volumen)} kg movidos` : ""}.`];
     if (g.records) l.push(`${R.plural(g.records, "récord nuevo", "récords nuevos")}.`);
     if (g.ejercicioTop) l.push(`Tu ejercicio del año: ${g.ejercicioTop.nombre}, ${R.plural(g.ejercicioTop.veces, "vez", "veces")}.`);
     if (g.mejorMes) l.push(`Tu mejor mes: ${g.mejorMes.nombre}, con ${R.plural(g.mejorMes.valor, "entreno", "entrenos")}.`);
-    pon({ id: "gimnasio", tema: "oscuro", eyebrow: "Gimnasio", grande: R.miles(g.n), titulo: g.n === 1 ? "entreno" : "entrenos", barras: barrasDe(g.porMes, v => R.plural(v, "entreno", "entrenos")), lineas: l });
+    pon({ id: "gimnasio", tema: "oscuro", eyebrow: "Gimnasio", grande: R.miles(g.n), titulo: g.n === 1 ? "entreno" : "entrenos", barras: barrasDe(g.porMes, v => R.plural(v, "entreno", "entrenos")), lineas: l,
+      adivina: g.n >= 5 ? adivina("¿Cuántas veces crees que entrenaste este año?", g.n, "gimnasio") : null, fiesta: g.records > 0 });
+    if (W && g.ejercicioTop && g.ejercicioTop.veces >= 3) {
+      carta("ejercicio", "Tu ejercicio estrella", { nombre: g.ejercicioTop.nombre, sub: "Gimnasio", icono: "🏋️", foto: null, rareza: W.rareza(g.ejercicioTop.veces),
+        datos: [["Veces", R.miles(g.ejercicioTop.veces)]].concat(g.records ? [["Récords del año", R.miles(g.records)]] : []) });
+    }
   }
   [["running", "Running", "km corriendo", "carrera", "carreras", "fuego"], ["bici", "Bici", "km en bici", "rodada", "rodadas", "oro"]].forEach(([k, nombre, unidad, uno, varios, tema]) => {
     const a = S[k];
@@ -313,7 +434,13 @@ function diapositivas(y) {
     if (a.larga) l.push(`La más larga: ${R.km(a.larga.km)}, el ${fechaCorta(a.larga.fecha)}.`);
     if (a.marcas && a.marcas.length) l.push(`Tus mejores marcas: ${a.marcas.map(m => `${m.nombre} ${R.mmss(m.t)}`).join(" · ")}.`);
     if (a.equivalencia) l.push(a.equivalencia);
-    pon({ id: k, tema, eyebrow: nombre, grande: R.dec1(a.km), titulo: unidad, barras: barrasDe(a.porMes, v => R.km(v)), lineas: l });
+    pon({ id: k, tema, eyebrow: nombre, grande: R.dec1(a.km), titulo: unidad, barras: barrasDe(a.porMes, v => R.km(v)), lineas: l,
+      adivina: a.km >= 10 ? adivina(k === "running" ? "¿Cuántos km crees que corriste este año?" : "¿Cuántos km crees que hiciste en bici este año?", a.km, k) : null,
+      fiesta: a.records > 0 });
+    if (W && k === "running") {
+      const items = a.porMes.filter(m => m.valor > 0).map(m => ({ nombre: mayus(R.MESES_LARGOS[m.mes - 1]), valor: R.km(m.valor) }));
+      recibo(W.recibo("km", "Tus km corriendo", items, { nombre: "Total", valor: R.km(a.km) }));
+    }
   });
   if (S.movilidad) {
     const m = S.movilidad;
@@ -327,7 +454,17 @@ function diapositivas(y) {
     if (b.autorTop && b.autorTop.nombre) l.push(`Tu autor del año: ${b.autorTop.nombre} (${R.plural(b.autorTop.libros, "libro", "libros")}).`);
     if (b.masLargo) l.push(`El más largo: «${b.masLargo.titulo}» (${R.plural(b.masLargo.paginas, "página", "páginas")}).`);
     pon({ id: "libros", tema: "oro", eyebrow: "Libros", grande: R.miles(b.terminados), titulo: b.terminados === 1 ? "libro terminado" : "libros terminados", lineas: l,
-      frase: b.frase ? { texto: b.frase.texto, de: b.frase.libro || "" } : null });
+      frase: b.frase ? { texto: b.frase.texto, de: b.frase.libro || "" } : null,
+      adivina: b.terminados >= 3 ? adivina("¿Cuántos libros crees que terminaste este año?", b.terminados, "libros") : null, fiesta: b.cincoEstrellas > 0 });
+    if (W && b.libroDelAnio) {
+      carta("libro", "Tu libro del año", { nombre: b.libroDelAnio.titulo, sub: b.libroDelAnio.autor || "Libros", icono: "📚", foto: null,
+        rareza: W.rareza(0, { estrellas: b.libroDelAnio.calificacion || 0 }),
+        datos: (b.libroDelAnio.calificacion ? [["Tu nota", estrellas(b.libroDelAnio.calificacion)]] : []).concat(b.libroDelAnio.paginas ? [["Páginas", R.miles(b.libroDelAnio.paginas)]] : []) });
+    }
+    if (W && b.leidos && b.leidos.length >= 2) {
+      recibo(W.recibo("libros", "Tus libros", b.leidos.map(t => ({ nombre: t.titulo, valor: t.paginas ? `${R.miles(t.paginas)} pág.` : "✓" })),
+        { nombre: "Total", valor: R.plural(b.leidos.length, "libro", "libros") }));
+    }
   }
   if (S.biblia) {
     const b = S.biblia, l = [];
@@ -335,7 +472,27 @@ function diapositivas(y) {
     l.push(`${R.plural(b.dias, "día", "días")} con lectura${b.mejorRacha >= 3 ? `; tu mejor racha, ${R.plural(b.mejorRacha, "día seguido", "días seguidos")}` : ""}.`);
     if (b.libroTop) l.push(`El libro que más leíste: ${b.libroTop.nombre} (${R.plural(b.libroTop.capitulos, "capítulo", "capítulos")}).`);
     if (b.versiculos) l.push(`${R.plural(b.versiculos, "versículo guardado", "versículos guardados")}.`);
-    pon({ id: "biblia", tema: "oscuro", eyebrow: "Biblia", grande: R.miles(b.capitulos), titulo: b.capitulos === 1 ? "capítulo leído" : "capítulos leídos", lineas: l });
+    pon({ id: "biblia", tema: "oscuro", eyebrow: "Biblia", grande: R.miles(b.capitulos), titulo: b.capitulos === 1 ? "capítulo leído" : "capítulos leídos", lineas: l,
+      adivina: b.capitulos >= 10 ? adivina("¿Cuántos capítulos de la Biblia crees que leíste este año?", b.capitulos, "biblia") : null });
+  }
+  // ---- Perfumes (D-173) ----
+  if (S.perfumes) {
+    const f = S.perfumes, l = [];
+    if (f.top) l.push(`Tu perfume del año: ${f.top.nombre}${f.top.marca ? ` (${f.top.marca})` : ""}, ${R.plural(f.top.veces, "vez", "veces")}.`);
+    if (f.cumplidos) l.push(`${R.plural(f.cumplidos, "cumplido", "cumplidos")} en el año.`);
+    if (f.rociadas) l.push(`${R.plural(f.rociadas, "rociada", "rociadas")}: unos ${R.dec1(f.ml)} ml.`);
+    if (f.familia) l.push(`Tu familia del año: ${f.familia.toLowerCase()}${f.notas.length ? `; tus notas: ${R.lista(f.notas.map(n => n.toLowerCase()))}` : ""}.`);
+    if (f.cita && (!f.top || f.cita.id !== f.top.id)) l.push(`Para las citas: ${f.cita.nombre}.`);
+    if (f.nuevos) l.push(`${R.plural(f.nuevos, "perfume nuevo", "perfumes nuevos")} en tu colección${f.comprados ? ` (${R.plural(f.comprados, "lo tenías", "los tenías")} en tu lista)` : ""}.`);
+    if (f.mejorCalificado) l.push(`Tu mejor calificado: ${f.mejorCalificado.nombre} (${notaTxt(f.mejorCalificado.nota)}).`);
+    pon({ id: "perfumes", tema: "violeta", eyebrow: "Perfumes", grande: R.miles(f.n), titulo: f.n === 1 ? "vez con perfume" : "veces con perfume",
+      barras: f.porMes.some(m => m.valor > 0) ? barrasDe(f.porMes, v => R.plural(v, "vez", "veces")) : null, lineas: l,
+      adivina: f.n >= 5 ? adivina("¿Cuántas veces crees que te pusiste perfume este año?", f.n, "perfumes") : null });
+    if (W && f.top && f.top.veces >= 2) {
+      carta("perfume", "Tu perfume del año", { nombre: f.top.nombre, sub: f.top.marca || "Perfumes", icono: "✨", foto: f.top.foto ? Object.assign({ fuente: "perfumes" }, f.top.foto) : null,
+        rareza: W.rareza(f.top.veces), datos: [["Veces", R.miles(f.top.veces)]].concat(f.top.cumplidos ? [["Cumplidos", R.miles(f.top.cumplidos)]] : [], f.top.rociadas ? [["Rociadas", R.miles(f.top.rociadas)]] : []) });
+    }
+    if (W) recibo(W.recibo("perfumes", "Tus perfumes", f.ranking.map(r => ({ nombre: r.nombre, valor: R.plural(r.veces, "vez", "veces") })), { nombre: "Total", valor: R.plural(f.n, "vez", "veces") }));
   }
   if (S.finanzas) {
     const f = S.finanzas, l = [];
@@ -347,6 +504,22 @@ function diapositivas(y) {
       grande: f.pctAhorro != null ? R.pct(Math.max(0, f.pctAhorro)) : null,
       titulo: f.pctAhorro == null ? "Tus gastos del año" : ahorro ? "de lo que ganaste, lo ahorraste" : "Este año gastaste todo lo que ganaste",
       lineas: l });
+    // El recibo de tus gastos: con montos en pantalla; la imagen, solo con %.
+    if (W && f.porCat && f.porCat.length >= 2) {
+      recibo(W.recibo("gastos", "Tus gastos", f.porCat.map(c => ({ nombre: c.nombre, valor: R.bs(c.cent), pct: R.pct(c.pct) })), { nombre: "Total", valor: R.bs(f.gasto), pct: "100 %" }, { privado: true }), { privado: true });
+    }
+  }
+  // ---- Inversiones (D-173): solo para ti (la imagen, sin montos) ----
+  if (S.inversiones) {
+    const v = S.inversiones, l = [];
+    const signo = x => (x > 0 ? "+" : x < 0 ? "−" : "");
+    if (v.meses) l.push(`Invertiste en ${v.meses} de ${v.mesesTotal} ${v.mesesTotal === 1 ? "mes" : "meses"} del año.`);
+    if (v.invertido > 0) l.push(`Pusiste US$ ${R.miles(Math.round(v.invertido))} este año.`);
+    if (v.dividendos > 0) l.push(`Dividendos del año: US$ ${R.dec1(v.dividendos)}.`);
+    if (v.mejor) l.push(`Tu mejor posición: ${v.mejor.ticker} (${signo(v.mejor.pct)}${R.dec1(Math.abs(v.mejor.pct))} %).`);
+    pon({ id: "inversiones", tema: "verde", eyebrow: "Inversiones", privado: true,
+      grande: v.pct != null ? `${signo(v.pct)}${R.dec1(Math.abs(v.pct))} %` : R.miles(v.meses),
+      titulo: v.pct != null ? "rinde tu cartera desde que empezaste" : v.meses === 1 ? "mes invirtiendo" : "meses invirtiendo", lineas: l });
   }
   if (S.manana) {
     const m = S.manana, l = [`${R.plural(m.n, "mañana medida", "mañanas medidas")}.`];
@@ -359,6 +532,10 @@ function diapositivas(y) {
     if (g.mejor) l.push(`El mejor: ${g.mejor.nombre}${g.mejor.calificacion ? ` ${estrellas(g.mejor.calificacion)}` : ""}.`);
     if (g.zonaTop) l.push(`Tu zona: ${g.zonaTop.nombre}.`);
     pon({ id: "lugares", tema: "oro", eyebrow: "Lugares", grande: R.miles(g.nuevos), titulo: g.nuevos === 1 ? "lugar nuevo" : "lugares nuevos", lineas: l });
+    if (W && g.masVisitado) {
+      carta("lugar", "Tu lugar del año", { nombre: g.masVisitado.nombre, sub: g.masVisitado.zona || "Lugares", icono: "📍", foto: null, rareza: W.rareza(g.masVisitado.n, { especial: 5, legendaria: 12 }),
+        datos: [["Visitas", R.miles(g.masVisitado.n)]].concat(g.masVisitado.calificacion ? [["Tu nota", estrellas(g.masVisitado.calificacion)]] : []) });
+    }
   }
   if (S.ropa) {
     // Tu prenda del año; si no hay una (2 veces o más), los días anotados o
@@ -383,6 +560,19 @@ function diapositivas(y) {
     if (r.color) l.push(`Tu color del año: ${r.color.toLowerCase()}.`);
     if (r.compras && (top || r.dias)) l.push(`Compraste ${R.plural(r.compras, "prenda", "prendas")}.`);
     pon({ id: "ropa", tema: "fuego", eyebrow: "Ropa", grande, titulo, lineas: l });
+    if (W && top) {
+      carta("prenda", "Tu prenda del año", { nombre: top.nombre, sub: r.color ? `Tu color: ${r.color.toLowerCase()}` : "Ropa", icono: "👕",
+        foto: top.foto ? Object.assign({ fuente: "ropa" }, top.foto) : null, rareza: W.rareza(top.veces, { especial: 8, legendaria: 25 }), datos: [["Veces", R.miles(top.veces)]] });
+    }
+  }
+  // ---- Tu relación con… y tu mejor día (D-173) ----
+  if (w.relaciones && w.relaciones.length >= 2) {
+    pon({ id: "relaciones", tipo: "relaciones", tema: "cielo", eyebrow: "Tu relación con…", titulo: "Así te llevaste con cada cosa",
+      relaciones: w.relaciones.slice(0, 6).map(x => ({ id: x.id, area: x.area, nombre: x.nombre, etiqueta: x.etiqueta, porque: x.porque, emoji: W.EMOJI_RELACION[x.id] || "💬" })) });
+  }
+  if (w.mejorDia) {
+    pon({ id: "mejordia", tema: "fuego", eyebrow: "Tu mejor día", titulo: `El ${fechaCorta(w.mejorDia.fecha)}`, fecha: w.mejorDia.fecha,
+      lineas: [`Hiciste ${R.plural(w.mejorDia.areas, "cosa distinta", "cosas distintas")}:`], cosas: w.mejorDia.cosas });
   }
   if (y.mejorMes || y.diaSemana) {
     const l = [];
@@ -390,9 +580,25 @@ function diapositivas(y) {
     if (y.diaSemana) l.push(`Los ${y.diaSemana.plural} fueron tu día más activo.`);
     pon({ id: "ritmo", tema: "oscuro", eyebrow: "Tu ritmo", titulo: y.mejorMes ? `Tu mejor mes fue ${y.mejorMes.nombre}` : "Tu ritmo", lineas: l });
   }
-  if (y.vsAnterior && y.vsAnterior.lista.length) {
-    pon({ id: "contra", tema: "fuego", eyebrow: `Contra ${y.vsAnterior.anio}`, titulo: y.completo ? "Así te fue contra el año pasado" : "Contra el año pasado, a esta altura",
-      lista: y.vsAnterior.lista.slice(0, 6) });
+  // Con dos años o más: la máquina del tiempo (año a año) y, debajo, lo que
+  // más cambió contra el año pasado (a esta altura, si el año no terminó).
+  if ((y.vsAnterior && y.vsAnterior.lista.length) || w.maquina) {
+    const hay = y.vsAnterior && y.vsAnterior.lista.length;
+    if (w.maquina) {
+      pon({ id: "contra", tipo: "maquina", tema: "fuego", eyebrow: "Máquina del tiempo", titulo: "Así cambiaste año a año", maquina: w.maquina,
+        lista: hay ? y.vsAnterior.lista.slice(0, 3) : null, listaT: hay ? `Contra ${y.vsAnterior.anio}${y.completo ? "" : ", a esta altura"}` : "",
+        lineas: y.completo ? [] : [`${y.anio}: hasta el ${fechaCorta(y.hasta)}.`] });
+    } else {
+      pon({ id: "contra", tema: "fuego", eyebrow: `Contra ${y.vsAnterior.anio}`, titulo: y.completo ? "Así te fue contra el año pasado" : "Contra el año pasado, a esta altura",
+        lista: y.vsAnterior.lista.slice(0, 6) });
+    }
+  }
+  // ---- Tu año como un libro y tu tipo del año (D-173) ----
+  if (w.libro && w.libro.capitulos.length) {
+    pon({ id: "libro", tipo: "libro", tema: "papel", eyebrow: "Tu año como un libro", libro: w.libro });
+  }
+  if (w.tipo) {
+    pon({ id: "tipo", tema: "oro", eyebrow: `Tu tipo de ${y.anio}`, grande: w.tipo.emoji, titulo: w.tipo.nombre, lineas: [w.tipo.porque], fiesta: true });
   }
   pon({ id: "cierre", tema: "oro", eyebrow: String(y.anio), titulo: y.completo ? "Gracias por un año más" : "Y el año todavía no termina",
     lineas: [y.completo ? `Lo que repites se vuelve parte de ti. Nos vemos en ${y.anio + 1}.` : "Cada cosa que anotes suma a este resumen."], cierre: true });

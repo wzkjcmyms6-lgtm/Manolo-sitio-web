@@ -3215,3 +3215,60 @@ fotos ni notas de los parecidos: el dueño pidió "solo el nombre y una
 descripción". Pruebas: `npm test` → 894 (`perfumes-motor` +1), el Worker 15,
 E2E `perfumes` 187 (+6).
 
+
+**D-173 (2026-12-07) · «Tu año» como un Wrapped: historias que avanzan solas,
+adivinanzas, cartas, recibos y las áreas que faltaban.** Pedido del dueño:
+"Viste el nuevo Wrapped de Spotify… hacer eso en Manolo" (el prompt quedó en
+`docs/WRAPPED_PROMPT.md`) y "Meteme maestro". Con identidad propia: los
+colores, las letras y los nombres de Manolo (como D-060 con Strava).
+(1) **Motor nuevo** `js/wrapped-motor.js` (UMD, sin pantalla, pruebas):
+adivinanzas (3 opciones enteras, de 15 a 30 % arriba o abajo, nunca iguales
+y siempre las mismas para ese año: se siembran con el año y el área), lo que
+pasó cada día en cada área, lo primero del año, tu mejor día (el de más
+áreas distintas), "tu relación con…" (una etiqueta por área, con reglas y en
+orden: Inseparables, Relación seria, Recién se conocen, Amor de verano, Nos
+vemos los fines de semana, Es complicado, Se ven de vez en cuando), la
+rareza de las cartas, los recibos (hasta 8 renglones y cuántos más), tu tipo
+del año (8 tipos o Todoterreno), tu año como un libro (un capítulo por
+trimestre con lo que más pesó ahí: la parte del año que pasó en ese
+trimestre por su tamaño, así 2 rutinas sueltas no le ganan a 120 km) y la
+máquina del tiempo (hasta 4 años; una fila solo si 2 años tienen algo).
+(2) **Áreas nuevas**: Perfumes (con carta y recibo), Inversiones ("Solo para
+ti": lo que pusiste y los dividendos, en pantalla) y Scalping (dentro de
+Hábitos). **Tarjetas, para después**: los meses que pagaste las tarjetas
+completas necesitan el ciclo de cada tarjeta (`js/finanzas/tarjetas.js`) y
+el pago es una transferencia, que `FinanzasResumen` no cuenta.
+(3) **El visor** (`js/resumen-anio-ui.js`, reescrito): avanza solo (de 6 a 10
+segundos según el texto; cartas 9; recibos, tablas y "tu relación" 10; la
+última no), con **Pausa** siempre a la vista (aria-pressed y "En pausa");
+mantener apretado (más de 200 ms) pausa y al soltar no avanza; deslizar
+cambia de historia; tecla P. La barra es una animación de CSS que dura lo que
+la historia (`animationend` pasa a la siguiente) y se congela en pausa; la de
+la historia que ves es más larga (con 33 historias cada barra medía 4 px).
+También para con la app en segundo plano, mientras espera una adivinanza y
+con el teclado sobre un botón de la historia. Con "menos movimiento"
+(`prefers-reduced-motion`): no avanza solo, sin Pausa, sin animaciones. El
+número grande sube animado (VoiceOver lee el final, aparte); confeti solo con
+un récord, un acierto, una carta legendaria y tu tipo del año. Las fotos de
+las cartas (IndexedDB) se cargan al abrir; si no están, la miniatura. Para
+saber si fue "mantener" o "deslizar" se usa `performance.now()` (el reloj de
+la pared puede quedar fijo).
+(4) **Colores**: cada área con el suyo (fuego, oro, violeta, verde, cielo y
+papel), puestos directo en `background` para que el modo claro los deje
+iguales; con la tinta y el texto suave, 4,5:1 o más en todo el degradado. El
+oro (también el del Wrapped de Hábitos) pasa a uno más claro, en `hsl()`: el
+de antes terminaba en 3,7:1. En el modo claro, las historias oscuras llevan
+un brillo durazno arriba (antes un café que dejaba sin contraste lo de
+arriba) y el botón lleno lleva letra clara (antes, tinta sobre tinta).
+(5) **Compartir**: también la carta (con la foto, recortada a la carta), el
+recibo (letra de máquina; los de dinero solo con %), tu relación, el libro,
+la máquina del tiempo, tu mejor día y lo primero; la imagen final suma tu
+tipo del año. Nunca montos.
+Alternativas: un visor nuevo aparte (se descartó: el de "Tu año" ya tenía
+teclado, foco y compartir); avanzar con `setTimeout` (la animación de CSS se
+congela sola y no se desfasa); la IA para todo el texto (las reglas son
+gratis, andan sin internet y se prueban; la IA del libro, opcional, va
+aparte). Consecuencia: 33 historias con un año lleno; nada nuevo en
+Firestore. Pruebas: `npm test` 906, E2E nueva `wrapped` (67) y `resumenes`
+(con "menos movimiento"); Lighthouse 100 de accesibilidad en 17 historias,
+en oscuro y en claro.

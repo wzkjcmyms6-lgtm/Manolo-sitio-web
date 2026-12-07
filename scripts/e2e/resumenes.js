@@ -9,7 +9,8 @@
 // Fase 4: "Tu año" en diapositivas (la tarjeta de diciembre y enero, todas
 // las diapositivas sin salirse, compartir cada una y el año, «Verlo otra
 // vez», tocar para avanzar, el Wrapped de Hábitos, «Ahora no», el menú ☰,
-// sin datos; 390 × 844 y 320 × 568).
+// sin datos; 390 × 844 y 320 × 568). El Wrapped (D-173) tiene su propia
+// prueba: scripts/e2e/wrapped.js.
 // Uso: node scripts/e2e/resumenes.js [carpeta-para-capturas]
 const fs = require("fs");
 const { chromium, servidor, abrir, ok, terminar } = require("./comun.js");
@@ -216,7 +217,9 @@ async function recorrer(p) {
   // De la primera a la última con la flecha del teclado; por cada una: su id,
   // si tiene «Compartir», si algo se sale a lo ancho y si el principio se ve.
   const vistas = [];
-  for (let k = 0; k < 30; k++) {
+  for (let k = 0; k < 45; k++) {
+    // Una adivinanza (D-173): primero la pregunta; «Saltar» muestra el número.
+    if (await p.$(".anio-saltar")) { await p.click(".anio-saltar"); await p.waitForTimeout(100); }
     vistas.push(await p.evaluate(() => {
       const el = document.querySelector(".anio-wrapped"), sl = el.querySelector(".hb-wr-slide");
       const r = sl.getBoundingClientRect(), primero = sl.firstElementChild.getBoundingClientRect();
@@ -233,8 +236,10 @@ async function recorrer(p) {
 }
 async function fase4(browser, base, ancho, alto) {
   console.log(`\nResúmenes, fase 4: «Tu año» en diapositivas (${ancho} × ${alto})`);
+  // Con «menos movimiento» no avanza solo: se recorre con el teclado (lo que
+  // avanza solo, la Pausa, adivinar y las cartas: scripts/e2e/wrapped.js).
   // Diciembre: la tarjeta en Inicio (del año que va, «hasta hoy»).
-  let p = await abrir(browser, base, semilla(), { hash: "#inicio", zona: ZONA, fecha: "2026-12-02T09:30:00-04:00", ancho, alto });
+  let p = await abrir(browser, base, semilla(), { hash: "#inicio", zona: ZONA, fecha: "2026-12-02T09:30:00-04:00", ancho, alto, menosMovimiento: true });
   await p.waitForTimeout(2200);
   ok(await p.isVisible("#anio-inicio") && /Tu 2026 en Manolo, hasta hoy/.test(await txt(p, "#anio-inicio")), `diciembre: la tarjeta «Tu año» en Inicio (${await txt(p, "#anio-inicio")})`);
   await p.click("#anio-inicio [data-anio-abrir]");
@@ -303,7 +308,7 @@ async function fase4(browser, base, ancho, alto) {
   await p.context().close();
 
   // Enero: la tarjeta es del año que terminó (sin «hasta hoy»); noviembre: sin tarjeta.
-  p = await abrir(browser, base, semilla(), { hash: "#inicio", zona: ZONA, fecha: "2027-01-10T09:30:00-04:00", ancho, alto });
+  p = await abrir(browser, base, semilla(), { hash: "#inicio", zona: ZONA, fecha: "2027-01-10T09:30:00-04:00", ancho, alto, menosMovimiento: true });
   await p.waitForTimeout(2200);
   const ene = await txt(p, "#anio-inicio");
   ok(await p.isVisible("#anio-inicio") && /Tu 2026 en Manolo/.test(ene) && !/hasta hoy/.test(ene), `enero: la tarjeta del año que terminó (${ene})`);
@@ -317,7 +322,7 @@ async function fase4(browser, base, ancho, alto) {
   await p.context().close();
 
   // Sin datos: la portada y un cierre que invita a empezar.
-  p = await abrir(browser, base, { __SEED__: {} }, { hash: "#inicio", zona: ZONA, fecha: "2026-12-02T09:30:00-04:00", ancho, alto });
+  p = await abrir(browser, base, { __SEED__: {} }, { hash: "#inicio", zona: ZONA, fecha: "2026-12-02T09:30:00-04:00", ancho, alto, menosMovimiento: true });
   await p.waitForTimeout(1800);
   ok(!(await p.isVisible("#anio-inicio")), "sin datos: sin tarjeta");
   await p.click(".inicio-pie [data-anio-abrir]");

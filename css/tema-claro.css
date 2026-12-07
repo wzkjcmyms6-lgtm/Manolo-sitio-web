@@ -4550,6 +4550,24 @@ html[data-modo="claro"] {
 :where(html[data-modo="claro"]) .sem-area-ir {
   color: var(--muted);
 }
+:where(html[data-modo="claro"]) .anio-cal {
+  box-shadow: 0 10px 24px rgba(60, 50, 30, 0.088);
+}
+:where(html[data-modo="claro"]) .anio-carta[data-rareza="comun"] {
+  --rz: #706c60;
+}
+:where(html[data-modo="claro"]) .anio-carta[data-rareza="especial"] {
+  --rz: #9226ff;
+}
+:where(html[data-modo="claro"]) .anio-carta[data-rareza="legendaria"] {
+  --rz: #90630d;
+}
+:where(html[data-modo="claro"]) .anio-cara {
+  box-shadow: 0 0 0 3px var(--rz), 0 18px 40px rgba(60, 50, 30, 0.158);
+}
+:where(html[data-modo="claro"]) .anio-carta-rareza {
+  box-shadow: inset 0 0 0 2px var(--rz);
+}
 
 /* ---- scripts/tema-claro-manual.css (a mano) ---- */
 /* Modo claro: lo que no sale solo del generador (D-126). Va al final de
@@ -4607,3 +4625,8 @@ html[data-modo="claro"] .rid-nueva [data-icon] { background: rgba(255, 255, 255,
 /* Perfumes (D-169): el violeta, más oscuro en claro (contraste de al menos
    4,5:1 sobre blanco) y su fondo suave. */
 html[data-modo="claro"] .pf-zona { --pf: #7b45c4; --pf-suave: rgba(123, 69, 196, 0.1); }
+
+/* Las historias oscuras del Wrapped de Hábitos y de "Tu año" (D-173): en
+   claro, el brillo de arriba es un durazno suave (el café del modo oscuro
+   dejaba sin contraste el texto de arriba). */
+html[data-modo="claro"] .hb-wrapped[data-tema="oscuro"] { --wr-fondo: radial-gradient(120% 80% at 50% 0%, #ffe8d6 0%, var(--bg) 70%); }
