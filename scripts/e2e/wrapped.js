@@ -323,8 +323,8 @@ async function fase2(browser, base, seed) {
     quieto: document.querySelector(".anio-wrapped").classList.contains("is-quieto"), correcta: window.ResumenAnioUI.diapositiva().adivina.correcta, t: document.querySelector(".anio-pregunta").innerText }));
   const chicas = await p.$$eval(".anio-opcion, .anio-saltar", bs => bs.filter(b => b.getBoundingClientRect().height < 44).length);
   ok(q.n === 3 && !q.grande && q.quieto && !chicas, `${q.id}: «${q.t}», 3 opciones de 44 px o más, sin el número y espera`);
-  if (CAPTURAS) await p.screenshot({ path: `${CAPTURAS}/wr-adivina.png` });
   await p.waitForTimeout(1200);
+  if (CAPTURAS) await p.screenshot({ path: `${CAPTURAS}/wr-adivina.png` });
   ok(await diapo(p) === q.id, "no avanza hasta que contestas");
   await p.click(`.anio-opcion[data-anio-opcion="${q.correcta}"]`);
   await p.waitForTimeout(250);
