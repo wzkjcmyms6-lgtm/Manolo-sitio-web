@@ -21,6 +21,7 @@ const R = window.ResumenMotor, Y = window.ResumenAnio, F = window.ResumenFuentes
 if (!R || !Y || !F) return;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CLAVE = "manolo.anio.visto";   // el año cuya tarjeta cerraste en Inicio
+const CLAVE_LIBRO = "manolo.anio.libro";   // tu año como un libro, escrito con la IA (D-174): { año: libro }
 const MESES_CORTOS = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
 const CONFETI = ["#ff7a30", "#ffb84d", "#c58cff", "#4cc38a", "#4da3ff", "#ff6b7a", "#ffffff"];
 // Un número que se puede animar: 1.234 · 412,6 · 85 % · +12,3 %.
@@ -34,6 +35,22 @@ function hoyLocal() {
 }
 const fechaCorta = f => `${Number(f.slice(8, 10))} de ${R.MESES_LARGOS[Number(f.slice(5, 7)) - 1]}`;
 function leerVisto() { try { return localStorage.getItem(CLAVE) || ""; } catch (e) { return ""; } }
+// El libro que escribió la IA para un año (se guarda en el teléfono: no se
+// paga dos veces por el mismo).
+function leerLibroIA(a) {
+  try {
+    const l = (JSON.parse(localStorage.getItem(CLAVE_LIBRO) || "{}") || {})[a];
+    return l && l.titulo && Array.isArray(l.capitulos) && l.capitulos.length ? l : null;
+  } catch (e) { return null; }
+}
+function guardarLibroIA(a, l) {
+  try {
+    const todo = JSON.parse(localStorage.getItem(CLAVE_LIBRO) || "{}") || {};
+    todo[a] = l;
+    localStorage.setItem(CLAVE_LIBRO, JSON.stringify(todo));
+  } catch (e) { /* sin almacenamiento: queda mientras está abierto */ }
+}
+const usd = x => (x < 0.005 ? "menos de un centavo de dólar" : `US$ ${x.toFixed(2).replace(".", ",")}`);
 function guardarVisto(a) { try { localStorage.setItem(CLAVE, String(a)); } catch (e) { /* sin almacenamiento */ } }
 // La tarjeta de Inicio: en diciembre, este año; en enero, el que terminó.
 function anioTarjeta(h) {
@@ -115,9 +132,33 @@ function relacionesHtml(rs) {
   return `<ul class="anio-rel">${rs.map(r => `<li><span class="anio-rel-emoji" aria-hidden="true">${esc(r.emoji || "💬")}</span>
     <span class="anio-rel-area">${esc(r.nombre)}</span><b class="anio-rel-tag">${esc(r.etiqueta)}</b><span class="anio-rel-porque">${esc(r.porque)}</span></li>`).join("")}</ul>`;
 }
+// l: el de las reglas ({ titulo, capitulos: [{ titulo, texto }] }) o el de
+// la IA (los capítulos con su etapa y su nombre, y un cierre).
 function libroHtml(l) {
   return `<h2 class="anio-libro-t">${esc(l.titulo)}</h2>
-    <ol class="anio-capitulos">${l.capitulos.map(c => `<li><b>${esc(c.titulo)}</b><p>${esc(c.texto)}</p></li>`).join("")}</ol>`;
+    <ol class="anio-capitulos">${l.capitulos.map(c => `<li><b>${esc(c.titulo)}</b><p>${c.nombre ? `<strong>${esc(c.nombre)}.</strong> ` : ""}${esc(c.texto)}</p></li>`).join("")}</ol>
+    ${l.cierre ? `<p class="anio-libro-cierre">${esc(l.cierre)}</p>` : ""}`;
+}
+// El libro de la IA, como lo muestra libroHtml (y la imagen de compartir).
+const libroDeIA = l => ({ titulo: l.titulo, cierre: l.cierre || "",
+  capitulos: l.capitulos.map((c, k) => ({ titulo: `Capítulo ${k + 1}${c.etapa ? ` · ${c.etapa}` : ""}`, nombre: c.titulo, texto: c.texto })) });
+// Escribirlo con la IA (D-174): el botón, lo que costó y ver uno u otro.
+function iaLibroHtml(st, y) {
+  const l = st.libro || {}, p = [];
+  const viejo = l.guardado && l.guardado.hasta && y.hasta && l.guardado.hasta < y.hasta;
+  if (l.escribiendo) p.push(`<button type="button" class="hb-wr-btn is-sec anio-ia-btn" disabled aria-busy="true">Escribiendo…</button>`);
+  else {
+    if (l.guardado) {
+      p.push(`<p class="anio-ia-nota">${l.ver ? `Escrito con la IA${l.guardado.costo != null ? ` · costó ${esc(usd(l.guardado.costo))}` : ""}.` : "Escrito con las reglas de Manolo."}</p>`,
+        `<button type="button" class="hb-wr-btn is-sec anio-ia-btn" data-anio-libro-ver>${l.ver ? "Ver el de Manolo" : "Ver el de la IA"}</button>`);
+    }
+    if (l.puede && (!l.guardado || viejo)) {
+      p.push(`<button type="button" class="hb-wr-btn is-sec anio-ia-btn" data-anio-libro-ia><span aria-hidden="true">✨</span> ${l.guardado ? "Escribirlo de nuevo con la IA" : "Escribirlo con la IA"}</button>`);
+      if (!l.guardado) p.push(`<p class="anio-ia-nota">A la IA solo le llegan las cifras de tu año (ni montos ni nombres). Cuesta unos centavos de dólar.</p>`);
+    } else if (!l.guardado && l.sinInternet) p.push(`<p class="anio-ia-nota">Para escribirlo con la IA hace falta internet.</p>`);
+  }
+  if (l.error) p.push(`<p class="anio-ia-error">${esc(l.error)}</p>`);
+  return p.length ? `<div class="anio-ia">${p.join("")}</div>` : "";
 }
 function maquinaHtml(m) {
   const ult = m.anios.length - 1;
@@ -152,7 +193,10 @@ function slideHtml(s, y, anios, st) {
     `<button type="button" class="hb-wr-btn is-sec anio-voltear" data-anio-voltear aria-pressed="${st.vuelta ? "true" : "false"}">Dar vuelta la carta</button>`);
   if (s.tipo === "recibo" && s.recibo) p.push(reciboHtml(s.recibo, y));
   if (s.tipo === "relaciones" && s.relaciones) p.push(relacionesHtml(s.relaciones));
-  if (s.tipo === "libro" && s.libro) p.push(libroHtml(s.libro));
+  if (s.tipo === "libro" && s.libro) {
+    const l = st.libro || {};
+    p.push(libroHtml(l.guardado && l.ver ? libroDeIA(l.guardado) : s.libro), iaLibroHtml(st, y));
+  }
   if (s.tipo === "maquina" && s.maquina) p.push(maquinaHtml(s.maquina));
   if (s.numeros) p.push(`<div class="anio-numeros">${s.numeros.map(n => `<div><b>${cifra(n.valor)}</b><span>${esc(n.etiqueta)}</span></div>`).join("")}</div>`);
   if (s.barras && s.barras.some(b => b.valor > 0)) {
@@ -220,8 +264,11 @@ function abrir(anioN) {
   vista = {
     el, slides, i: -1, anterior: document.activeElement, y, anios: anios.includes(a) ? anios : [a].concat(anios),
     auto, dur: 0, pausa: false, retenido: false, oculto: !!document.hidden, esperando: false, enfocado: false,
-    respuestas: {}, vueltas: {}, fotos: {}, toque: null, tRetener: 0, sinClic: 0
+    respuestas: {}, vueltas: {}, fotos: {}, toque: null, tRetener: 0, sinClic: 0,
+    libro: { guardado: leerLibroIA(a), ver: !!leerLibroIA(a), escribiendo: false, error: "" }
   };
+  // ¿Se puede escribir tu libro con la IA? (el puente contesta una vez por sesión)
+  if (window.RopaIA && RopaIA.puente && RopaIA.puente() && y.wrapped && y.wrapped.ia) RopaIA.quien();
   el.addEventListener("click", clic);
   el.addEventListener("pointerdown", apretar);
   el.addEventListener("pointermove", mover);
@@ -240,7 +287,15 @@ function abrir(anioN) {
 }
 function estadoDe(s) {
   const v = vista;
-  return { respuesta: v.respuestas[s.id], vuelta: !!v.vueltas[s.id], foto: s.carta && s.carta.foto ? v.fotos[s.carta.foto.id] : null, auto: v.auto };
+  const st = { respuesta: v.respuestas[s.id], vuelta: !!v.vueltas[s.id], foto: s.carta && s.carta.foto ? v.fotos[s.carta.foto.id] : null, auto: v.auto };
+  if (s.tipo === "libro") {
+    const I = window.RopaIA, ia = !!(v.y.wrapped && v.y.wrapped.ia);
+    st.libro = Object.assign({}, v.libro, {
+      puede: !!(ia && I && I.libroDelAnio && I.libroDelAnio() && navigator.onLine !== false),
+      sinInternet: !!(ia && I && I.sinInternet && I.sinInternet())
+    });
+  }
+  return st;
 }
 function ir(i, otraVez) {
   if (!vista) return;
@@ -296,7 +351,7 @@ function reiniciarBarra() {
 }
 function parada() {
   const v = vista;
-  return !v || !v.auto || v.pausa || v.retenido || v.oculto || v.esperando || v.enfocado;
+  return !v || !v.auto || v.pausa || v.retenido || v.oculto || v.esperando || v.enfocado || v.libro.escribiendo;
 }
 function actualizar() {
   const v = vista;
@@ -405,6 +460,8 @@ function clic(e) {
   const op = e.target.closest("[data-anio-opcion]");
   if (op) { responder(Number(op.dataset.anioOpcion)); return; }
   if (e.target.closest("[data-anio-voltear]")) { voltear(); return; }
+  if (e.target.closest("[data-anio-libro-ia]")) { escribirLibro(); return; }
+  if (e.target.closest("[data-anio-libro-ver]")) { v.libro.ver = !v.libro.ver; ir(v.i, true); enfocarLibro(); return; }
   const z = e.target.closest("[data-anio-paso]");
   if (z) { ir(v.i + Number(z.dataset.anioPaso)); return; }
   const irA = e.target.closest("[data-anio-ir]");
@@ -420,7 +477,13 @@ function clic(e) {
     return;
   }
   if (e.target.closest("[data-anio-compartir]")) {
-    const s = v.slides[v.i], st = estadoDe(s);
+    let s = v.slides[v.i];
+    const st = estadoDe(s);
+    // El libro que ves: el de la IA o el de las reglas.
+    if (s.tipo === "libro" && v.libro.guardado && v.libro.ver) {
+      const l = libroDeIA(v.libro.guardado);
+      s = Object.assign({}, s, { libro: { titulo: l.titulo, cierre: l.cierre, capitulos: l.capitulos.map(c => ({ titulo: c.titulo, texto: c.nombre ? `${c.nombre}. ${c.texto}` : c.texto })) } });
+    }
     compartir(I && I.planDiapositiva ? c => I.planDiapositiva(s, c, v.y.anio, { foto: fotoLista(s), vuelta: st.vuelta }) : null, `mi-${v.y.anio}-${s.id}.png`);
     return;
   }
@@ -439,6 +502,44 @@ function responder(k) {
   if (k === s.adivina.correcta) confeti();
   const r = v.el.querySelector(".anio-resultado");
   if (r) r.focus({ preventScroll: true });
+}
+
+// ---- Tu año como un libro, con la IA (D-174) ----
+// Solo le llegan las cifras del año (y.wrapped.ia: nada de nombres, títulos
+// ni montos). Mientras escribe, la historia no avanza; lo que escribió se
+// guarda en el teléfono para ese año y se puede volver al de las reglas. Si
+// falla, queda el de las reglas (y dice lo que costó, si costó algo).
+async function escribirLibro() {
+  const v = vista, I = window.RopaIA;
+  if (!v || !I || !I.escribirLibro || !v.y.wrapped || !v.y.wrapped.ia || v.libro.escribiendo) return;
+  const cifras = v.y.wrapped.ia;
+  v.libro.escribiendo = true;
+  v.libro.error = "";
+  ir(v.i, true);
+  try {
+    const j = await I.escribirLibro(cifras);
+    if (vista !== v) return;
+    const l = j && j.libro;
+    if (!l || !l.titulo || !Array.isArray(l.capitulos) || !l.capitulos.length) throw new Error("La IA contestó algo raro. Intenta de nuevo.");
+    v.libro.guardado = {
+      titulo: String(l.titulo), cierre: String(l.cierre || ""), hasta: v.y.hasta, costo: typeof j.costo === "number" ? j.costo : null,
+      capitulos: l.capitulos.slice(0, cifras.etapas.length).map((c, k) => ({ etapa: cifras.etapas[k].nombre, titulo: String(c.titulo || ""), texto: String(c.texto || "") }))
+    };
+    v.libro.ver = true;
+    guardarLibroIA(v.y.anio, v.libro.guardado);
+  } catch (e) {
+    if (vista !== v) return;
+    const costo = e && e.datos && typeof e.datos.costo === "number" ? e.datos.costo : null;
+    v.libro.error = `${(e && e.message) || "La IA no pudo. Intenta de nuevo."}${costo != null ? ` (Costó ${usd(costo)}.)` : ""} Queda el de Manolo.`;
+  }
+  v.libro.escribiendo = false;
+  if (vista !== v) return;
+  if (v.slides[v.i].tipo === "libro") { ir(v.i, true); enfocarLibro(); } else actualizar();
+}
+// Después de escribirlo o de cambiar de versión, el foco va al título (VoiceOver lo lee).
+function enfocarLibro() {
+  const t = vista && vista.el.querySelector(".anio-libro-t");
+  if (t) { t.setAttribute("tabindex", "-1"); t.focus({ preventScroll: true }); }
 }
 
 // ---- Las cartas ----
@@ -554,6 +655,8 @@ document.addEventListener("click", e => {
   const l = e.target.closest("[data-anio-listo]");
   if (l) { guardarVisto(l.dataset.anioListo); renderTarjeta(); }
 });
+// Cuando el puente contesta (¿se puede escribir con la IA?), la historia del libro se actualiza.
+if (window.RopaIA && RopaIA.alCambiar) RopaIA.alCambiar(() => { if (vista && vista.slides[vista.i].tipo === "libro" && !vista.libro.escribiendo) ir(vista.i, true); });
 window.addEventListener("hashchange", () => setTimeout(renderTarjeta, 0));
 F.alCambiar(renderTarjeta);
 setTimeout(renderTarjeta, 0);

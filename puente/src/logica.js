@@ -1157,3 +1157,69 @@ export function instruccionesFoto() {
 }
 const NOMBRE_CONC = { extrait: "Extrait de Parfum", parfum: "Parfum", elixir: "Elixir", edp: "Eau de Parfum", edt: "Eau de Toilette", edc: "Eau de Cologne", colonia: "Colonia", body: "Body mist" };
 export const textoFoto = p => `Perfume: ${p.nombre}${p.marca ? `, de ${p.marca}` : ""}${NOMBRE_CONC[p.concentracion] ? ` (${NOMBRE_CONC[p.concentracion]})` : ""}.\n¿Esta foto es su frasco?`;
+
+// ---- "Tu año como un libro" con la IA (D-174) ----
+// A la IA le llegan solo cifras del año y de cada etapa ("996 km corriendo",
+// "el 75 % de tus hábitos cumplidos"): nada de nombres, títulos, comentarios
+// ni montos. Escribe el título, un capítulo por etapa y una frase de cierre.
+export const TIPOS_ANIO = ["Atleta constante", "Lector de fondo", "Constante de hierro", "Madrugador de hierro", "Estratega del ahorro",
+  "Coleccionista de aromas", "Con estilo propio", "Explorador", "Todoterreno"];
+export const MAX_ETAPAS = 4, MAX_CIFRAS = 10;
+export const ESQUEMA_LIBRO = {
+  type: "object",
+  additionalProperties: false,
+  required: ["titulo", "capitulos", "cierre"],
+  properties: {
+    titulo: { type: "string", description: "El título del libro de su año, corto (hasta 70 letras)" },
+    capitulos: {
+      type: "array",
+      description: "Uno por cada etapa que te paso, en el mismo orden",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["titulo", "texto"],
+        properties: {
+          titulo: { type: "string", description: "El nombre del capítulo (hasta 50 letras), sin número ni meses" },
+          texto: { type: "string", description: "Una o dos frases (hasta 200 letras) con las cifras de esa etapa" }
+        }
+      }
+    },
+    cierre: { type: "string", description: "Una frase para cerrar el año (hasta 140 letras)" }
+  }
+};
+// Una cifra: letras, números y poco más (nada de comillas ni montos), con un número.
+const CIFRA = /^[\p{L}\d .,%]{3,60}$/u;
+const cifras = v => (Array.isArray(v) ? v : []).map(t => corto(t, 80)).filter((t, i, a) => CIFRA.test(t) && /\d/.test(t) && !/\bbs\b|\$|\busd\b|d[oó]lar/i.test(t) && a.indexOf(t) === i).slice(0, MAX_CIFRAS);
+export function entradaLibro(c) {
+  const o = obj(c);
+  const anio = Number(o.anio);
+  if (!Number.isInteger(anio) || anio < 2000 || anio > 2100) return null;
+  const etapas = (Array.isArray(o.etapas) ? o.etapas : []).slice(0, MAX_ETAPAS)
+    .map(e => ({ nombre: corto(obj(e).nombre, 30), cifras: cifras(obj(e).cifras) }))
+    .filter(e => /^[\p{L} ]{3,30}$/u.test(e.nombre) && e.cifras.length);
+  if (!etapas.length) return null;
+  return { anio, completo: o.completo === true, cifras: cifras(o.cifras), etapas, tipo: TIPOS_ANIO.includes(o.tipo) ? o.tipo : "" };
+}
+export function textoLibro(e) {
+  return [`Mi año ${e.anio}${e.completo ? "" : " (todavía no termina)"}.`,
+    e.cifras.length ? `En todo el año: ${e.cifras.join(", ")}.` : "",
+    e.tipo ? `Mi tipo del año: ${e.tipo}.` : "",
+    `Las etapas:\n${e.etapas.map((x, i) => `${i + 1}. ${x.nombre}: ${x.cifras.join(", ")}.`).join("\n")}`,
+    `Escribe el libro de mi año: el título, un capítulo por etapa (en el mismo orden, ${e.etapas.length}) y una frase de cierre.`].filter(Boolean).join("\n\n");
+}
+export function instruccionesLibro() {
+  return `Escribes "el libro del año" de una persona con lo que anotó en su app personal (hábitos, ejercicio, lectura, la Biblia, perfumes, lugares). Te paso solo cifras: las del año y las de cada etapa.
+
+Reglas:
+- titulo: un título corto, cálido y con un toque de humor, como el de un libro, sobre lo que más pesó en el año. Hasta 70 letras.
+- capitulos: exactamente uno por etapa, en el mismo orden. titulo: el nombre del capítulo, corto (hasta 50 letras), sin el número ni los meses. texto: una o dos frases que cuenten esa etapa con sus cifras (hasta 200 letras).
+- cierre: una frase para cerrar el año (hasta 140 letras).
+- Usa las cifras tal cual te las paso: no inventes otras, ni lugares, ni nombres, ni cosas que no están.
+- Español simple, hablándole de tú. Sin exagerar ni adular, sin emojis, sin consejos de salud ni de dinero.`;
+}
+export function limpiarLibro(x, n) {
+  const o = obj(x);
+  const capitulos = (Array.isArray(o.capitulos) ? o.capitulos : []).slice(0, n || MAX_ETAPAS)
+    .map(c => ({ titulo: corto(obj(c).titulo, 60), texto: corto(obj(c).texto, 240) })).filter(c => c.texto);
+  return { titulo: corto(o.titulo, 80), capitulos, cierre: corto(o.cierre, 160) };
+}

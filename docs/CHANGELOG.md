@@ -1,5 +1,14 @@
 # Cambios
 
+## 2026-12-07 · «Tu año como un libro», escrito por la IA
+- En la historia "Tu año como un libro", **"Escribirlo con la IA"**: la IA
+  escribe el título, un capítulo por cada etapa del año y una frase de
+  cierre. **Solo le llegan las cifras de tu año** (km, entrenos, páginas, %
+  de hábitos…): nada de nombres, títulos ni plata.
+- Te dice cuánto costó (unos centavos de dólar, del mismo tope de la IA) y
+  queda guardado en tu teléfono: no se paga dos veces. Con "Ver el de
+  Manolo" vuelves al de siempre.
+
 ## 2026-12-07 · «Tu año» ahora es un Wrapped
 - **Historias que avanzan solas**, como en el teléfono, con el botón de
   **Pausa** siempre arriba. Mantén apretado para pausar, desliza para pasar

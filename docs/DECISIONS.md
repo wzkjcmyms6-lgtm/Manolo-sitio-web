@@ -3272,3 +3272,27 @@ aparte). Consecuencia: 33 historias con un año lleno; nada nuevo en
 Firestore. Pruebas: `npm test` 906, E2E nueva `wrapped` (67) y `resumenes`
 (con "menos movimiento"); Lighthouse 100 de accesibilidad en 17 historias,
 en oscuro y en claro.
+
+**D-174 (2026-12-07) · «Tu año como un libro» con la IA (opcional).** Fase 6
+del Wrapped (`docs/WRAPPED_PROMPT.md`, punto 5). (1) **A la IA solo le llegan
+cifras**: `WrappedMotor.paraIA(y, d)` arma las del año y las de cada trimestre
+("996 km corriendo", "el 79 % de tus hábitos cumplidos", "24 veces con
+perfume") y tu tipo del año; nada de nombres, títulos de libros, lugares,
+comentarios, Finanzas ni montos. El puente (versión 12, instalado) las revisa
+otra vez (`entradaLibro`: letras, números, espacios, puntos, comas y %, con
+un número, sin Bs ni $; hasta 4 etapas y 10 cifras) y no le dice a la IA el
+nombre de la app. (2) La IA escribe el título, un capítulo por etapa (su
+nombre y una o dos frases con esas cifras) y una frase de cierre (esquema
+estricto, esfuerzo bajo, unos US$ 0,01, del mismo tope del mes). (3) **En la
+app**: en la historia "Tu año como un libro", "Escribirlo con la IA" (solo si
+el puente lo tiene y hay internet; sin internet lo dice); mientras escribe,
+"Escribiendo…" y la historia no avanza; después, el de la IA con "Escrito con
+la IA · costó US$ 0,01" y "Ver el de Manolo" (y volver). Se guarda en el
+teléfono para ese año (`manolo.anio.libro`): al abrir de nuevo no se paga otra
+vez; si el año siguió, "Escribirlo de nuevo con la IA". Si falla (el tope, sin
+crédito, sin conexión), dice qué pasó (y lo que costó, si costó) y queda el de
+las reglas. Compartir lleva el que ves. Alternativas: escribirlo solo al
+abrir (gastaría sin que lo pidas); mandarle a la IA los textos de las reglas
+(llevan títulos de libros); guardarlo en Firestore (no hace falta: es un
+texto que se puede volver a pedir). Pruebas: `resumen-anio` +1, la lógica del
+puente +1, el Worker 16 (+1), E2E `wrapped` 80 (+13, con un puente de mentira).

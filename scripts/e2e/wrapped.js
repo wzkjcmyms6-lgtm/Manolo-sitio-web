@@ -17,6 +17,11 @@
 // 5. Compartir: la imagen de una carta y la de un recibo (1080 × 1920, sin
 //    montos de dinero).
 // 6. Menos movimiento: no avanza solo, sin Pausa y la barra llena.
+// 7. Tu año como un libro con la IA (D-174, con un puente de mentira): sin
+//    puente no hay botón; al puente solo le llegan cifras (ni títulos ni
+//    montos); "Escribiendo…", lo que escribió con lo que costó, el foco en
+//    el título, "Ver el de Manolo" y volver; se guarda (al abrir de nuevo no
+//    se paga otra vez); compartirlo; si falla, el aviso y queda el de reglas.
 // Uso: node scripts/e2e/wrapped.js [carpeta-para-capturas]
 const fs = require("fs");
 const { chromium, servidor, abrir: abrirBase, ok, terminar, auditarContraste } = require("./comun.js");
@@ -159,8 +164,9 @@ async function hacerSemilla(browser, base) {
   return semilla(minis);
 }
 
+// o.puente: la dirección de un puente de mentira (si no, sin puente).
 async function abrir(browser, base, seed, o) {
-  const p = await abrirBase(browser, base, { __SEED__: seed }, Object.assign({ hash: "#inicio", zona: ZONA, fecha: FECHA, init: dibujo }, o));
+  const p = await abrirBase(browser, base, Object.assign({ __SEED__: seed }, o && o.puente ? { "manolo.puente": o.puente } : {}), Object.assign({ hash: "#inicio", zona: ZONA, fecha: FECHA, init: dibujo }, o));
   for (let k = 0; k < 30 && !(await p.$eval("body", b => getComputedStyle(b).display).catch(() => "")); k++) await p.waitForTimeout(100);
   await p.waitForTimeout(2200);
   // La foto grande de Bleu, guardada en el teléfono (IndexedDB), como cuando la sacas.
@@ -196,7 +202,7 @@ async function recorrer(p, carpeta, sufijo, contraste) {
         .map(b => ({ t: (b.getAttribute("aria-label") || b.innerText).trim().slice(0, 20), h: Math.round(b.getBoundingClientRect().height), w: Math.round(b.getBoundingClientRect().width) }))
         .filter(b => b.h < 44 || b.w < 44);
       const s = window.ResumenAnioUI.diapositiva();
-      return { id: el.dataset.diapo, tipo: el.dataset.tipo || "", tema: el.dataset.tema, cuenta: el.querySelector(".hb-wr-cuenta").textContent, adivina: !!s.adivina,
+      return { id: el.dataset.diapo, tipo: el.dataset.tipo || "", tema: el.dataset.tema, cuenta: el.querySelector(".hb-wr-cuenta").textContent, adivina: !!s.adivina, ia: !!sl.querySelector("[data-anio-libro-ia]"),
         texto: sl.innerText.replace(/\s+/g, " ").trim(), ancho, arriba: primero.top >= r.top - 1, chicos, compartir: !!sl.querySelector("[data-anio-compartir]") };
     });
     if (contraste) v.contraste = await p.evaluate(auditarContraste);
@@ -232,6 +238,7 @@ async function fase1(browser, base, seed, ancho, alto, esquema) {
   ok(gastos && /Bs\s?\d/.test(gastos.texto) && /%/.test(gastos.texto) && /Solo para ti/.test(gastos.texto), "el recibo de tus gastos: montos y % en pantalla, «Solo para ti»");
   const inv = vs.find(v => v.id === "inversiones");
   ok(inv && /Solo para ti/.test(inv.texto), "Inversiones: «Solo para ti»");
+  ok(vs.find(v => v.id === "libro") && !vs.some(v => v.ia), "sin puente, tu libro sin el botón de la IA");
   ok(!p.errores.length, `sin errores de página${p.errores.length ? `: ${p.errores[0]}` : ""}`);
   await p.context().close();
   return vs;
@@ -402,17 +409,115 @@ async function fase3(browser, base, seed) {
   await p.context().close();
 }
 
+// ---------- 7. Tu año como un libro con la IA (D-174) ----------
+const PUENTE = "https://puente.prueba";
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
+// Un puente de mentira: contesta /quien (versión 12) y /libro con `respuesta(cuerpo)`.
+function puenteFalso(respuesta) {
+  const est = { pedidos: [] };
+  est.libros = () => est.pedidos.filter(x => x.ruta === "/libro");
+  est.rutas = async ctx => {
+    await ctx.route(`${PUENTE}/**`, async route => {
+      const req = route.request();
+      if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+      const u = new URL(req.url());
+      const cuerpo = req.postData() ? JSON.parse(req.postData()) : null;
+      est.pedidos.push({ ruta: u.pathname, latidos: u.searchParams.get("latidos"), auth: req.headers().authorization, cuerpo });
+      const json = (status, c) => route.fulfill({ status, headers: CORS, contentType: "application/json", body: JSON.stringify(c) });
+      if (u.pathname === "/quien") return json(200, { permitido: true, uid: "test", lista: true, version: 12, gasto: { mes: "2026-12", usd: 0.4, veces: 5, tope: 8 } });
+      if (u.pathname === "/libro") { await new Promise(r => setTimeout(r, 700)); return json(200, respuesta(cuerpo)); }
+      return json(404, { error: "ruta" });
+    });
+  };
+  return est;
+}
+const LIBRO_IA = c => ({
+  libro: { titulo: "El año en que no paraste", capitulos: c.etapas.map((e, k) => ({ titulo: `Capítulo de prueba ${k + 1}`, texto: `${e.cifras[0]}, y lo demás.` })), cierre: "Lo que repites te arma." },
+  costo: 0.0123, gasto: { mes: "2026-12", usd: 0.41, veces: 6, tope: 8 }
+});
+async function alLibro(p) {
+  for (let k = 0; k < 40 && await diapo(p) !== "libro"; k++) await p.keyboard.press("ArrowRight");
+  await p.waitForTimeout(200);
+}
+async function fase4(browser, base, seed) {
+  console.log("\nEl Wrapped: tu año como un libro con la IA (puente de mentira)");
+  const est = puenteFalso(LIBRO_IA);
+  let p = await abrir(browser, base, seed, { ancho: 390, alto: 844, menosMovimiento: true, puente: PUENTE, rutas: est.rutas });
+  await verAnio(p);
+  await alLibro(p);
+  const reglas = await txt(p, ".anio-libro-t");
+  await p.waitForSelector("[data-anio-libro-ia]", { timeout: 6000 }).catch(() => {});
+  const b = await p.$eval("[data-anio-libro-ia]", x => ({ t: x.innerText.trim(), h: x.getBoundingClientRect().height })).catch(() => null);
+  ok(b && /Escribirlo con la IA/.test(b.t) && b.h >= 44 && /solo le llegan las cifras/.test(await txt(p, ".anio-ia")), `con el puente: «Escribirlo con la IA» (${b && Math.round(b.h)} px) y que solo van cifras`);
+  if (CAPTURAS) await p.screenshot({ path: `${CAPTURAS}/wr-libro-boton.png` });
+  await p.click("[data-anio-libro-ia]");
+  await p.waitForTimeout(150);
+  ok(/Escribiendo/.test(await txt(p, ".anio-ia")) && await p.$eval(".anio-ia-btn", x => x.disabled), "«Escribiendo…» mientras la IA piensa");
+  await p.waitForFunction(() => /Escrito con la IA/.test((document.querySelector(".anio-ia") || {}).innerText || ""), null, { timeout: 8000 }).catch(() => {});
+  const r = await p.evaluate(() => ({ t: document.querySelector(".anio-libro-t").innerText, caps: Array.from(document.querySelectorAll(".anio-capitulos li")).map(li => li.innerText.replace(/\s+/g, " ")),
+    cierre: (document.querySelector(".anio-libro-cierre") || {}).innerText || "", nota: document.querySelector(".anio-ia").innerText.replace(/\s+/g, " "), foco: document.activeElement && document.activeElement.classList.contains("anio-libro-t") }));
+  ok(r.t === "El año en que no paraste" && /^CAPÍTULO 1 · ENERO A MARZO Capítulo de prueba 1\. /i.test(r.caps[0]) && r.cierre === "Lo que repites te arma." && /costó US\$ 0,01/.test(r.nota) && r.foco,
+    `lo que escribió la IA, lo que costó y el foco en el título («${r.t}» · ${r.caps[0]} · ${r.nota})`);
+  if (CAPTURAS) await p.screenshot({ path: `${CAPTURAS}/wr-libro-ia.png` });
+  // Lo que le llegó al puente: solo cifras.
+  const pedido = est.libros()[0];
+  const titulos = await p.evaluate(() => (window.LibrosDatos && window.LibrosDatos.lista ? window.LibrosDatos.lista().map(l => l.titulo) : []));
+  const todo = JSON.stringify(pedido && pedido.cuerpo);
+  ok(pedido && pedido.latidos === "1" && /^Bearer /.test(pedido.auth || "") && pedido.cuerpo.anio === 2026 && pedido.cuerpo.etapas.length >= 3 && /km corriendo/.test(todo)
+    && !/Bs|\$|«|»|Bleu|Jean|Café del Sol/.test(todo) && titulos.length && titulos.every(t => !todo.includes(t)),
+    `al puente solo le llegan cifras (${pedido && pedido.cuerpo.etapas[0].cifras.slice(0, 3).join(" · ")})`);
+  // Ver el de Manolo y volver.
+  await p.click("[data-anio-libro-ver]");
+  await p.waitForTimeout(200);
+  const deManolo = await txt(p, ".anio-libro-t");
+  await p.click("[data-anio-libro-ver]");
+  await p.waitForTimeout(200);
+  ok(deManolo === reglas && /^El año de/.test(deManolo) && (await txt(p, ".anio-libro-t")) === "El año en que no paraste", `«Ver el de Manolo» (${deManolo}) y «Ver el de la IA»`);
+  // Compartirlo.
+  const [d] = await Promise.all([p.waitForEvent("download", { timeout: 15000 }).catch(() => null), p.click("[data-anio-compartir]")]);
+  if (d && CAPTURAS) await d.saveAs(`${CAPTURAS}/wr-img-libro-ia.png`);
+  ok(d && d.suggestedFilename() === "mi-2026-libro.png", "compartir tu libro (el de la IA)");
+  // Al abrir de nuevo: el de la IA, sin pagar otra vez.
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(400);
+  await p.evaluate(() => window.ResumenAnioUI.abrir(2026));
+  await p.waitForTimeout(400);
+  await alLibro(p);
+  ok((await txt(p, ".anio-libro-t")) === "El año en que no paraste" && est.libros().length === 1, "al abrirlo de nuevo, el de la IA (sin otro pedido)");
+  ok(!p.errores.length, `sin errores de página${p.errores.length ? `: ${p.errores[0]}` : ""}`);
+  await p.context().close();
+
+  // Si la IA no puede (el tope del mes): lo dice y queda el de Manolo.
+  const mal = puenteFalso(() => ({ error: "tope", mensaje: "Llegaste al tope del mes (US$ 8). La IA vuelve el mes que viene, o sube el tope en Ajustes de Ropa." }));
+  p = await abrir(browser, base, seed, { ancho: 390, alto: 844, menosMovimiento: true, puente: PUENTE, rutas: mal.rutas });
+  await verAnio(p);
+  await alLibro(p);
+  await p.waitForSelector("[data-anio-libro-ia]", { timeout: 6000 }).catch(() => {});
+  await p.click("[data-anio-libro-ia]");
+  await p.waitForSelector(".anio-ia-error", { timeout: 8000 }).catch(() => {});
+  const e = await txt(p, ".anio-ia-error");
+  ok(/Llegaste al tope del mes/.test(e) && /Queda el de Manolo\./.test(e) && /^El año de/.test(await txt(p, ".anio-libro-t")) && await p.$("[data-anio-libro-ia]") !== null, `si falla, el aviso y queda el de Manolo («${e.slice(0, 40)}…»)`);
+  ok(!p.errores.length, `sin errores de página${p.errores.length ? `: ${p.errores[0]}` : ""}`);
+  await p.context().close();
+}
+
 // Para otras herramientas (Lighthouse): la semilla, abrir y ver el año.
-module.exports = { hacerSemilla, abrir, verAnio, HOY, FECHA };
+module.exports = { hacerSemilla, abrir, verAnio, HOY, FECHA, PUENTE, puenteFalso, LIBRO_IA };
 if (require.main === module) (async () => {
   const srv = await servidor();
   const base = `http://localhost:${srv.address().port}`;
   const browser = await chromium.launch();
   const seed = await hacerSemilla(browser, base);
-  await fase1(browser, base, seed, 390, 844, "dark");
-  await fase1(browser, base, seed, 390, 844, "light");
-  await fase1(browser, base, seed, 320, 568, "dark");
-  await fase2(browser, base, seed);
-  await fase3(browser, base, seed);
+  // SOLO=4 node scripts/e2e/wrapped.js → solo esa parte (para ir más rápido).
+  const solo = process.env.SOLO ? process.env.SOLO.split(",") : null;
+  const toca = n => !solo || solo.includes(String(n));
+  if (toca(1)) {
+    await fase1(browser, base, seed, 390, 844, "dark");
+    await fase1(browser, base, seed, 390, 844, "light");
+    await fase1(browser, base, seed, 320, 568, "dark");
+  }
+  if (toca(2)) await fase2(browser, base, seed);
+  if (toca(3)) await fase3(browser, base, seed);
+  if (toca(4)) await fase4(browser, base, seed);
   await terminar(browser, srv);
 })();

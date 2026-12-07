@@ -1,6 +1,20 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-07 (Tu año como un libro con la IA, D-174): `npm test` → **908**
+  (`resumen-anio` +1: lo que se le pasa a la IA son solo cifras —lo que el
+  puente acepta, sin títulos de libros ni Finanzas—; `puente-logica` +1: la
+  entrada —sin montos, comillas ni etiquetas; hasta 4 etapas—, el texto sin
+  el nombre de la app, el esquema estricto y la limpieza). El Worker: **16**
+  (+1: solo cifras a la IA, esquema y esfuerzo bajo, lo que costó, sin
+  capítulos es 502 y el tope no llama a la IA). E2E `wrapped` **80** (+13,
+  con un puente de mentira: sin puente no hay botón; "Escribirlo con la IA"
+  de 44 px; "Escribiendo…"; el título, los capítulos, el cierre, lo que costó
+  y el foco en el título; al puente solo cifras, con tu token y latidos; "Ver
+  el de Manolo" y volver; compartirlo; al abrir de nuevo, el de la IA sin otro
+  pedido; si falla, el aviso y queda el de Manolo). Lighthouse:
+  accesibilidad **100** en el libro con el botón de la IA, escrito por la IA
+  y con el error, en oscuro y en claro. Puente versión 12, instalado.
 - 2026-12-07 («Tu año» como un Wrapped, D-173): `npm test` → **906**
   (nueva `wrapped-motor` **8**: las adivinanzas —3 enteras, de 15 a 30 %,
   nunca iguales, la verdadera en cualquier lugar, siempre las mismas, sin 0
@@ -894,6 +908,10 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 - [ ] Con VoiceOver: ¿lee cada historia y los botones (Pausa, las opciones,
   "Dar vuelta la carta")?
 - [ ] En modo claro (Ajustes de Manolo › Apariencia › Claro): ¿se lee todo?
+- [ ] "Tu año como un libro" (D-174): toca "Escribirlo con la IA", espera:
+  ¿el título y los capítulos tienen sentido con tu año? ¿Dice cuánto costó?
+  Toca "Ver el de Manolo" y vuelve. Cierra y abre de nuevo: ¿sigue el de la
+  IA (sin volver a pagar)?
 
 **Perfumes: los parecidos (2026-12-05, D-172)**
 - [ ] Abre un perfume y toca "Buscar de nuevo" (o busca uno nuevo). En su

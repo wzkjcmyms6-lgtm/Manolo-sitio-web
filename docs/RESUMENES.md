@@ -195,7 +195,12 @@ Manolo: sus colores, sus letras y sus nombres.
   contra el año pasado.
 - **Tu año como un libro**: un título ("El año de los 996 km corriendo y
   los 5 libros") y un capítulo por trimestre con lo que más pesó ahí. Con
-  reglas (la IA, opcional, va aparte).
+  reglas; y, si quieres, **"Escribirlo con la IA"** (D-174, puente versión
+  12): a la IA solo le llegan cifras del año y de cada trimestre
+  (`WrappedMotor.paraIA`: nada de nombres, títulos ni montos) y escribe el
+  título, los capítulos y una frase de cierre. Dice cuánto costó (unos US$
+  0,01), se guarda en el teléfono para ese año ("manolo.anio.libro") y "Ver el
+  de Manolo" vuelve al de las reglas. Si falla, queda el de las reglas.
 - **Tu tipo del año**: Todoterreno (5 áreas o más, medio año o más) o el de
   tu área más constante (Atleta constante, Lector de fondo, Constante de
   hierro, Madrugador de hierro, Estratega del ahorro, Coleccionista de
@@ -227,4 +232,5 @@ del año). Los días con ropa anotada cuentan como días con algo.
 Ningún campo nuevo en Firestore para los resúmenes (tampoco con el Wrapped:
 las respuestas a las adivinanzas y las cartas que diste vuelta duran lo que
 está abierto). En el teléfono: "manolo.semana.vista" (la semana que ya viste
-en Inicio) y "manolo.anio.visto" (la tarjeta del año que cerraste).
+en Inicio), "manolo.anio.visto" (la tarjeta del año que cerraste) y
+"manolo.anio.libro" (tu año como un libro escrito con la IA, por año).

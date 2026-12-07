@@ -650,3 +650,32 @@ test("perfumes: la foto y las fuentes son solo de ESTE perfume (no de otro que a
   assert.equal(L.imagenDePagina('<meta property="og:title" content="Bleu">', "https://x.com"), "");
   assert.equal(L.imagenDePagina("", "https://x.com"), "");
 });
+
+// ---- "Tu año como un libro" con la IA (D-174) ----
+test("tu año como un libro: solo cifras (sin montos, títulos ni nombres), el esquema estricto y la limpieza", async () => {
+  const L = await cargar();
+  revisarEsquema(L.ESQUEMA_LIBRO, "libro");
+  const e = L.entradaLibro({
+    anio: 2026, completo: false, tipo: "Todoterreno",
+    cifras: ["996 km corriendo", "el 79 % de tus hábitos cumplidos", "Bs 1.200 gastados", "US$ 50 invertidos", "«Dune»", "sin número", "996 km corriendo"],
+    etapas: [{ nombre: "Enero a marzo", cifras: ["240 km corriendo", "36 entrenos", "<b>9</b> libros"] }, { nombre: "Abril<b>", cifras: ["1 km"] },
+      { nombre: "Abril a junio", cifras: [] }, { nombre: "Julio a septiembre", cifras: ["150 km en bici"] }, { nombre: "Octubre a diciembre", cifras: ["3 lugares nuevos"] }, { nombre: "Otra", cifras: ["5 km"] }]
+  });
+  assert.deepEqual(e, { anio: 2026, completo: false, tipo: "Todoterreno", cifras: ["996 km corriendo", "el 79 % de tus hábitos cumplidos"],
+    etapas: [{ nombre: "Enero a marzo", cifras: ["240 km corriendo", "36 entrenos"] }, { nombre: "Julio a septiembre", cifras: ["150 km en bici"] }] },
+    "sin montos, sin comillas ni etiquetas, sin repetir; hasta 4 etapas y solo las que tienen cifras");
+  assert.equal(L.entradaLibro({ anio: 2026, etapas: [] }), null, "sin etapas no hay libro");
+  assert.equal(L.entradaLibro({ anio: "x", etapas: [{ nombre: "Enero a marzo", cifras: ["1 km"] }] }), null);
+  assert.equal(L.entradaLibro({ anio: 2026, tipo: "Hacker", etapas: [{ nombre: "Enero a marzo", cifras: ["1 km"] }] }).tipo, "", "solo los tipos de Manolo");
+  const t = L.textoLibro(e);
+  assert.match(t, /^Mi año 2026 \(todavía no termina\)\.\n\nEn todo el año: 996 km corriendo, el 79 % de tus hábitos cumplidos\.\n\nMi tipo del año: Todoterreno\./);
+  assert.match(t, /1\. Enero a marzo: 240 km corriendo, 36 entrenos\.\n2\. Julio a septiembre: 150 km en bici\./);
+  assert.match(t, /un capítulo por etapa \(en el mismo orden, 2\)/);
+  assert.ok(!/Manolo|Bs|\$/.test(t + L.instruccionesLibro()), "ni el nombre de la app ni montos");
+  assert.match(L.instruccionesLibro(), /no inventes otras/);
+  // La limpieza: hasta las etapas que se pidieron, cortos y sin vacíos.
+  const l = L.limpiarLibro({ titulo: "  El año de los   996 km  ", capitulos: [{ titulo: "Arranque", texto: "240 km y 36 entrenos." }, { titulo: "Vacío", texto: " " }, { titulo: "x", texto: "y".repeat(400) }], cierre: "Nos vemos en 2027.", extra: 1 }, 3);
+  assert.deepEqual([l.titulo, l.capitulos.length, l.capitulos[0], l.capitulos[1].texto.length, l.cierre], ["El año de los 996 km", 2, { titulo: "Arranque", texto: "240 km y 36 entrenos." }, 240, "Nos vemos en 2027."]);
+  assert.equal(L.limpiarLibro({ capitulos: [{ texto: "a" }, { texto: "b" }] }, 1).capitulos.length, 1, "no más capítulos que etapas");
+});
+

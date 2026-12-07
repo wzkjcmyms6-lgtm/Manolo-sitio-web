@@ -9859,6 +9859,16 @@ body.in-bici .topbar-ajustes[data-engranaje="bicicleta"] span { width: 20px; hei
 .anio-capitulos b { display: block; color: var(--wr-suave); font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; }
 .anio-capitulos p { margin: 0.15rem 0 0; font-size: 1.04rem; line-height: 1.4; }
 
+/* Tu año como un libro, con la IA (D-174) */
+.anio-capitulos strong { font-weight: 700; }
+.anio-wrapped .anio-libro-t:focus { outline: none; }   /* el foco va al título al escribirlo (VoiceOver lo lee) */
+.anio-libro-cierre { margin-top: 0.2rem !important; font-family: var(--font-display); font-size: 1.05rem; font-style: italic; line-height: 1.4; }
+.anio-ia { display: flex; flex-direction: column; align-items: flex-start; gap: 0.45rem; margin-top: 0.4rem !important; }
+.anio-ia-btn { display: inline-flex; align-items: center; gap: 0.4rem; }
+.anio-ia-btn[disabled] { opacity: 0.75; cursor: progress; }
+.anio-ia-nota { color: var(--wr-suave); font-size: 0.85rem; line-height: 1.4; }
+.anio-ia-error { font-size: 0.92rem; font-weight: 700; line-height: 1.4; }
+
 /* La máquina del tiempo: año a año */
 .anio-maquina { width: 100%; border-collapse: collapse; margin-top: 0.4rem !important; font-variant-numeric: tabular-nums; }
 .anio-maquina th, .anio-maquina td { padding: 0.5rem 0.3rem; border-bottom: 1px solid var(--wr-pista); text-align: right; font-size: 0.95rem; }

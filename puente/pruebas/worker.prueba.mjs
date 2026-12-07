@@ -121,7 +121,7 @@ test("quién soy: el dueño, la versión y el gasto; los demás no pasan", async
   const r = await pedir(env, "/quien");
   assert.equal(r.status, 200);
   assert.equal(r.json.permitido, true);
-  assert.equal(r.json.version, 11, "11: los perfumes parecidos, con una frase (D-172)");
+  assert.equal(r.json.version, 12, "12: tu año como un libro (D-174)");
   assert.equal(r.json.lista, true);
   assert.equal(r.json.gasto.usd, 0);
   assert.equal(r.headers.get("Access-Control-Allow-Origin"), ORIGEN);
@@ -535,3 +535,37 @@ test("la foto (D-171): solo de las páginas de este perfume, y la IA la mira; si
   assert.equal(revisiones().length, 1, "una sola vez");
   respuestaIA = null;
 });
+
+test("tu año como un libro (D-174): solo cifras a la IA, esquema estricto, esfuerzo bajo; dice cuánto costó y respeta el tope", async () => {
+  pedidos = [];
+  const env = entorno();
+  respuestaIA = { datos: { titulo: "El año de los 996 km", capitulos: [{ titulo: "El arranque", texto: "240 km corriendo y 36 entrenos." }, { titulo: "La bici", texto: "150 km en bici." }], cierre: "Nos vemos en 2027." },
+    usage: { input_tokens: 700, output_tokens: 300 } };
+  const cuerpo = { anio: 2026, completo: false, tipo: "Todoterreno", cifras: ["996 km corriendo", "Bs 1.200 gastados"],
+    etapas: [{ nombre: "Enero a marzo", cifras: ["240 km corriendo", "36 entrenos"] }, { nombre: "Julio a septiembre", cifras: ["150 km en bici"] }] };
+  const r = await pedir(env, "/libro", cuerpo);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json.libro, respuestaIA.datos);
+  assert.equal(r.json.costo, L.redondo(L.costo({ input_tokens: 700, output_tokens: 300 })), "lo que costó este libro");
+  assert.equal(r.json.gasto.veces, 1);
+  const c = cuerpoIA(deIA()[0]);
+  assert.equal(c.output_config.effort, "low");
+  assert.deepEqual(c.output_config.format, { type: "json_schema", schema: L.ESQUEMA_LIBRO });
+  const todo = JSON.stringify(c);
+  assert.match(todo, /240 km corriendo, 36 entrenos/);
+  assert.ok(!/Bs 1\.200|dueno123|Manolo/.test(todo), "a la IA no le llegan montos, tu usuario ni el nombre de la app");
+  // Sin etapas con cifras: no se pregunta.
+  assert.equal((await pedir(env, "/libro", { anio: 2026, etapas: [{ nombre: "Enero a marzo", cifras: ["Bs 10"] }] })).status, 400);
+  // Si la IA no trae capítulos, no es un libro (y dice lo que costó).
+  respuestaIA = { datos: { titulo: "Algo", capitulos: [], cierre: "" } };
+  const raro = await pedir(env, "/libro", cuerpo);
+  assert.equal(raro.status, 502);
+  assert.equal(typeof raro.json.costo, "number");
+  // El tope: no se llama a la IA.
+  const mes = new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 7);
+  await env.GASTO.put(`gasto:${mes}`, JSON.stringify({ usd: 9, n: 30 }));
+  pedidos = [];
+  const tope = await pedir(env, "/libro", cuerpo);
+  assert.deepEqual([tope.status, tope.json.error, deIA().length], [402, "tope", 0]);
+});
+

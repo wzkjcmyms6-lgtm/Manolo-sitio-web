@@ -1,4 +1,4 @@
-# Puente de Manolo (la IA de Ropa y de Perfumes)
+# Puente de Manolo (la IA de Ropa, de Perfumes y de "Tu año")
 
 Un Worker de Cloudflare entre Manolo (sitio estático) y la IA de Claude
 (D-147, `docs/ROPA.md`). **No es parte de la app**: la app sigue sin
@@ -21,7 +21,8 @@ outfit tuyo: veredicto y 0 a 2 cambios por prendas tuyas de la misma parte) y
 `/opinion` (el repaso del ropero, con más esfuerzo: comenta los números que
 calcula la app —`h1`, `h2`…— sin cambiarlos, sugiere prendas y dice qué no
 comprar y qué dejar); Perfumes (D-170): `/perfume` (busca en internet los
-datos de un perfume por su nombre y trae la foto del frasco); Pinterest (solo
+datos de un perfume por su nombre y trae la foto del frasco); "Tu año"
+(D-174): `/libro` (tu año como un libro, solo con cifras); Pinterest (solo
 lectura, sin la IA):
 `POST /pinterest/tablero`, `/pinterest/pin`, `/pinterest/imagen`. `/quien`
 dice la versión del puente (3: con outfits; 4: `/describir` también dice el
@@ -29,8 +30,22 @@ corte y las mangas de la prenda, D-154; 5: el estilista, D-157; 6: en
 `/charla`, los outfits de antes con su nombre y lo que ya viste hoy, `hoy`,
 D-159; 7: los latidos, D-162; 8: Pinterest con cara de navegador, D-168; 9:
 los datos de un perfume, D-170; 10: la foto del frasco, solo la de ese
-perfume y revisada, D-171; 11: los perfumes parecidos con una frase, D-172);
-la app usa lo nuevo solo si el puente lo tiene.
+perfume y revisada, D-171; 11: los perfumes parecidos con una frase, D-172;
+12: tu año como un libro, D-174); la app usa lo nuevo solo si el puente lo
+tiene.
+
+**Tu año como un libro (versión 12, D-174).** `POST /libro` con `{ anio,
+completo, cifras, etapas: [{ nombre, cifras }], tipo }`: solo cifras ("996 km
+corriendo", "el 79 % de tus hábitos cumplidos"). El puente las revisa
+(`entradaLibro`): cada cifra con letras, números, espacios, puntos, comas y %
+(nada de comillas ni etiquetas), con un número y sin montos (Bs, $, dólares);
+hasta 10 por etapa y 4 etapas ("Enero a marzo"…); el tipo, solo uno de los de
+Manolo. Sin etapas con cifras, 400. La IA (esquema `ESQUEMA_LIBRO`, esfuerzo
+bajo, sin el nombre de la app) escribe el título, un capítulo por etapa (su
+nombre y una o dos frases con esas cifras) y una frase de cierre; se limpia
+con `limpiarLibro` (cortos, no más capítulos que etapas). Responde `{ libro,
+gasto, costo }` (unos US$ 0,01); sin título o sin capítulos, 502 (con lo que
+costó). Respeta el tope del mes como todo lo demás.
 
 **Los datos de un perfume (versión 9, D-170).** `POST /perfume` con
 `{ nombre, marca, concentracion }` (a la IA no le llega nada más; sin nombre,

@@ -21,7 +21,7 @@ import * as L from "./logica.js";
 import * as P from "./pinterest.js";
 
 // Lo que este puente sabe hacer (la app lo mira para mostrar o no lo nuevo).
-const VERSION = 11;   // 2: Pinterest e inspiración (D-148); 3: outfits (D-149); 4: el corte y las mangas (D-154); 5: el estilista (D-157); 6: recuerda lo del día (D-159); 7: latidos (D-162); 8: Pinterest con cara de navegador (D-168); 9: los datos de un perfume (D-170); 10: la foto del frasco, solo la de ese perfume y revisada (D-171); 11: los perfumes parecidos, con una frase cada uno (D-172)
+const VERSION = 12;   // 2: Pinterest e inspiración (D-148); 3: outfits (D-149); 4: el corte y las mangas (D-154); 5: el estilista (D-157); 6: recuerda lo del día (D-159); 7: latidos (D-162); 8: Pinterest con cara de navegador (D-168); 9: los datos de un perfume (D-170); 10: la foto del frasco, solo la de ese perfume y revisada (D-171); 11: los perfumes parecidos, con una frase cada uno (D-172); 12: tu año como un libro (D-174)
 
 let jwks = null;   // { llaves, vence }
 async function llaves() {
@@ -61,7 +61,7 @@ function errorIA(e, que) {
 }
 
 // Una pregunta a la IA con respuesta de esquema fijo: revisa el tope, suma el
-// gasto y devuelve { datos, gasto } o { status, cuerpo } si no se pudo.
+// gasto y devuelve { datos, gasto, costo } o { status, cuerpo } si no se pudo.
 async function preguntar(env, { system, contenido, esquema, esfuerzo, que }) {
   const g = await estadoGasto(env);
   if (g.usd >= g.tope) return { status: 402, cuerpo: { error: "tope", mensaje: `Llegaste al tope del mes (US$ ${g.tope}). La IA vuelve el mes que viene, o sube el tope en Ajustes de Ropa.`, gasto: g } };
@@ -82,16 +82,32 @@ async function preguntar(env, { system, contenido, esquema, esfuerzo, que }) {
     console.log("IA:", e && e.status, e && e.message);
     return { status, cuerpo: { error, mensaje } };
   }
-  const gasto = await sumarGasto(env, L.costo(r.usage));
+  const costo = L.costo(r.usage);
+  const gasto = await sumarGasto(env, costo);
   if (r.stop_reason === "refusal") return { status: 422, cuerpo: { error: "rechazo", mensaje: `La IA no quiso ${que}.`, gasto } };
   // El texto con el JSON es el último bloque de texto (si hubo respaldo, el del modelo que terminó).
   const textos = (r.content || []).filter(b => b.type === "text");
   let datos = null;
   try { datos = JSON.parse(textos.length ? textos[textos.length - 1].text : ""); } catch (e) { datos = null; }
   if (!datos || r.stop_reason === "max_tokens") return { status: 502, cuerpo: { error: "respuesta", mensaje: "La IA contestó algo raro. Intenta de nuevo.", gasto } };
-  return { datos, gasto };
+  return { datos, gasto, costo: L.redondo(costo) };
 }
 const imagen = foto => ({ type: "image", source: { type: "base64", media_type: foto.tipo, data: foto.imagen } });
+
+// "Tu año como un libro" (D-174): con las cifras del año (nada más), el
+// título, un capítulo por etapa y el cierre.
+async function libro(env, cuerpo) {
+  const e = L.entradaLibro(cuerpo);
+  if (!e) return [400, { error: "datos", mensaje: "Faltan las cifras de tu año." }];
+  const r = await preguntar(env, {
+    system: L.instruccionesLibro(), esquema: L.ESQUEMA_LIBRO, esfuerzo: "low", que: "escribir tu libro",
+    contenido: [{ type: "text", text: L.textoLibro(e) }]
+  });
+  if (r.cuerpo) return [r.status, r.cuerpo];
+  const l = L.limpiarLibro(r.datos, e.etapas.length);
+  if (!l.titulo || !l.capitulos.length) return [502, { error: "respuesta", mensaje: "La IA contestó algo raro. Intenta de nuevo.", gasto: r.gasto, costo: r.costo }];
+  return [200, { libro: l, gasto: r.gasto, costo: r.costo }];
+}
 
 async function describir(env, cuerpo) {
   const foto = L.fotoValida(cuerpo);
@@ -464,7 +480,7 @@ export default {
         return json(200, { gasto: await estadoGasto(env) });
       }
       if (!env.ANTHROPIC_API_KEY || !env.MODELO) return json(503, { error: "falta-clave", mensaje: "Falta conectar la IA: la clave va en Cloudflare." });
-      const ia = { "/describir": describir, "/inspiracion": inspiracion, "/look": look, "/estilo": estilo, "/outfits": outfits, "/charla": charla, "/opinar": opinar, "/opinion": opinion, "/perfume": perfume }[ruta];
+      const ia = { "/describir": describir, "/inspiracion": inspiracion, "/look": look, "/estilo": estilo, "/outfits": outfits, "/charla": charla, "/opinar": opinar, "/opinion": opinion, "/perfume": perfume, "/libro": libro }[ruta];
       if (post && ia) {
         const cuerpo = await leer();
         if (url.searchParams.get("latidos") === "1") return conLatidos(ia(env, cuerpo), h, ctx, Number(env.LATIDO_MS) || 0);

@@ -279,3 +279,27 @@ test("Perfumes, Inversiones y Scalping en «Tu año» (D-173)", () => {
   assert.deepEqual([rel.etiqueta, rel.porque], ["Amor de verano", "casi todo entre abril y mayo"]);
 });
 
+
+// ---- Tu año como un libro, con la IA (D-174): lo que se le puede pasar ----
+test("tu libro para la IA: solo cifras del año y de cada trimestre (sin nombres, títulos ni montos)", () => {
+  const d = datos();
+  const y = A.anio(d, 2026);
+  const ia = y.wrapped.ia;
+  assert.equal(ia.anio, 2026);
+  assert.equal(ia.completo, false);
+  assert.equal(ia.tipo, y.wrapped.tipo.nombre);
+  assert.ok(ia.etapas.length >= 3 && ia.etapas.length <= 4, `de 3 a 4 etapas (${ia.etapas.map(e => e.nombre)})`);
+  assert.deepEqual(ia.etapas.map(e => e.nombre), ["Enero a marzo", "Abril a junio", "Julio a septiembre", "Octubre a diciembre"].slice(0, ia.etapas.length));
+  assert.ok(ia.cifras.some(c => /km corriendo$/.test(c)) && ia.cifras.some(c => /entrenos$/.test(c)), ia.cifras.join(" · "));
+  const todo = JSON.stringify(ia);
+  // Lo que el puente acepta: letras, números, espacios, puntos, comas y %; con un número; sin montos.
+  ia.cifras.concat(...ia.etapas.map(e => e.cifras)).forEach(c => {
+    assert.match(c, /^[\p{L}\d .,%]{3,60}$/u, c);
+    assert.ok(/\d/.test(c) && !/\bBs\b|\$/.test(c), c);
+  });
+  const titulos = (y.secciones.libros && y.secciones.libros.leidos ? y.secciones.libros.leidos.map(l => l.titulo) : []).concat(d.libros.terminados.map(l => l.titulo));
+  assert.ok(titulos.length && titulos.every(t => !todo.includes(t)), "ningún título de libro");
+  assert.ok(!/«|»|gast|ingres|ahorr/i.test(todo), "nada de Finanzas");
+  // Sin nada ese año, nada para la IA.
+  assert.equal(A.anio({ hoy: "2026-11-16" }, 2026).wrapped, undefined);
+});

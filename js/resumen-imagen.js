@@ -234,6 +234,11 @@ function planDiapositiva(s, medir, anio, extra) {
       lineas(c.texto, 42, 500, util, m).slice(0, 3).forEach(l => { if (y <= tope) { poner(l, 42, 500, COLOR.tinta); y += 56; } });
       y += 36;
     });
+    // El cierre (el de la IA, D-174).
+    if (s.libro.cierre && y < tope - 60) {
+      y += 10;
+      lineas(s.libro.cierre, 40, 500, util, m, "serif").slice(0, 3).forEach(l => { if (y <= tope) { poner(l, 40, 500, COLOR.suave, { fuente: "serif", italica: true }); y += 54; } });
+    }
     return fin();
   }
 

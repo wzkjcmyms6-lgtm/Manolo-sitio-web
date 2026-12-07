@@ -316,6 +316,42 @@ function libroDelAnio(y, d, rel) {
   return { titulo, capitulos };
 }
 
+// ---- Tu año como un libro, con la IA (D-174): solo cifras ----
+// y: ResumenAnio.anio() (con wrapped.tipo); d: los datos. → { anio, completo,
+// cifras: [texto], etapas: [{ nombre, cifras: [texto] }], tipo } o null.
+// Nada de nombres, títulos de libros, comentarios ni montos: solo cuánto
+// (el puente igual lo revisa antes de mandarlo a la IA).
+function cifrasDe(p, d, ini, fin) {
+  const c = [];
+  if (p.running && p.running.km > 0) c.push(`${R.km(p.running.km)} corriendo`);
+  if (p.bici && p.bici.km > 0) c.push(`${R.km(p.bici.km)} en bici`);
+  if (p.gimnasio && p.gimnasio.n) c.push(R.plural(p.gimnasio.n, "entreno", "entrenos"));
+  if (p.movilidad && p.movilidad.n) c.push(R.plural(p.movilidad.n, "rutina de movilidad", "rutinas de movilidad"));
+  if (p.libros && p.libros.terminados.length) c.push(R.plural(p.libros.terminados.length, "libro terminado", "libros terminados"));
+  if (p.libros && p.libros.paginas >= 1) c.push(R.plural(Math.round(p.libros.paginas), "página leída", "páginas leídas"));
+  if (p.biblia && p.biblia.caps) c.push(R.plural(p.biblia.caps, "capítulo de la Biblia", "capítulos de la Biblia"));
+  if (p.habitos && p.habitos.pct != null) c.push(`el ${R.pct(p.habitos.pct)} de tus hábitos cumplidos`);
+  const usos = d && d.perfumes ? (d.perfumes.usos || []).filter(u => u.fecha >= ini && u.fecha <= fin).length : 0;
+  if (usos) c.push(R.plural(usos, "vez con perfume", "veces con perfume"));
+  if (p.lugares && p.lugares.nuevos.length) c.push(R.plural(p.lugares.nuevos.length, "lugar nuevo", "lugares nuevos"));
+  return c.slice(0, 10);
+}
+function paraIA(y, d) {
+  if (!y || !y.hayDatos || !y.hasta) return null;
+  const a = y.anio, hasta = y.hasta;
+  const etapas = [];
+  TRIMESTRES.forEach(([m1, m2, nombre]) => {
+    const ini = `${a}-${pad(m1)}-01`;
+    if (ini > hasta) return;
+    const finT = `${a}-${pad(m2)}-${pad(new Date(Date.UTC(a, m2, 0)).getUTCDate())}`, fin = finT < hasta ? finT : hasta;
+    const c = cifrasDe(R.periodo(d, ini, fin), d, ini, fin);
+    if (c.length) etapas.push({ nombre, cifras: c });
+  });
+  if (!etapas.length) return null;
+  const ini = `${a}-01-01`;
+  return { anio: a, completo: !!y.completo, cifras: cifrasDe(R.periodo(d, ini, hasta), d, ini, hasta), etapas, tipo: y.wrapped && y.wrapped.tipo ? y.wrapped.tipo.nombre : "" };
+}
+
 // ---- Los recibos (un ranking en forma de ticket) ----
 // → { id, titulo, items: [{ nombre, valor }], total: { nombre, valor }, privado? }
 function recibo(id, titulo, items, total, extra) {
@@ -344,5 +380,5 @@ function maquina(d, anios, hasta) {
   return filas.length ? { anios: xs, filas: filas.slice(0, 6) } : null;
 }
 
-return { AREAS, NOMBRE, ETIQUETAS, EMOJI_RELACION, TIPOS, RAREZAS, hash, azar, adivinanza, eventos, primero, mejorDia, relacion, relaciones, rareza, tipoDelAnio, libroDelAnio, recibo, maquina, fechaCorta };
+return { AREAS, NOMBRE, ETIQUETAS, EMOJI_RELACION, TIPOS, RAREZAS, paraIA, hash, azar, adivinanza, eventos, primero, mejorDia, relacion, relaciones, rareza, tipoDelAnio, libroDelAnio, recibo, maquina, fechaCorta };
 });

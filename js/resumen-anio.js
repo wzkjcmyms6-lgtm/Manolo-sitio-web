@@ -349,6 +349,8 @@ function anio(d, anioN) {
       libro: W.libroDelAnio(out, x, rel),
       maquina: W.maquina(x, aniosConDatos(x).filter(n => n <= a), hasta)
     };
+    // Lo que se le puede pasar a la IA para tu libro (D-174): solo cifras.
+    out.wrapped.ia = W.paraIA(out, x);
   }
   return out;
 }
