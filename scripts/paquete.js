@@ -12,12 +12,15 @@
 //   - Aparte siguen: Firebase (vendor), css/fuentes.css, el modo claro
 //     (css/tema-claro.css + js/tema.js) y lo que se carga al usarlo
 //     (importar rutinas, ISBN, el buscador de la Biblia).
+//   - Cada módulo va achicado (D-177, scripts/achicar.js): sin comentarios
+//     ni sangrías, con las mismas líneas (los errores dicen la línea de js/…).
 // Se edita siempre el archivo de cada módulo; después:
 //   npm run listo   (= paquete + tema + sw)
 // tests/paquete.test.js falla si los paquetes no están al día.
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { achicarJs } = require("./achicar.js");
 
 const RAIZ = path.join(__dirname, "..");
 const LISTA = "js/paquete.json";
@@ -32,7 +35,7 @@ const leer = rel => fs.readFileSync(path.join(RAIZ, rel), "utf8");
 const huella = texto => crypto.createHash("sha256").update(texto).digest("hex").slice(0, 12);
 
 function generarJs(lista) {
-  const partes = lista.map(rel => `[${JSON.stringify(rel)},${JSON.stringify(leer(rel))}]`);
+  const partes = lista.map(rel => `[${JSON.stringify(rel)},${JSON.stringify(achicarJs(leer(rel), rel))}]`);
   return `// GENERADO por scripts/paquete.js (npm run paquete): no se edita a mano.
 // Los módulos de js/paquete.json, cada uno como su propio <script>.
 (function () {

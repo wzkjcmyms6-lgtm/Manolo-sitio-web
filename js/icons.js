@@ -117,10 +117,22 @@ const ICONS = {
   play: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.6v12.8a1 1 0 0 0 1.52.85l10.2-6.4a1 1 0 0 0 0-1.7L9.52 4.75A1 1 0 0 0 8 5.6Z"/></svg>`
 };
 
+// Cada ícono se lee una sola vez (una plantilla) y después se copia; si un
+// elemento ya tiene su ícono (el mismo que le pusimos), no se toca (D-177:
+// al abrir, volver a leer cientos de íconos costaba más de medio segundo en
+// un teléfono lento).
+const PLANTILLAS_ICONOS = {};
 function renderIcons(root = document) {
   root.querySelectorAll("[data-icon]").forEach(el => {
-    const svg = ICONS[el.dataset.icon];
-    if (svg) el.innerHTML = svg;
+    const nombre = el.dataset.icon;
+    if (el.__icono === nombre && el.__iconoNodo && el.__iconoNodo === el.firstChild && el.childNodes.length === 1) return;
+    const svg = ICONS[nombre];
+    if (!svg) return;
+    let t = PLANTILLAS_ICONOS[nombre];
+    if (!t) { t = document.createElement("template"); t.innerHTML = svg; PLANTILLAS_ICONOS[nombre] = t; }
+    el.replaceChildren(t.content.cloneNode(true));
+    el.__icono = nombre;
+    el.__iconoNodo = el.firstChild;
   });
 }
 

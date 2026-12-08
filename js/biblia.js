@@ -435,14 +435,18 @@ function avisarFuente(forzar) {
   window.dispatchEvent(new CustomEvent("manolo:fuente", { detail: { fuente: "biblia", datos, servidor: servidor && est.cargado && est.servidor } }));
 }
 
+// Con datos nuevos, la Biblia se dibuja solo si se ve; si no, al entrar (D-177).
+const alVer = fn => (window.PintarAlVer ? PintarAlVer("panel-biblia", fn) : fn);
+const renderLuego = alVer(render);
+const resumenLuego = alVer(() => { renderResumen(); if (vista === "calendario") renderCalendario(); });
+const soloResumenLuego = alVer(renderResumen);
 window.addEventListener("biblia:lector", () => {
   if (!cargado) return;
-  renderResumen();
-  if (vista === "calendario") renderCalendario();
+  resumenLuego();
   avisarFuente(false);
 });
-window.addEventListener("biblia:planes", () => { if (cargado) renderResumen(); });
-window.addEventListener("biblia:memoria", () => { if (cargado) renderResumen(); });
+window.addEventListener("biblia:planes", () => { if (cargado) soloResumenLuego(); });
+window.addEventListener("biblia:memoria", () => { if (cargado) soloResumenLuego(); });
 // "Anotar" desde el lector: el formulario de siempre con la cita y el texto puestos.
 window.BibliaAnotar = { abrir: pre => abrirHoja(null, null, pre) };
 $("bib-buscar").addEventListener("input", e => { filtro.texto = e.target.value; renderLista(); });
@@ -459,8 +463,8 @@ onAuthReady(() => {
     servidor = !(snap.metadata && snap.metadata.fromCache);
     // Hábitos: "se marca solo" al anotar una lectura (js/habitos-auto.js).
     avisarFuente(true);
-    render();
+    renderLuego();
   }, err => console.warn("Biblia:", err));
 });
-render();
+renderLuego();
 })();

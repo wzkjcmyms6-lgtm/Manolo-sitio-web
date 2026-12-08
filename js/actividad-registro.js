@@ -72,6 +72,10 @@ function registro(o) {
     if (enfocado) $("dash").querySelector(".dash-graf").focus();
   }
   const dash = $("dash");
+  // Con datos nuevos, el resumen se dibuja solo si se ve su pantalla (Progreso
+  // de Running o de Bici); si no, al entrar (D-177).
+  const panelDash = dash.closest("section[id^='panel-']");
+  const renderDashLuego = window.PintarAlVer && panelDash ? PintarAlVer(panelDash, renderDash) : renderDash;
   dash.addEventListener("click", e => {
     const m = e.target.closest("[data-dash-metrica]");
     if (m && m.dataset.dashMetrica !== metrica) { metrica = m.dataset.dashMetrica; renderDash(); return; }
@@ -108,7 +112,7 @@ function registro(o) {
     const lista = cache.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.inicio || 0) - (a.inicio || 0));
     const cont = $("list");
     // Running ya no tiene esta lista: la reemplaza el feed de tarjetas (js/run-feed.js).
-    if (!cont) { renderDash(); return; }
+    if (!cont) { renderDashLuego(); return; }
     cont.innerHTML = "";
     $("empty").style.display = lista.length ? "none" : "block";
     let mes = "";
@@ -150,7 +154,7 @@ function registro(o) {
       item.appendChild(del);
       cont.appendChild(item);
     });
-    renderDash();
+    renderDashLuego();
   }
 
   // ---- Registro a mano ----

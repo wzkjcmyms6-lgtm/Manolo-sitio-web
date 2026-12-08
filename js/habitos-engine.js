@@ -20,8 +20,18 @@ const esFecha = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 function isoDate(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
+// Se guardan las partes de cada fecha y el fin de cada día: el motor los
+// pide miles de veces por cálculo (D-177). Las partes van congeladas (nadie
+// las cambia).
+const PARTES = new Map();
 function partes(iso) {
-  return iso.split("-").map(Number);
+  let p = PARTES.get(iso);
+  if (!p) {
+    p = Object.freeze(iso.split("-").map(Number));
+    if (PARTES.size > 20000) PARTES.clear();
+    PARTES.set(iso, p);
+  }
+  return p;
 }
 function addDias(iso, n) {
   const [y, m, d] = partes(iso);
@@ -58,9 +68,17 @@ function fechaLogica(ms, finDia) {
   return isoDate(d);
 }
 // Instante en que termina el día `iso`.
+const FINES_DIA = new Map();
 function finDelDiaMs(iso, finDia) {
-  const [y, m, d] = partes(iso);
-  return new Date(y, m - 1, d + 1, horaFinDia(finDia)).getTime();
+  const h = horaFinDia(finDia), k = `${iso}|${h}`;
+  let ms = FINES_DIA.get(k);
+  if (ms === undefined) {
+    const [y, m, d] = partes(iso);
+    ms = new Date(y, m - 1, d + 1, h).getTime();
+    if (FINES_DIA.size > 20000) FINES_DIA.clear();
+    FINES_DIA.set(k, ms);
+  }
+  return ms;
 }
 // ¿Este registro da XP y monedas? Solo si se marcó hasta 48 h después del fin
 // de ese día. Los registros viejos (sin hora) cuentan completos.

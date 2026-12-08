@@ -75,6 +75,12 @@ function tarjetaRutina(r) {
 function renderRutinas() {
   // La tarjeta de series por músculo cuenta lo que queda del plan de la semana.
   document.dispatchEvent(new CustomEvent("rutinas:cambio"));
+  // La lista se dibuja solo si se ve Gimnasio; si no, al entrar (D-177). Las
+  // demos se guardan igual (para verlas sin señal en el gimnasio).
+  pintarRutinasLuego();
+  precargarDemos();
+}
+function pintarRutinas() {
   const cont = $("gym-routines");
   if (!cont) return;
   $("gym-routines-empty").hidden = rutinas.length > 0;
@@ -82,8 +88,8 @@ function renderRutinas() {
   renderIcons(cont);
   renderHoy();
   renderPlan();
-  precargarDemos();
 }
+const pintarRutinasLuego = window.PintarAlVer ? PintarAlVer("panel-gimnasio", pintarRutinas) : pintarRutinas;
 function hechaHoy(r) {
   const hoy = hoyIso();
   const entrenos = (window.EjercicioDatos && EjercicioDatos.estado.registros.gimnasio) || [];

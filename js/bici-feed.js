@@ -184,8 +184,10 @@ document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   ["bici-manual-hoja", "bici-mas-hoja"].forEach(ocultarHoja);
 });
-RunDatos.al(() => { pintar(); pintarInicio(); });
-document.addEventListener("DOMContentLoaded", pintar);
+// El feed se dibuja solo si se ve Bici; si no, al entrar (D-177).
+const pintarLuego = window.PintarAlVer ? PintarAlVer("panel-bicicleta", pintar) : pintar;
+RunDatos.al(() => { pintarLuego(); pintarInicio(); });
+document.addEventListener("DOMContentLoaded", pintarLuego);
 window.addEventListener("hashchange", () => { ocultarHoja("bici-mas-hoja"); ocultarHoja("bici-manual-hoja"); });
 
 window.BiciFeed = { pintar, pintarInicio };

@@ -1109,9 +1109,14 @@ $("lib-genero").addEventListener("change", e => { filtro.genero = e.target.value
 $("lib-buscar-frases").addEventListener("input", e => { textoFrases = e.target.value; renderFrases(); });
 
 // ---------- Datos ----------
+// Con datos nuevos, Libros se dibuja solo si se ve; si no, al entrar (D-177).
+const alVer = fn => (window.PintarAlVer ? PintarAlVer("panel-libros", fn) : fn);
+const renderLuego = alVer(render);
+const metasLuego = alVer(() => { renderResumen(); renderLeyendo(); if (window.LibrosSiguienteUI) LibrosSiguienteUI.render(); if (window.LibrosFrasesUI) LibrosFrasesUI.render(); if (vista === "stats") renderStats(); });
+const portadasLuego = alVer(() => { if (vista === "libros") renderLista(); });
 onAuthReady(() => {
   let vistos = { libros: false, frases: false };
-  const listo = k => { if (!vistos[k]) { vistos[k] = true; cargados++; } render(); };
+  const listo = k => { if (!vistos[k]) { vistos[k] = true; cargados++; } renderLuego(); };
   ref("libros").onSnapshot(snap => {
     librosDocs = {};
     snap.docs.forEach(d => { librosDocs[d.id] = d.data(); });
@@ -1131,12 +1136,12 @@ onAuthReady(() => {
   }, err => console.warn("Libros (frases):", err));
   refAjustes().onSnapshot(d => {
     ajustesLib = d.exists ? d.data() || {} : {};
-    if (cargados >= 2) { renderResumen(); renderLeyendo(); if (window.LibrosSiguienteUI) LibrosSiguienteUI.render(); if (window.LibrosFrasesUI) LibrosFrasesUI.render(); if (vista === "stats") renderStats(); }
+    if (cargados >= 2) metasLuego();
   }, err => console.warn("Libros (metas):", err));
   ref("libros_portadas").onSnapshot(snap => {
     portadasDocs = {};
     snap.docs.forEach(d => { portadasDocs[d.id] = d.data(); });
-    if (cargados >= 2 && vista === "libros") renderLista();
+    if (cargados >= 2) portadasLuego();
     if (hoja.abierta() && actual && actual.modo === "ver") ver(actual.id);
   }, err => console.warn("Libros (portadas):", err));
 });
@@ -1162,5 +1167,5 @@ window.addEventListener("libros:sesion", () => {
   renderLeyendo();
   if (hoja.abierta() && actual && actual.modo === "ver") ver(actual.id);
 });
-render();
+renderLuego();
 })();

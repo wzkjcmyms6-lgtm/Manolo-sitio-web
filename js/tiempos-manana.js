@@ -277,7 +277,7 @@ document.addEventListener("click", e => {
 hoja.el.addEventListener("click", e => { if (e.target.closest("[data-cerrar-hoja]")) { latir(false); modo = null; pendiente = null; setTimeout(refrescar, 250); } });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && modo) { if (modo === "medir") abrirMedir(); else if (modo === "manana") abrirManana(); } });
 function refrescar() { const el = document.getElementById("tmp-manana"); if (el) tarjeta(el); }
-window.addEventListener("tiempos:datos", refrescar);
+window.addEventListener("tiempos:datos", window.PintarAlVer ? PintarAlVer("panel-tiempos", refrescar) : refrescar);
 
 // Para "Mi día" (fase 7): cómo va tu mañana de hoy.
 function paraMiDia() {

@@ -94,6 +94,7 @@ document.addEventListener("click", e => {
   render();
 });
 
-EjercicioDatos.onCambio(render);
+// Con datos nuevos, solo si se ve Entrenamiento o Gimnasio; si no, al entrar (D-177).
+EjercicioDatos.onCambio(window.PintarAlVer ? PintarAlVer(["panel-ejercicio", "panel-gimnasio"], render) : render);
 window.EjCoach = { render, descargaActiva };
 })();

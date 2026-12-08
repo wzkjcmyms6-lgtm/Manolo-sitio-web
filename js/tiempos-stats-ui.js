@@ -118,7 +118,7 @@ document.addEventListener("submit", e => {
   nuevo = false;
   if (D()) D().guardarAjustes({ experimentos: { [`e${Date.now().toString(36)}`]: Object.assign(v.doc, { creado: Date.now() }) } });
 });
-window.addEventListener("tiempos:datos", repintar);
+window.addEventListener("tiempos:datos", window.PintarAlVer ? PintarAlVer("panel-tiempos", repintar) : repintar);
 
 window.TiemposStatsUI = { pintarStats, pintarExp };
 })();

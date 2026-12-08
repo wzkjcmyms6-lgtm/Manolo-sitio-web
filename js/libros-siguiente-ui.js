@@ -78,8 +78,10 @@ document.addEventListener("click", e => {
     hoja.cerrar();
   }
 });
+// Se dibuja solo si se ve Libros; si no, al entrar (D-177).
+const renderLuego = window.PintarAlVer ? PintarAlVer("panel-libros", render) : render;
 window.addEventListener("libros:datos", () => {
-  render();
+  renderLuego();
   if (hoja.abierta()) {
     const cuerpo = hoja.el.querySelector(".lib-hoja-cuerpo");
     const y = cuerpo ? cuerpo.scrollTop : 0;

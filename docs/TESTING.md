@@ -1,6 +1,20 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-08 (Manolo abre más rápido, D-177): `npm test` → **919**
+  (`achicar` 5, nuevas: saca comentarios y sangrías con las mismas líneas;
+  no toca textos, plantillas ni expresiones regulares; deja un espacio donde
+  hace falta —`a - -b`, `1 .toFixed`, `a / /x/`—; los saltos de línea que
+  importan; si no puede leer, falla). E2E `velocidad` **24** (nueva):
+  con la sesión de la última vez el login no se ve nunca, mientras se arma
+  "Manolo" al medio y la app aparece armada con tu saludo; sesión vencida y
+  primera vez: el login; al cerrar sesión se borran la marca y el saludo;
+  en Inicio, Running y Hábitos no se dibujan, y al entrar sí: Running,
+  Progreso, Bici, Hábitos, Libros, la Biblia, Medir tiempos y Rangos; el
+  paquete con las mismas líneas, sin comentarios y más chico. `running`
+  entra a Actividades y Progreso para leerlos (antes los leía ocultos).
+  Las 58 suites en verde (4.864 comprobaciones). `buscar` 51 (+1: sin el
+  versículo de arriba). Lighthouse (rendimiento, teléfono): 43 → 51.
 - 2026-12-08 (D-176, corrección): sin conexión, la barra de arriba no
   entraba en el teléfono (el menú ☰ aplastado). E2E `buscar` **50** (+2: sin
   conexión a 320 y 390 px; el ancho se compara con la pantalla, no con
@@ -817,7 +831,7 @@
   retiraron en D-033.
 - **Dispositivo real (iPhone)**: pantalla encendida, voz y sonido se validan
   en el teléfono del dueño; nada se da por funcionando sin esa prueba.
-- **Regresión** en cada fase: `npm test` + las 57 suites de `scripts/e2e/`
+- **Regresión** en cada fase: `npm test` + las 58 suites de `scripts/e2e/`
   (ver "Cómo correr todo"; D-115: una prueba que quedó fuera de la lista
   corta se rompió sin que se viera).
 
@@ -831,7 +845,7 @@ for f in fase1 regresion hojas sw-instala emojis scalping inversiones tarjetas m
   lectura-qa tiempos finanzas-diario lugares respaldo sin-internet pantalla tarjetas-cargos tarjetas-avance \
   biblia-marcar biblia-audio rr-editor rutina-entreno tema-claro libros-n3 bici resumenes \
   ropa ropa-insp ropa-outfits ropa-compras ropa-numeros ropa-final ropa-corte ropa-armar \
-  ropa-opinion ropa-estilista ropa-conectar ropa-favoritos ropa-ideas perfumes wrapped buscar; do node scripts/e2e/$f.js || break; done
+  ropa-opinion ropa-estilista ropa-conectar ropa-favoritos ropa-ideas perfumes wrapped buscar velocidad; do node scripts/e2e/$f.js || break; done
 (cd puente && npm install && npm run prueba)   # el Worker del puente de Ropa
 ```
 Cada script termina con "Todo bien" (código 0) o con la cantidad de fallos.
@@ -916,6 +930,18 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
+
+**Manolo abre más rápido (2026-12-08, D-177)**
+- [ ] Cierra Manolo del todo (desliza hacia arriba) y ábrelo desde el
+  ícono: ¿ves "Manolo" un instante y después Inicio con tu saludo, sin la
+  pantalla de ingreso? ¿Se siente más rápido que antes?
+- [ ] Entra a Running, Bici, Libros, la Biblia, Medir tiempos, Gimnasio,
+  Rangos y Hábitos: ¿cada uno aparece completo al entrar (sin quedarse
+  vacío)?
+- [ ] Menú ☰ › Cerrar sesión: ¿aparece el ingreso? Entra de nuevo: la
+  próxima vez que abras, ¿va directo a Inicio?
+- [ ] En modo avión: ¿arriba entran "Sin conexión", la lupa y el menú ☰
+  (sin la hora)?
 
 **El buscador (2026-12-08, D-176)**
 - [ ] Toca la lupa de arriba (al lado del ☰): ¿se abre el buscador con el

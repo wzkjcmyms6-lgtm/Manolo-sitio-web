@@ -56,7 +56,9 @@ const $ = id => document.getElementById(id);
 const anotar = $("tmp-anotar");
 const fallo = err => alert(`No se pudo guardar: ${err && err.message ? err.message : err}`);
 
-function render() {
+// Solo se dibuja si se ve Medir tiempos; si no, al entrar (D-177).
+const render = window.PintarAlVer ? PintarAlVer("panel-tiempos", renderAhora) : renderAhora;
+function renderAhora() {
   // (Estas piezas cargan después: se pintan también con "tiempos:datos".)
   if (window.TiemposManana) TiemposManana.tarjeta($("tmp-manana"));
   if (window.TiemposPlanUI) TiemposPlanUI.pintar($("tmp-plan"));

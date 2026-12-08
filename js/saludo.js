@@ -30,6 +30,8 @@ function pintar(user, saludo) {
   const palabra = saludo === "bienvenida" ? "Bienvenida" : saludo === "bienvenido" ? "Bienvenido" : "Te damos la bienvenida";
   titulo.textContent = nombre ? `${palabra}, ${nombre}` : palabra;
   eleccion.hidden = valido;
+  // Para abrir con el saludo ya puesto la próxima vez (D-177, index.html).
+  try { localStorage.setItem("manolo.saludo.texto", titulo.textContent); } catch (e) { /* sin almacenamiento */ }
 }
 
 onAuthReady(user => {

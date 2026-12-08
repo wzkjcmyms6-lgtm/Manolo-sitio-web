@@ -142,9 +142,11 @@ caja.addEventListener("click", e => {
   if (e.target.closest('[data-ejc="compartir"]')) compartir();
 });
 
+// Con datos nuevos, se dibuja solo si se ve tu perfil; si no, al entrar (D-177).
+const renderLuego = window.PintarAlVer ? PintarAlVer("panel-ej-perfil", render) : render;
 EjercicioDatos.onCambio(estado => {
   registros = (estado.registros && estado.registros.gimnasio) || [];
-  render();
+  renderLuego();
 });
 window.EjAnual = { dibujarImagen: () => dibujarImagen() };
 })();

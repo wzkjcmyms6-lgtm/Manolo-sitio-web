@@ -746,6 +746,21 @@ body.sheet-open { overflow: hidden; }
 }
 .logout-btn:hover { color: var(--danger); border-color: var(--danger); }
 /* ---------- Login screen ---------- */
+/* Abrir directo en Inicio (D-177): con la sesión de la última vez no se ve el
+   login (js/auth.js e index.html); la app aparece apenas se arma (con el
+   versículo y los íconos, sin saltos), sin esperar a que Firebase confirme la
+   sesión. Mientras tanto, "Manolo" al medio, como una app del teléfono. Si
+   algo fallara, igual aparece a los 4 s. */
+html.con-sesion .login-screen { display: none; }
+html.con-sesion #app-content[hidden] { display: block; }
+html.con-sesion:not(.con-inicio) #app-content { visibility: hidden; animation: manolo-se-ve 0s linear 4s forwards; }
+html.con-sesion:not(.con-inicio) body::before {
+  content: "Manolo"; position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none;
+  font-family: var(--font-body); font-weight: 700; font-size: 1.5rem; color: var(--muted);
+  animation: manolo-no-se-ve 0s linear 4s forwards;
+}
+@keyframes manolo-se-ve { to { visibility: visible; } }
+@keyframes manolo-no-se-ve { to { visibility: hidden; } }
 .login-screen {
   position: fixed;
   inset: 0;

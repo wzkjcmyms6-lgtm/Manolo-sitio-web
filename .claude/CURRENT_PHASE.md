@@ -8,7 +8,7 @@ punto 1, 3 y 4".
 |---|---|
 | 3: Tarjetas en «Tu año» (los meses que las pagaste completas) | ✅ (D-175) · ⏳ el dueño lo mira en su Wrapped |
 | 4: un buscador general (encontrar cualquier cosa en todas las secciones) | ✅ (D-176, `docs/BUSCAR.md`) · ⏳ el dueño lo prueba en el iPhone (lista "El buscador" de `docs/TESTING.md`) |
-| 1: que Manolo abra más rápido (cargar cada sección al abrirla, achicar el código) | ⏳ |
+| 1: que Manolo abra más rápido (cargar cada sección al abrirla, achicar el código) | ✅ (D-177, `docs/PERFORMANCE.md`): medido, lo caro era el trabajo al abrir; cada sección se dibuja al abrirla, directo a Inicio, código −22 %. Separar el código por sección no compensaba (medido). · ⏳ el dueño lo prueba en el iPhone (lista "Manolo abre más rápido" de `docs/TESTING.md`) |
 
 ## El Wrapped de Manolo (pedido del dueño, 2026-12-06)
 "Viste el nuevo Wrapped de Spotify, quiero que hagas un prompt buenísimo

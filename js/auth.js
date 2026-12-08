@@ -9,11 +9,27 @@ function onAuthReady(callback) {
   else authReadyCallbacks.push(callback);
 }
 
+// Abrir directo en Inicio (D-177): si la última vez había sesión, index.html
+// muestra la app de una (html.con-sesion) mientras Firebase la confirma, en
+// vez del login. Esta marca se guarda al entrar y se borra al salir.
+const MARCA_SESION = "manolo.sesion";
+function marcarSesion(si) {
+  try {
+    if (si) localStorage.setItem(MARCA_SESION, "1");
+    else { localStorage.removeItem(MARCA_SESION); localStorage.removeItem("manolo.saludo.texto"); }
+  } catch (e) { /* sin almacenamiento */ }
+  if (!si) document.documentElement.classList.remove("con-sesion");
+}
+// La app ya está armada (D-177): con la sesión de la última vez, se muestra.
+const appArmada = () => document.documentElement.classList.add("con-inicio");
 function showApp() {
   document.getElementById("login-screen").hidden = true;
   document.getElementById("app-content").hidden = false;
+  appArmada();
+  marcarSesion(true);
 }
 function showLogin() {
+  marcarSesion(false);
   document.getElementById("login-screen").hidden = false;
   document.getElementById("app-content").hidden = true;
 }
@@ -82,6 +98,9 @@ function prepararCampoClave() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  // Cuando terminen de armarse todas las pantallas (los demás avisos de
+  // DOMContentLoaded: íconos, versículo, menú…), la app se ve (D-177).
+  setTimeout(appArmada, 0);
   const form = document.getElementById("login-form");
   const errorEl = document.getElementById("login-error");
   const ocultarClave = prepararCampoClave();
@@ -111,7 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Delegado: el botón de "Cerrar sesión" lo arma modules.js dentro del
   // menú, así que puede no existir todavía cuando este listener se registra.
   document.addEventListener("click", e => {
-    if (e.target.closest("#logout-btn")) auth.signOut();
+    if (e.target.closest("#logout-btn")) { marcarSesion(false); auth.signOut(); }
   });
 
   auth.onAuthStateChanged(user => {
@@ -123,6 +142,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (currentUser) {
       // Se cerró la sesión con la página abierta: recargar limpia todo
       // (listeners de Firestore, datos en memoria, formularios).
+      marcarSesion(false);
       window.location.reload();
     } else {
       showLogin();

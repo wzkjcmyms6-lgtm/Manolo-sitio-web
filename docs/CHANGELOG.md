@@ -1,5 +1,19 @@
 # Cambios
 
+## 2026-12-08 · Manolo abre más rápido
+- **Directo a Inicio**: si la última vez estabas dentro, Manolo ya no
+  muestra la pantalla de ingreso al abrir: ves "Manolo" un instante y
+  después Inicio, con tu saludo.
+- **Menos trabajo al abrir**: cada sección (Running, Bici, Libros, la
+  Biblia, Medir tiempos, Gimnasio, Rangos, Hábitos…) se prepara recién
+  cuando la abres, no cada vez que llegan tus datos. En un teléfono lento,
+  el trabajo que traba la pantalla al abrir bajó de 13 s a 3,6 s, y "Tu
+  semana" aparece a los 4 s (antes, a los 11).
+- **Código más chico**: un 22 % menos (sin comentarios), sin cambiar nada
+  de lo que hace.
+- En el buscador ya no va el versículo arriba: el campo y los resultados
+  quedan a la vista.
+
 ## 2026-12-08 · Sin internet, la barra de arriba entra entera
 - Con el buscador nuevo, sin conexión no entraban arriba "Sin conexión", la
   hora, la lupa y el menú ☰ en el teléfono: el menú quedaba aplastado y la

@@ -99,6 +99,13 @@ function pesoEn(fecha) {
   return perfil > 0 ? perfil : C.DEFAULT_BW;
 }
 
+// Calcular los rangos cuesta (todos tus entrenos): se hace solo cuando hace
+// falta (D-177). "sucio" = llegaron datos nuevos desde el último cálculo.
+let sucio = true;
+function calcularSiHace() {
+  if (sucio || !res) { calcular(); sucio = false; }
+  return res;
+}
 function calcular() {
   const st = EjercicioDatos.estado;
   res = RE.calcularRangos({
@@ -151,6 +158,7 @@ const cabeceraHoja = (grupo, titulo, sub) => `
 function render() {
   if (!app || panel.hidden) return;
   const st = EjercicioDatos.estado;
+  if (st.datos) calcularSiHace();
   if (!st.datos || !res) {
     app.innerHTML = `<p class="empty-state">Cargando tus rangos…</p>`;
     return;
@@ -428,7 +436,7 @@ function graficoHtml(e) {
 }
 
 function hojaEjercicio(id) {
-  if (!res) calcular();
+  calcularSiHace();
   const e = res.ejercicios[id];
   if (!e) return;
   const def = e.def;
@@ -469,7 +477,7 @@ function botonFicha(def) {
 function deFicha(f) {
   const v = vincular({ name: f.nombre, exerciseId: f.id });
   if (!v.id) return null;
-  if (!res) calcular();
+  calcularSiHace();
   const e = res.ejercicios[v.id];
   if (!e || !e.tieneRango) return { id: v.id, nombre: "Sin rango todavía", texto: "", insignia: insignia(null, 40) };
   return { id: v.id, nombre: nivel(e.nivel).nombre, texto: `Percentil ${fmt(e.P)}`, insignia: insignia(e.nivel, 40) };
@@ -556,7 +564,10 @@ function mostrarAviso(ups, niveles) {
 
 function revisarAviso() {
   const st = EjercicioDatos.estado;
-  if (st.snapshotRangos === undefined || !st.cargado.base || !res) return;
+  if (st.snapshotRangos === undefined || !st.cargado.base) return;
+  // Sin nada que revisar (ni la primera vez ni después de un entreno), no se calcula.
+  if (st.snapshotRangos !== null && (!esperandoAviso || avisoAbierto)) return;
+  if (!calcularSiHace()) return;
   const actual = RE.nivelesDe(res);
   // Primera vez: se guarda el estado actual sin aviso.
   if (st.snapshotRangos === null) { guardarSnapshot(actual); st.snapshotRangos = { niveles: actual }; return; }
@@ -620,9 +631,9 @@ if (app) {
 }
 
 EjercicioDatos.onCambio(() => {
-  calcular();
-  render();
-  revisarAviso();
+  sucio = true;
+  render();        // si se ve Rangos, calcula y dibuja
+  revisarAviso();  // calcula solo si hay que revisar el aviso
 });
 
 if (panel) {
@@ -630,5 +641,5 @@ if (panel) {
     .observe(panel, { attributes: true, attributeFilter: ["hidden"] });
 }
 
-window.Rangos = { calcular: () => res || calcular(), render, pesoEn, deFicha, abrirEjercicio: hojaEjercicio };
+window.Rangos = { calcular: () => calcularSiHace(), render, pesoEn, deFicha, abrirEjercicio: hojaEjercicio };
 })();

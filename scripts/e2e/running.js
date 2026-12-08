@@ -29,6 +29,17 @@ const SEED = {
 const CSV_PLAN = "Día,orden,tipo,duracion,descripcion\n1,1,caminar,10,Calentar\n1,2,correr,10,\"Suave, sin apuro\"\n2,1,caminar,10,Calentar\n2,2,correr,10,Correr\n3,1,trotar,10,Trote\n3,2,caminar,10,Enfriar\n";
 
 const texto = (p, sel) => p.textContent(sel).then(t => (t || "").trim());
+// Las pantallas que no se ven se dibujan al entrar (D-177): para leer
+// Actividades o Progreso desde otra pantalla, se va, se lee y se vuelve.
+async function textoEn(p, hash, sel) {
+  const antes = await p.evaluate(() => location.hash);
+  await p.evaluate(h => { location.hash = h; }, hash);
+  await p.waitForTimeout(300);
+  const t = await texto(p, sel);
+  await p.evaluate(h => { location.hash = h; }, antes);
+  await p.waitForTimeout(300);
+  return t;
+}
 const dichos = p => p.evaluate(() => window.__dichos.slice());
 const coleccion = (p, ruta) => p.evaluate(r => [...window.__fakeStore.colMap(r).entries()], ruta);
 const rutinas = async p => (await coleccion(p, "users/test/rutinas_running")).map(([id, d]) => Object.assign({ id }, d));
@@ -130,8 +141,9 @@ async function avanzar(p, seg) {
   ok(rs.find(r => r.dia === 1).orden === 4, "Día 1 pasa al final (orden 4)");
   ok((await listaRutinas(p)).join() === "Día 2,Día 3,Día 1", "la lista queda Día 2, Día 3, Día 1");
   ok((await texto(p, "#running-rutinas .act-ok")).includes("Pasó al final"), "y lo avisa");
-  ok((await texto(p, "#rf-feed")).includes("Plan prueba · Día 1") && (await texto(p, "#rf-feed")).includes("Rutina"), "aparece en Actividades");
-  ok((await texto(p, '[data-dash-metrica="km"] strong')) === "7,50 km", "y suma al resumen de la semana");
+  const feed1 = await textoEn(p, "#running", "#rf-feed");
+  ok(feed1.includes("Plan prueba · Día 1") && feed1.includes("Rutina"), "aparece en Actividades");
+  ok((await textoEn(p, "#run-progreso", '[data-dash-metrica="km"] strong')) === "7,50 km", "y suma al resumen de la semana");
   ok(await p.evaluate(() => localStorage.getItem("manolo.rutina.test")) === null, "el borrador del teléfono se borra");
   await captura(p, "run-cola.png");
 
@@ -172,7 +184,7 @@ async function avanzar(p, seg) {
   const h2 = hist.find(d => d.rutina.nombre === "Plan prueba · Día 2");
   ok(h2 && h2.distance === 0 && h2.rutina.completados === 0, "sin terminar también queda en el historial (sin km)");
   ok((await listaRutinas(p)).join() === "Día 2,Día 3,Día 1", "sin terminar no se mueve: Día 2 sigue primero");
-  ok((await texto(p, "#rf-feed")).includes("Plan prueba · Día 2"), "y en Actividades");
+  ok((await textoEn(p, "#running", "#rf-feed")).includes("Plan prueba · Día 2"), "y en Actividades");
 
   console.log("\nVoz apagada y descartar");
   await p.click("#running-rutinas .rg-item:first-child .rg-abrir");
@@ -207,7 +219,7 @@ async function avanzar(p, seg) {
   await borrarPrimera();
   ok((await rutinas(p)).length === 0, "o se puede borrar el plan entero");
   hist = (await coleccion(p, "users/test/running")).map(([, d]) => d).filter(d => d.fuente === "rutina");
-  ok(hist.length === 2 && (await texto(p, "#rf-feed")).includes("Plan prueba · Día 1"), "el historial de esas rutinas sigue en Actividades");
+  ok(hist.length === 2 && (await textoEn(p, "#running", "#rf-feed")).includes("Plan prueba · Día 1"), "el historial de esas rutinas sigue en Actividades");
   ok((await texto(p, "#running-rutinas")).includes("Todavía no tienes rutinas guiadas"), "sin rutinas: explica cómo crear o importar");
 
   console.log("\nHistorial y registro a mano");
@@ -225,7 +237,7 @@ async function avanzar(p, seg) {
   await p.fill("#running-duration", "25");
   await p.click("#running-form button[type=submit]");
   await p.waitForTimeout(400);
-  ok((await texto(p, '[data-dash-metrica="km"] strong')) === "11,50 km", "registrar a mano suma al resumen de la semana");
+  ok((await textoEn(p, "#run-progreso", '[data-dash-metrica="km"] strong')) === "11,50 km", "registrar a mano suma al resumen de la semana");
   await captura(p, "run-lista.png");
   await p.context().close();
 

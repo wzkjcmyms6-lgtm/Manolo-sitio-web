@@ -3369,3 +3369,65 @@ del buscador ya no se engañan: si algo se sale, el teléfono agranda
 `innerWidth` junto con la página, así que se compara con el ancho de la
 pantalla. E2E `buscar` 50 (+2: sin conexión, a 320 y 390 px, el menú y la
 lupa enteros y nada se sale).
+
+**D-177 (2026-12-08) · Manolo abre más rápido.** Pedido del dueño
+("Desarrolla el punto 1, 3 y 4"; el 1: que abra más rápido; la propuesta
+era cargar cada sección al abrirla y achicar el código). Detalle y números
+en `docs/PERFORMANCE.md`. (1) **Medir primero**: un perfil de CPU del
+arranque (CPU 4×, un año de datos) mostró que lo caro no era cargar el
+código sino el trabajo con los datos al abrir: pantallas ocultas que se
+dibujaban con cada aviso de Firestore, Rangos calculado siempre, Finanzas
+buscando sus paneles en toda la página (`[id^="panel-fin-"]`) en cada
+aviso y con un observador de toda la página, la llave de los nombres de
+ejercicios calculada miles de veces, el índice de ejercicios armado dos
+veces, `renderIcons` volviendo a leer cada ícono, Hábitos recalculando dos
+veces seguidas. (2) **`PintarAlVer(panel(es), fn)`** (`js/pintar-al-ver.js`,
+después de `js/modules.js`): si el panel se ve, dibuja ya; si no, queda
+pendiente y lo dibuja un observador del atributo `hidden` del panel (corre
+antes de pintar). En Running (feed), Bici (feed), Progreso de Running y de
+Bici (`ActividadRegistro`), Medir tiempos (y sus piezas), Libros (y "Lo
+siguiente"), la Biblia (con los mismos repintados parciales de antes),
+Gimnasio (rutinas; las demos se guardan igual, para el gimnasio sin señal),
+el perfil de Ejercicio (el año, "Compartir", tus ajustes y ejercicios
+propios), Entrenamiento (el Coach, "Hoy", recuperación, el radar muscular,
+"Revisar"), Inversiones y Hábitos (Hoy; Estadísticas y Logros ya se
+fijaban). El respaldo automático de Ejercicio sigue igual. Rangos:
+"sucio" con datos nuevos, se calcula al dibujarse, al abrir un ejercicio o
+para revisar el aviso de rangos nuevos (la primera vez y después de un
+entreno), igual que antes. (3) **Guardar cuentas**: `ExerciseSearch.clave`
+y `canon` (copias), `partes` y `finDelDiaMs` del motor de Hábitos, los
+paneles de Finanzas (y su observador mira solo esos paneles), plantillas de
+los íconos (y un ícono ya puesto no se toca). Hábitos: los avisos de tus
+hábitos y de tu juego, un solo recálculo por cuadro (en segundo plano, ya
+mismo). (4) **Directo a Inicio**: si la última vez había sesión
+(`manolo.sesion` en el teléfono), un script chico en `<head>` pone
+`html.con-sesion`: no se ve el login; mientras se arma, "Manolo" al medio
+(como una app del teléfono), y la app aparece apenas se arma
+(`html.con-inicio`, después de los avisos de DOMContentLoaded: íconos,
+versículo, menú), sin esperar a que Firebase confirme la sesión. El saludo
+de la última vez (`manolo.saludo.texto`) se pone apenas se lee el título.
+Mostrarla antes de armarse hacía saltar todo (medido: CLS 0,22 en
+Lighthouse); así, solo queda el salto de cuando llega "Mi día" con tus
+datos, que ya estaba (0,145 antes, 0,148 ahora). Si algo fallara, la app
+aparece igual a los 4 s (una animación de CSS). Si Firebase dice que no hay
+sesión, vuelve el login y se borra la marca; al cerrar sesión también. (5) **Achicar el
+código** (`scripts/achicar.js`, con acorn 8.19.0 de npm en
+`scripts/vendor/acorn/`, MIT, verificado con su suma): sin comentarios ni
+sangrías, cada salto de línea se queda (mismas líneas que `js/…` en los
+errores; los ";" automáticos, iguales) y un espacio solo donde hace falta;
+después se vuelve a leer y tiene que dar las mismas piezas con los mismos
+saltos, o falla. El paquete: 3.675 KB → 2.878 KB. **No se hizo**: cargar el
+código de cada sección al abrirla. Medido: los 80 módulos que Inicio no usa
+cuestan ~0,19 s (CPU 4×) al abrir; separarlos pide revisar cómo se avisan
+entre sí, con riesgo de romper algo (como D-030). Alternativas: un
+minificador completo (renombrar variables) sumaba una dependencia y
+errores con nombres raros; guardar la última pantalla de Inicio con tus
+datos (más rápido aún, pero datos viejos y personales en el teléfono). De
+paso: Running leía en las pruebas Actividades y Progreso sin abrirlos (ahora
+entra a mirarlos, como una persona); en el buscador (D-176) no va el
+versículo de arriba (empujaba el campo y los resultados debajo de la barra
+de abajo; E2E `buscar` +1). Medido (CPU 4×, un año de
+datos): el trabajo que traba la pantalla al abrir, de 13,0 s a 3,6 s; "Tu
+semana", de 11,2 s a 4,1 s; Lighthouse 43 → 51. Pruebas: `achicar` 5
+(nuevas), E2E `velocidad` 24 (nueva), `running` (ajustada).
+

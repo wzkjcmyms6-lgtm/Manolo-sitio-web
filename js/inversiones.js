@@ -66,6 +66,11 @@ window.addEventListener("hashchange", () => {
 });
 vista = vistaDelHash() || vista;
 
+// Con datos o precios nuevos, se dibuja solo si se ve Inversiones; si no, al
+// entrar (D-177).
+const renderLuego = window.PintarAlVer
+  ? PintarAlVer(Array.from(document.querySelectorAll('#panel-inversiones, [id^="panel-inv-"]')), () => render())
+  : () => render();
 function render() {
   if (vista === "resumen") renderResumen();
   else if (vista === "posiciones") renderPosiciones();
@@ -187,7 +192,7 @@ function cargarPrecios() {
   Promise.all([leerArchivo("data/precios.json", CLAVE_PRECIOS), leerArchivo("data/tipo-cambio.json", CLAVE_TC)]).then(([p, tc]) => {
     if (p) precios = p;
     if (tc) tipoCambio = tc;
-    if (vista !== "ajustes") render();
+    if (vista !== "ajustes") renderLuego();
   });
 }
 document.addEventListener("visibilitychange", () => {
@@ -1105,15 +1110,15 @@ onAuthReady(() => {
     snap.docs.forEach(d => { docs[d.id] = d.data(); });
     movs = Object.keys(docs).map(id => M.normalizar(id, docs[id])).filter(m => m.tipo !== "desconocido");
     cargado = true;
-    if (vista !== "ajustes") render();
+    if (vista !== "ajustes") renderLuego();
   }, err => console.warn("Inversiones:", err));
   refAjustes().onSnapshot(s => {
     guardados = s.exists ? s.data() : null;
-    if (vista !== "ajustes") render();
+    if (vista !== "ajustes") renderLuego();
     else if (!sucio) { borrador = null; renderAjustes(); }
   }, err => console.warn("Inversiones (ajustes):", err));
 });
-render();
+renderLuego();
 cargarPrecios();
 
 // "Tu año" (D-173): los movimientos (en US$) y cómo va la cartera hoy (el

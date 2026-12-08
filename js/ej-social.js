@@ -345,7 +345,9 @@ document.addEventListener("click", e => {
 // ---- Arranque ----
 window.addEventListener("hashchange", () => setTimeout(() => { if (sucio && V.visible("panel-ej-feed")) renderFeed(); }, 0));
 Gimnasio.alBorrar(w => { if (modo === "social") borrarPost(postIdDe(w.id)); });
-V.alCambiarHistorial(() => { sucio = true; if (V.visible("panel-ej-feed")) renderFeed(); renderCompartir(); sincronizar(); });
+// "Compartir" está en tu perfil: se dibuja solo si se ve; si no, al entrar (D-177).
+const renderCompartirLuego = window.PintarAlVer ? PintarAlVer("panel-ej-perfil", renderCompartir) : renderCompartir;
+V.alCambiarHistorial(() => { sucio = true; if (V.visible("panel-ej-feed")) renderFeed(); renderCompartirLuego(); sincronizar(); });
 EjercicioDatos.onCambio(() => sincronizar());
 
 onAuthReady(() => {

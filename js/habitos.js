@@ -2961,13 +2961,24 @@ if (panelHoy) {
 }
 
 // ---------- Todo junto ----------
+// La lista de Hoy se dibuja solo si se ve Hábitos; si no, al entrar (D-177).
+// (Estadísticas y Logros ya se fijaban si se ven.)
+const renderHoyLuego = window.PintarAlVer ? PintarAlVer("panel-habitos", renderHoy) : renderHoy;
+// Al abrir llegan juntos los avisos de tus hábitos y de tu juego: un solo
+// recálculo por cuadro (D-177). Con la app en segundo plano, ya mismo.
+let actualizarPedido = 0;
+function pedirActualizar() {
+  if (document.hidden || typeof requestAnimationFrame !== "function") { actualizar(); return; }
+  if (!actualizarPedido) actualizarPedido = requestAnimationFrame(() => { actualizarPedido = 0; actualizar(); });
+}
 function actualizar() {
+  if (actualizarPedido) { cancelAnimationFrame(actualizarPedido); actualizarPedido = 0; }
   if (!cargado) return;
   if (window.HabitoScalping) HabitoScalping.datos(docs[HabitoScalping.ID] || null);
   recalcular();
   asegurarMisiones();
   asegurarJefe();
-  renderHoy();
+  renderHoyLuego();
   renderStats();
   renderLogros();
   renderInicio();
@@ -3004,7 +3015,7 @@ onAuthReady(() => {
     cargado = true;
     ultimoHoy = hoy();
     ultimoMomento = momentoActual();
-    actualizar();
+    pedirActualizar();
     while (pendientesAuto.length) autoMarcar(...pendientesAuto.shift());
     clearTimeout(timerAuto);
     timerAuto = setTimeout(sincronizarAuto, 250);
@@ -3018,7 +3029,7 @@ onAuthReady(() => {
     juego = doc.exists ? doc.data() || {} : {};
     juegoExiste = doc.exists;
     juegoCargado = true;
-    actualizar();
+    pedirActualizar();
   }, err => console.error("No se pudo leer meta/habitos_juego", err));
 });
 

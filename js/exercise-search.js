@@ -52,8 +52,18 @@ function raiz(w) {
 function tokens(s) {
   return normalizar(s).split(" ").filter(w => w && !STOP.has(w)).map(raiz);
 }
+// Se guarda la llave de cada texto: al abrir, los nombres de tus entrenos se
+// repiten miles de veces (D-177).
+const LLAVES = new Map();
 function clave(s) {
-  return tokens(s).join(" ");
+  const t = String(s || "");
+  let k = LLAVES.get(t);
+  if (k === undefined) {
+    k = tokens(t).join(" ");
+    if (LLAVES.size > 5000) LLAVES.clear();
+    LLAVES.set(t, k);
+  }
+  return k;
 }
 
 // ---------------------------------------------------------------------------
@@ -119,7 +129,21 @@ const GENERALES = new Set(["remo", "press", "curl", "elevacion", "extension", "a
   "espalda", "hombro", "brazo", "gluteo", "bicep", "tricep", "cuadricep", "abdominal", "core", "entrenamiento", "fuerza",
   "cardio", "maquina", "barra", "mancuerna", "polea", "banca", "sentadilla", "flexion", "puente", "fondo"]);
 
+// La forma común de cada texto se guarda: el índice se arma más de una vez
+// al abrir (la base y después tus ejercicios propios) con los mismos textos
+// (D-177). Se devuelve una copia (nadie toca la guardada).
+const CANONES = new Map();
 function canon(s) {
+  const k = String(s || "");
+  let v = CANONES.get(k);
+  if (!v) {
+    v = canonCalcular(k);
+    if (CANONES.size > 20000) CANONES.clear();
+    CANONES.set(k, v);
+  }
+  return v.slice();
+}
+function canonCalcular(s) {
   let t = " " + normalizar(s) + " ";
   FRASES.forEach(([re, por]) => { t = t.replace(re, por); });
   const out = [];

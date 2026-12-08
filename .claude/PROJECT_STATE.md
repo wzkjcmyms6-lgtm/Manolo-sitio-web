@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Actualizado: 2026-12-08 (el buscador de Manolo, D-176).
+Actualizado: 2026-12-08 (Manolo abre más rápido, D-177).
 
 - **Mejoras del sitio (2026-12-08)**: el dueño pidió el 1 (que abra más
   rápido), el 3 (Tarjetas en el Wrapped) y el 4 (un buscador general). Hecho
@@ -10,8 +10,13 @@ Actualizado: 2026-12-08 (el buscador de Manolo, D-176).
   compu) abre `#buscar`: encuentra en todas las secciones con lo que ya está
   en memoria (sin internet, sin lecturas nuevas), por grupos, y abre la ficha
   u hoja de lo que tocas. `js/buscar-motor.js`, `js/buscar-fuentes.js`,
-  `js/buscar-ui.js`, `docs/BUSCAR.md` (D-176). Sigue el 1
-  (`.claude/CURRENT_PHASE.md`).
+  `js/buscar-ui.js`, `docs/BUSCAR.md` (D-176; corrección: sin conexión, la
+  barra de arriba). Hecho el 1: medido con un perfil del arranque, lo caro
+  era el trabajo con los datos al abrir; `PintarAlVer` (cada sección se
+  dibuja al abrirla), cuentas guardadas (ejercicios, Hábitos, Finanzas,
+  íconos), directo a Inicio con la sesión de la última vez y el paquete
+  achicado (`scripts/achicar.js`, acorn en `scripts/vendor/`). Números en
+  `docs/PERFORMANCE.md` (D-177). Falta que el dueño lo pruebe en el iPhone.
 
 - **Tu año como un libro con la IA (2026-12-07)**: en esa historia,
   "Escribirlo con la IA" (puente versión 12, instalado): solo le llegan cifras

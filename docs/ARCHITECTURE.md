@@ -59,6 +59,16 @@ paquetes se generan con `npm run listo` a partir de `js/paquete.json`: se
 edita siempre el archivo de cada módulo. Lo que se usa poco (importar
 rutinas, ISBN, la búsqueda de la Biblia, Leaflet) se carga al usarlo.
 
+Desde D-177: cada módulo va **achicado** en el paquete (`scripts/achicar.js`:
+sin comentarios ni sangrías, con las mismas líneas). Con la sesión de la
+última vez, un script chico en `<head>` evita el login: "Manolo" al medio
+hasta que la app se arma (`html.con-inicio`, `js/auth.js`), sin esperar a
+que Firebase confirme la sesión. Y las pantallas se **dibujan al abrirlas**:
+con datos nuevos, una pantalla oculta queda pendiente
+(`PintarAlVer(panel, fn)`, `js/pintar-al-ver.js`) y se dibuja justo antes de
+mostrarse. Al agregar una pantalla que se redibuja con cada aviso de
+Firestore, usar `PintarAlVer` (si no, se dibuja escondida al abrir la app).
+
 ## Riesgos y deuda técnica relevante
 
 1. **Reglas fuera del repo**: la seguridad real vive en la consola; riesgo

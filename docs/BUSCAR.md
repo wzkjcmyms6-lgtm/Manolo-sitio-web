@@ -12,7 +12,8 @@ Código: `js/buscar-motor.js` (cómo busca y ordena, con pruebas),
 
 ## Cómo se usa
 
-1. Toca la lupa: se abre el buscador con el teclado listo.
+1. Toca la lupa: se abre el buscador con el teclado listo (sin el
+   versículo de arriba: el campo y los resultados quedan a la vista).
 2. Escribe: a medida que escribes aparece lo que encontró, **por grupos**
    (Perfumes, Lugares, Libros, Finanzas…), con lo más parecido primero.
    Cada grupo muestra 5 y "Ver N más".

@@ -5589,8 +5589,12 @@ const RENDERERS = [
 // juntos se agrupan en un solo dibujo por cuadro.
 let renderPendiente = false;
 let renderProgramado = false;
+// Los paneles de Finanzas se buscan una sola vez (el HTML ya está cuando
+// corre esto): antes, cada aviso recorría toda la página y al abrir eso
+// sumaba más de un segundo en un teléfono lento (D-177).
+const PANELES_FIN = Array.from(document.querySelectorAll('#panel-finanzas, [id^="panel-fin-"]'));
 function finanzasVisible() {
-  return !!document.querySelector('#panel-finanzas:not([hidden]), [id^="panel-fin-"]:not([hidden])');
+  return PANELES_FIN.some(p => !p.hidden);
 }
 function renderAll() {
   if (!finanzasVisible()) { renderPendiente = true; return; }
@@ -5646,8 +5650,9 @@ function pedirRender() {
 }
 // Al entrar a cualquier pantalla de Finanzas se dibuja lo pendiente antes de
 // que se vea (el observador corre antes de pintar).
-new MutationObserver(() => { if (renderPendiente && finanzasVisible()) renderAll(); })
-  .observe(document.querySelector(".main") || document.body, { attributes: true, attributeFilter: ["hidden"], subtree: true });
+// Solo mira los paneles de Finanzas (antes, cualquier cambio de la página).
+const observarFinanzas = new MutationObserver(() => { if (renderPendiente && finanzasVisible()) renderAll(); });
+PANELES_FIN.forEach(p => observarFinanzas.observe(p, { attributes: true, attributeFilter: ["hidden"] }));
 
 
 // ================= Categorías con color fijo y categorías nuevas =================

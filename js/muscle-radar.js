@@ -254,7 +254,10 @@ document.getElementById("radar-detail").addEventListener("click", e => {
   if (e.target.closest("[data-cerrar-detalle]")) { grupoAbierto = null; render(); }
 });
 
-EjercicioDatos.onCambio(render);
-document.addEventListener("bodymap:semana", render);
-render();
+// Con datos nuevos, el radar se dibuja solo si se ve Entrenamiento; si no,
+// al entrar (D-177).
+const renderLuego = window.PintarAlVer ? PintarAlVer("panel-ejercicio", render) : render;
+EjercicioDatos.onCambio(renderLuego);
+document.addEventListener("bodymap:semana", renderLuego);
+renderLuego();
 })();

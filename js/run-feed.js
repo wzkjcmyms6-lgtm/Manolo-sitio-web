@@ -206,7 +206,9 @@ document.addEventListener("submit", e => {
     setTimeout(() => { ocultarHoja("run-manual-hoja"); pintarEstirar(); }, 0);
   }
 }, true);
-if (window.RunDatos) RunDatos.al(() => { vigilarNuevas(); pintar(); pintarInicio(); });
-document.addEventListener("DOMContentLoaded", () => { pintar(); pintarEstirar(); });
+// El feed se dibuja solo si se ve Running; si no, al entrar (D-177).
+const pintarLuego = window.PintarAlVer ? PintarAlVer("panel-running", pintar) : pintar;
+if (window.RunDatos) RunDatos.al(() => { vigilarNuevas(); pintarLuego(); pintarInicio(); });
+document.addEventListener("DOMContentLoaded", () => { pintarLuego(); pintarEstirar(); });
 window.addEventListener("hashchange", () => { pintarEstirar(); ocultarHoja("run-mas-hoja"); ocultarHoja("run-manual-hoja"); });
 })();

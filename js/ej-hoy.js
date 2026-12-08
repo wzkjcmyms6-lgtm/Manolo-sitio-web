@@ -195,9 +195,12 @@ function render() {
   });
 }
 
-EjercicioDatos.onCambio(render);
-["ejercicio:ajustes", "rutinas:cambio"].forEach(ev => document.addEventListener(ev, render));
+// Con datos nuevos, solo si se ve Entrenamiento, Gimnasio o tu perfil; si no,
+// al entrar (D-177). "Mi día" usa recomendacion() aparte.
+const renderLuego = window.PintarAlVer ? PintarAlVer(["panel-ejercicio", "panel-gimnasio", "panel-ej-perfil"], render) : render;
+EjercicioDatos.onCambio(renderLuego);
+["ejercicio:ajustes", "rutinas:cambio"].forEach(ev => document.addEventListener(ev, renderLuego));
 // Al volver a la app (otro día u horas después) se recalcula.
-document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
-window.EjHoy = { render, recomendacion };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) renderLuego(); });
+window.EjHoy = { render: renderLuego, recomendacion };
 })();

@@ -87,7 +87,8 @@ document.addEventListener("click", e => {
   else if (b.dataset.tpl === "cancelar") editando = false;
   pintar(document.getElementById("tmp-plan"));
 });
-window.addEventListener("tiempos:datos", () => pintar(document.getElementById("tmp-plan")));
+const pintarPlan = () => pintar(document.getElementById("tmp-plan"));
+window.addEventListener("tiempos:datos", window.PintarAlVer ? PintarAlVer("panel-tiempos", pintarPlan) : pintarPlan);
 
 window.TiemposPlanUI = { pintar, planDe };
 })();

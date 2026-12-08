@@ -237,11 +237,14 @@ document.getElementById("aj-descargar").addEventListener("click", async () => {
 });
 
 construirCampos();
+// "Revisar" va en Entrenamiento y lo demás en tu perfil: se dibujan solo si
+// se ve su pantalla; si no, al entrar (D-177). El respaldo automático, igual.
+const alVer = (panel, fn) => (window.PintarAlVer ? PintarAlVer(panel, () => fn(EjercicioDatos.estado)) : () => fn(EjercicioDatos.estado));
+const revisarLuego = alVer("panel-ejercicio", renderRevisar);
+const perfilLuego = alVer("panel-ej-perfil", st => { renderAjustes(st); renderPropios(st); renderRespaldo(st); });
 EjercicioDatos.onCambio(st => {
-  renderRevisar(st);
-  renderAjustes(st);
-  renderPropios(st);
-  renderRespaldo(st);
+  revisarLuego();
+  perfilLuego();
   respaldoAutomatico(st);
 });
 })();

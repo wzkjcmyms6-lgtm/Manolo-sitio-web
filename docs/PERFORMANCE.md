@@ -38,6 +38,66 @@ memoria del Worker los textos y su versión sin tildes (unos 20 MB en
 total); después cada búsqueda recorre los 31.102 versículos en memoria
 (medido en la compu: entre 6 y 17 ms). El Worker se crea solo al buscar.
 
+## Abrir más rápido (2026-12-08, D-177)
+
+Pedido del dueño: "que Manolo abra más rápido". Se midió antes de tocar
+nada, en un teléfono simulado (Chromium con la CPU 4 veces más lenta) con
+un año entero de datos (la semilla de `scripts/e2e/wrapped.js`):
+
+- **Lo que más tardaba no era cargar el código** sino lo que la app hacía
+  con tus datos apenas abría: dibujar pantallas que no estabas viendo
+  (Running, Bici, Medir tiempos, Libros, la Biblia, Gimnasio, Hábitos…),
+  calcular tus rangos, Finanzas buscando sus paneles en toda la página con
+  cada aviso, la "llave" de los nombres de tus ejercicios miles de veces,
+  el índice de ejercicios armado dos veces, los íconos leídos una y otra vez
+  y Hábitos recalculando dos veces seguidas.
+- **Y que al abrir se veía el login** hasta que Firebase confirmaba la
+  sesión.
+
+Qué se hizo:
+
+1. **Cada pantalla se dibuja al abrirla** (`js/pintar-al-ver.js`,
+   `PintarAlVer`): con datos nuevos, una pantalla oculta queda pendiente y
+   se dibuja justo antes de mostrarse. En Running, Bici, Progreso, Medir
+   tiempos, Libros, la Biblia, Gimnasio, Entrenamiento (Coach, "Hoy", el
+   radar), el perfil de Ejercicio, Inversiones y Hábitos.
+   Rangos se calcula solo al entrar (o para avisarte de un rango nuevo).
+2. **Cuentas que se repetían, guardadas**: la llave y la forma común de cada
+   nombre de ejercicio, las fechas del motor de Hábitos, los paneles de
+   Finanzas (y su observador mira solo esos paneles); los íconos se leen una
+   vez y se copian. Hábitos: un solo recálculo por cuadro.
+3. **Directo a Inicio**: si la última vez había sesión, no se ve el login:
+   "Manolo" al medio mientras se arma y la app aparece ya armada (sin
+   saltos), con tu saludo, sin esperar a Firebase; sin sesión, el login.
+4. **El código, achicado** (`scripts/achicar.js`): sin comentarios ni
+   sangrías, con las mismas líneas (los errores dicen la línea de `js/…`) y
+   verificado pieza por pieza contra el original. El paquete pasa de
+   3.675 KB a 2.878 KB (por la red, de 1.041 KB a ~800 KB comprimido).
+
+Resultado (CPU 4×, Firebase de prueba, un año de datos; antes y después
+medidos uno detrás del otro, dos veces, mediana de 5 cada vez):
+
+| | Antes | Después |
+|---|---|---|
+| Trabajo que traba la pantalla al abrir (TBT, primeros 12 s) | 13,0 s | 3,6 s |
+| "Mi día" en pantalla | 3,0 s | 2,4 s |
+| "Tu semana" en pantalla | 11,2 s | 4,1 s |
+| Lighthouse (teléfono, primera visita, comprimido; mediana de 3) | 43 | 51 |
+| · TBT de Lighthouse | 5,2 s | 1,2 s |
+| · Listo para usar (TTI) | 13,6 s | 8,2 s |
+| · Bytes de la primera visita | 1.333 KiB | 1.111 KiB |
+| · Saltos de la pantalla (CLS), con la sesión guardada | — | 0 |
+
+Con la sesión guardada, en el primer segundo antes se veía el login; ahora,
+"Manolo" al medio y después Inicio ya armado ("Mi día" aparece ~1,5 s antes
+en esa simulación).
+
+**Lo que no se hizo:** cargar el código de cada sección recién al abrirla.
+Medido: los módulos que Inicio no necesita cuestan ~0,19 s (CPU 4×) al
+abrir; separarlos obligaba a revisar cómo se avisan 80 módulos entre sí,
+con riesgo de romper algo. No compensa (como D-030). En su lugar, cada
+sección se *dibuja* al abrirla (lo que sí costaba).
+
 ## Decisiones
 
 - **No se carga el deporte "por partes"** (D-030): ahorraría ~44 KB

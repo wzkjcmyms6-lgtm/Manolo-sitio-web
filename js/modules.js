@@ -225,7 +225,8 @@ function showPanel(hash) {
   // Running y Bicicleta tampoco llevan versículo: la pantalla es para la actividad.
   // Inversiones tampoco (pedido del dueño 2026-10-28): es una sección aparte.
   // Libros y Biblia tampoco (pedido del dueño 2026-10-29), ni Medir tiempos ni Movilidad.
-  document.getElementById("verse-banner").hidden = isExercise || activeModule === "finanzas" || activeModule === "habitos" || activeModule === "inversiones" || ["running", "bicicleta", "libros", "biblia", "movilidad", "tiempos", "lugares", "perfumes"].includes(hash) || hash.startsWith("ropa") || hash.startsWith("perf-") || hash.startsWith("run-") || hash.startsWith("bici-") || hash.startsWith("biblia-");
+  // Ni el buscador (D-176): el campo y los resultados, arriba.
+  document.getElementById("verse-banner").hidden = isExercise || activeModule === "finanzas" || activeModule === "habitos" || activeModule === "inversiones" || ["running", "bicicleta", "libros", "biblia", "movilidad", "tiempos", "lugares", "perfumes", "buscar"].includes(hash) || hash.startsWith("ropa") || hash.startsWith("perf-") || hash.startsWith("run-") || hash.startsWith("bici-") || hash.startsWith("biblia-");
   document.getElementById("body-banner").hidden = !showBody;
 
   // Pestañas propias de cada módulo (Finanzas, Hábitos, Ejercicio, Inversiones), visibles

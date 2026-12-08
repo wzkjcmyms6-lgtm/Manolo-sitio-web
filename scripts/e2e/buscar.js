@@ -71,6 +71,7 @@ async function fase1(browser, base, seed) {
   ok(lupa.visible && lupa.w >= 44 && lupa.h >= 44, `la lupa arriba (${lupa.w} × ${lupa.h} px)`);
   await irABuscar(p);
   ok(await hash(p) === "#buscar" && await p.isVisible("#panel-buscar") && await p.evaluate(() => document.activeElement && document.activeElement.id === "bus-q"), "abre #buscar con el foco en el campo");
+  ok(await p.evaluate(() => document.getElementById("verse-banner").hidden && document.getElementById("bus-q").getBoundingClientRect().top < 260), "sin el versículo de arriba: el campo queda arriba");
   ok(/Busca en todas tus secciones/.test(await txt(p, "#bus-resultados")) && !(await p.$(".bus-reciente")), "vacío: la ayuda (y todavía nada buscado)");
   if (CAPTURAS) await p.screenshot({ path: `${CAPTURAS}/buscar-vacio.png` });
 
