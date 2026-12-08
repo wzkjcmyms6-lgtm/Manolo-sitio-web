@@ -1496,6 +1496,12 @@ body.has-home-btn .topbar-clock { margin-right: 0; }
 .net-status[hidden] { display: none; }
 .topbar .net-status { margin-left: auto; }
 .topbar .net-status:not([hidden]) + .topbar-clock { margin-left: 0.6rem; }
+/* Sin conexión en el teléfono: la etiqueta ocupa el lugar de la hora (con la
+   lupa y el menú no entran las dos: el menú quedaba aplastado y la página más
+   ancha que la pantalla, D-176). */
+@media (max-width: 480px) {
+  .topbar .net-status:not([hidden]) + .topbar-clock { display: none; }
+}
 .sidebar .net-status { align-self: flex-start; margin: -0.6rem 0 1rem; }
 /* "Nueva versión disponible · Actualizar" */
 .app-aviso {

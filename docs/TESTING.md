@@ -1,6 +1,11 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-08 (D-176, corrección): sin conexión, la barra de arriba no
+  entraba en el teléfono (el menú ☰ aplastado). E2E `buscar` **50** (+2: sin
+  conexión a 320 y 390 px; el ancho se compara con la pantalla, no con
+  `innerWidth`, que crece si algo se sale); `sin-internet` 13 de nuevo en
+  verde.
 - 2026-12-08 (el buscador de Manolo, D-176): `npm test` → **914**
   (`buscar-motor` 4, nuevas: sin tildes, mayúsculas ni signos; todas las
   palabras, el principio de una palabra y, con 3 letras, adentro; las

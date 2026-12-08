@@ -1,5 +1,11 @@
 # Cambios
 
+## 2026-12-08 · Sin internet, la barra de arriba entra entera
+- Con el buscador nuevo, sin conexión no entraban arriba "Sin conexión", la
+  hora, la lupa y el menú ☰ en el teléfono: el menú quedaba aplastado y la
+  página se corría a los costados. Ahora, sin conexión, la etiqueta ocupa el
+  lugar de la hora.
+
 ## 2026-12-08 · El buscador de Manolo
 - **La lupa** arriba (al lado del menú ☰), "Buscar" en el menú y la tecla /
   en la compu: escribe "Bleu", "Sopocachi" o "comida" y aparece lo que

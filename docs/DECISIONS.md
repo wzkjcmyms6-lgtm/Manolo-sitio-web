@@ -3358,3 +3358,14 @@ los versículos (31 mil, ya tienen su buscador); un buscador en cada sección
 (el dueño pidió uno para todo). Pruebas: `buscar-motor` 4 (nuevas), E2E
 `buscar` 48 (nueva).
 
+**D-176, corrección (2026-12-08) · Sin conexión, la barra de arriba.** Con
+la lupa nueva, en un teléfono de 320 a 430 px sin conexión no entraban
+"Sin conexión", la hora, la lupa y el menú ☰: el menú quedaba de 11 px y la
+página más ancha que la pantalla (lo encontró la prueba `sin-internet`, que
+no podía tocar "Copia de seguridad"). Ahora, en el teléfono (hasta 480 px),
+sin conexión la etiqueta ocupa el lugar de la hora (la hora vuelve con la
+conexión; en la compu, la barra de arriba no se usa). Las pruebas de ancho
+del buscador ya no se engañan: si algo se sale, el teléfono agranda
+`innerWidth` junto con la página, así que se compara con el ancho de la
+pantalla. E2E `buscar` 50 (+2: sin conexión, a 320 y 390 px, el menú y la
+lupa enteros y nada se sale).

@@ -16,6 +16,9 @@ const W = require("./wrapped.js");
 
 const CAPTURAS = process.argv[2] || null;
 if (CAPTURAS) fs.mkdirSync(CAPTURAS, { recursive: true });
+// ¿Algo más ancho que la pantalla? (Si algo se sale, el teléfono agranda
+// innerWidth junto con la página: se compara con el ancho de la pantalla.)
+const entraAncho = p => p.evaluate(w => document.documentElement.scrollWidth <= w && innerWidth <= w, p.viewportSize().width);
 const txt = (p, sel) => p.$eval(sel, el => el.innerText.replace(/\s+/g, " ").trim()).catch(() => "");
 const hash = p => p.evaluate(() => location.hash);
 // Los grupos y sus resultados, como se ven.
@@ -165,7 +168,7 @@ async function fase1(browser, base, seed) {
   await escribir(p, "co");
   const chicos = await p.$$eval("#panel-buscar button:not([hidden]), #panel-buscar a", els => els.filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height)).filter(h => h < 44));
   ok(!chicos.length, `botones y links de 44 px o más${chicos.length ? `: ${chicos.join(", ")}` : ""}`);
-  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada se sale a lo ancho");
+  ok(await entraAncho(p), "nada se sale a lo ancho");
   ok(!(await p.evaluate(auditarContraste)).length, "contraste de 4,5:1 o más");
   ok(!p.errores.length, `sin errores de página${p.errores.length ? `: ${p.errores[0]}` : ""}`);
   await p.context().close();
@@ -187,13 +190,20 @@ async function fase2(browser, base, seed, ancho, esquema) {
   await escribir(p, "sopocachi");
   if (CAPTURAS) await p.screenshot({ path: `${CAPTURAS}/buscar-sopocachi-${ancho}${esquema === "light" ? "-claro" : ""}.png` });
   ok((await resultados(p)).some(g => g.grupo === "Lugares"), "encuentra los lugares");
-  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada se sale a lo ancho");
+  ok(await entraAncho(p), "nada se sale a lo ancho");
   const malos = await p.evaluate(auditarContraste);
   ok(!malos.length, `contraste de 4,5:1 o más${malos.length ? `: «${malos[0].texto}» ${malos[0].k}` : ""}`);
   if (ancho <= 768) {
     // El menú ☰ también tiene "Buscar".
     await p.goto(`${base}/index.html#inicio`);
     await p.waitForTimeout(1200);
+    // Sin conexión, la etiqueta ocupa el lugar de la hora: la lupa y el menú
+    // siguen enteros y nada se sale (D-177).
+    await p.evaluate(() => { document.querySelector("[data-net-status]").hidden = false; });
+    await p.waitForTimeout(150);
+    const barra = await p.evaluate(() => { const m = document.getElementById("menu-toggle").getBoundingClientRect(), l = document.querySelector(".topbar-buscar").getBoundingClientRect(); return { m: Math.round(m.width), l: Math.round(l.width), fin: Math.round(m.right) }; });
+    ok(await entraAncho(p) && barra.m >= 34 && barra.l === 44 && barra.fin <= ancho, `sin conexión, la barra de arriba entra entera (menú ${barra.m} px, lupa ${barra.l} px)`);
+    await p.evaluate(() => { document.querySelector("[data-net-status]").hidden = true; });
     await p.click("#menu-toggle");
     await p.waitForTimeout(350);
     await p.click("#nav-links .nav-buscar");
