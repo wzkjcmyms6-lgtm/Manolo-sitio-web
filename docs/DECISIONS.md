@@ -3296,3 +3296,25 @@ abrir (gastaría sin que lo pidas); mandarle a la IA los textos de las reglas
 (llevan títulos de libros); guardarlo en Firestore (no hace falta: es un
 texto que se puede volver a pedir). Pruebas: `resumen-anio` +1, la lógica del
 puente +1, el Worker 16 (+1), E2E `wrapped` 80 (+13, con un puente de mentira).
+
+**D-175 (2026-12-08) · Tarjetas en «Tu año»: los meses que las pagaste
+completas.** Pedido del dueño ("Desarrolla el punto 1, 3 y 4"; el 3: terminar
+el Wrapped con Tarjetas, que había quedado para después en D-173).
+(1) **La regla** (`FinanzasTarjetas.delAnio`, sin pantalla, pruebas): por cada
+tarjeta, cada día de pago de ese año que ya pasó (el de hoy no: todavía se
+puede pagar), con `cuenta()` de D-166 a esa fecha: lo que debías (el saldo de
+antes, lo gastado y los seguros ya anotados) y si al día de pago lo habías
+cubierto todo. Los seguros que nunca se anotaron como gasto no cuentan (antes
+de D-165 la app no los tenía: contarlos marcaría como "no pagado" meses que sí
+pagaste). Un mes cuenta si tenías algo que pagar en alguna tarjeta y está
+completo solo si las pagaste todas. También la mejor racha, lo pagado en el
+año y cada tarjeta. (2) **La fuente**: `FinanzasResumen.tarjetasDelAnio(año)`
+(con lo que Finanzas ya tiene en memoria) entra por `ResumenFuentes` en los
+extras del año, como el Wrapped de Hábitos y Scalping. (3) **La historia**
+"Tarjetas", después del recibo de tus gastos, solo para ti: "10 meses con tus
+tarjetas pagadas completas", "De 11 meses con algo que pagar", tu mejor racha,
+cada tarjeta (si hay más de una) y lo que les pagaste (en pantalla); todos los
+meses: "nada de intereses" y confeti. La imagen, sin montos. Se usa el día de
+pago y el de corte de ahora para los meses de antes (no se guardan los de
+antes). Pruebas: `finanzas-tarjetas` +1, `resumen-anio` +1, E2E `wrapped`
+(una Visa con un mes pagado a medias: 10 de 11, racha de 6).

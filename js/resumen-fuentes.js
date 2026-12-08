@@ -206,6 +206,9 @@ function extrasDelAnio(anio) {
   // Scalping (D-173): los días completos de ese año.
   const SC = window.HabitoScalping;
   if (SC && SC.anio) out.scalping = probar(() => SC.anio(anio));
+  // Tarjetas (D-175): los meses que las pagaste completas.
+  const FR = window.FinanzasResumen;
+  if (FR && FR.tarjetasDelAnio) out.tarjetas = probar(() => FR.tarjetasDelAnio(anio));
   const D = window.LibrosDatos, E = window.LibrosEstadisticas;
   if (D && E && D.listo() && D.lista().length) {
     out.libros = probar(() => {

@@ -95,7 +95,16 @@ function semilla(minis) {
         .forEach(([cat, monto], k) => { if (monto && `${mes}-${String(3 + k * 3).padStart(2, "0")}` <= HOY) fin[`f${++n}`] = { date: `${mes}-${String(3 + k * 3).padStart(2, "0")}`, type: "gasto", category: cat, amount: monto, note: "" }; });
     }
   });
+  // Tarjetas (D-175): la Visa (paga el 15). Gastos con la tarjeta el 5 y el 20
+  // de cada mes; el 10 pagas lo del ciclo; en mayo solo una parte (en junio, lo de mayo también).
+  for (let m = 1; m <= 11; m++) {
+    const mes = `2026-${String(m).padStart(2, "0")}`;
+    fin[`tc${m}a`] = { date: `${mes}-05`, type: "gasto", category: "comida", payment: "credito", tarjetaId: "tc_visa", amount: 200, note: "", createdAt: DIA(`${mes}-05`) };
+    fin[`tc${m}b`] = { date: `${mes}-20`, type: "gasto", category: "compras", payment: "credito", tarjetaId: "tc_visa", amount: 150, note: "", createdAt: DIA(`${mes}-20`) };
+    fin[`tc${m}p`] = { date: `${mes}-10`, type: "transferencia", from: "debito", to: "tarjeta", tarjetaId: "tc_visa", amount: m === 1 ? 200 : m === 5 ? 150 : m === 6 ? 550 : 350, note: "", createdAt: DIA(`${mes}-10`) };
+  }
   seed["users/test/finanzas"] = fin;
+  seed["users/test/meta"].finanzas_tarjetas = { list: [{ id: "tc_visa", nombre: "Visa", limiteCent: 800000, limite: 8000, diaPago: 15 }] };
   // Bici: dos rodadas por mes de marzo a octubre.
   const bici = {};
   for (let m = 3; m <= 10; m++) [6, 20].forEach((d, k) => { bici[`b${m}_${k}`] = { date: `2026-${String(m).padStart(2, "0")}-${d}`, distance: 28 + m * 2 + k * 6, duration: 90 + m * 4, notes: "" }; });
@@ -224,6 +233,9 @@ async function fase1(browser, base, seed, ancho, alto, esquema) {
   ok(vs.length >= 25 && vs.length <= 35, `entre 25 y 35 historias (${vs.length}): ${ids.join(", ")}`);
   ok(["perfumes", "inversiones", "finanzas", "ropa", "lugares", "biblia", "libros", "running", "bici", "gimnasio", "habitos", "movilidad", "manana"].every(x => ids.includes(x)), "todas las áreas, Perfumes e Inversiones incluidas");
   ok(["carta-perfume", "carta-prenda", "recibo-perfumes", "recibo-gastos", "recibo-km", "relaciones", "mejordia", "primero", "libro", "tipo", "contra"].every(x => ids.includes(x)), "cartas, recibos, tu relación, tu mejor día, lo primero, tu libro, tu tipo y la máquina del tiempo");
+  const tj = vs.find(v => v.id === "tarjetas");
+  ok(tj && ids.indexOf("tarjetas") > ids.indexOf("recibo-gastos") && /tarjetas pagadas completas/.test(tj.texto) && /De 11 meses con algo que pagar\./.test(tj.texto) && /Tu mejor racha: 6 meses seguidos\./.test(tj.texto)
+    && /Les pagaste Bs 3\.700 en el año\./.test(tj.texto) && /Solo para ti/.test(tj.texto), `Tarjetas: 10 de 11 meses pagadas completas, con la racha y lo pagado (solo para ti)${tj ? "" : ": no está"}`);
   const adiv = vs.filter(v => v.adivina).length;
   ok(adiv >= 3 && adiv <= 4, `de 3 a 4 adivinanzas (${adiv})`);
   ok(vs.every(v => !v.ancho.length), `nada se sale a lo ancho${vs.filter(v => v.ancho.length).map(v => `: ${v.id} (${v.ancho.join(", ")})`).join("")}`);

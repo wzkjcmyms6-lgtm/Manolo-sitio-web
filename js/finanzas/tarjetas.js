@@ -243,6 +243,46 @@ function cuenta(t, movs, tarjetas, hoy, diaGlobal) {
   const totalCent = sinPendCent + pendientes.reduce((s, c) => s + c.montoCent, 0);
   return { pago, desde, corte, abierto: !!corte && corte >= hoy, antesCent, gastos, cargos, pendientes, pagos, nuevos, sinPendCent, totalCent, alDia };
 }
+// ---- "Tu año" (D-175): los meses que pagaste tus tarjetas completas ----
+// Cada ciclo que venció ese año (antes de hoy), de cada tarjeta: lo que
+// debías (el saldo de antes, lo gastado y los seguros ya anotados) y si al
+// día de pago lo habías pagado todo. Los seguros que nunca se anotaron no
+// cuentan (antes de D-165 no existían en la app). Un mes cuenta si tenías
+// algo que pagar en alguna tarjeta, y está completo si las pagaste todas.
+// → { total, completos, racha, pagadoCent, meses: [{ mes, completo }],
+//     porTarjeta: [{ id, nombre, total, completos }] } o null (nada que pagar).
+function delAnio(movs, tarjetas, anio, hoy, diaGlobal) {
+  const ts = tarjetas || [];
+  if (!ts.length || !/^\d{4}-\d{2}-\d{2}$/.test(String(hoy || ""))) return null;
+  const suma = l => l.reduce((s, m) => s + efectoDeuda(m), 0);
+  const porMes = new Map(), porTarjeta = [];
+  let pagadoCent = 0;
+  const fin = `${anio}-12-31` < hoy ? `${anio}-12-31` : hoy;
+  ts.forEach(t => {
+    const dia = t.diaPago || diaGlobal || 29;
+    let total = 0, completos = 0;
+    for (let mes = 1; mes <= 12; mes++) {
+      const ultimo = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+      const fecha = `${anio}-${String(mes).padStart(2, "0")}-${String(Math.min(dia, ultimo)).padStart(2, "0")}`;
+      if (fecha >= hoy) break;   // el ciclo todavía no venció (o vence hoy)
+      const c = cuenta(t, movs, ts, fecha, diaGlobal);
+      const debia = c.antesCent + suma(c.gastos) + suma(c.cargos);
+      if (debia <= 0) continue;
+      const completo = c.sinPendCent <= 0;
+      total++;
+      if (completo) completos++;
+      const k = fecha.slice(0, 7);
+      porMes.set(k, (porMes.has(k) ? porMes.get(k) : true) && completo);
+    }
+    pagadoCent += Math.max(0, pagado(movs, ts, t.id, `${anio - 1}-12-31`, fin));
+    if (total) porTarjeta.push({ id: t.id, nombre: t.nombre, total, completos });
+  });
+  if (!porMes.size) return null;
+  const meses = Array.from(porMes.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([mes, completo]) => ({ mes, completo }));
+  let racha = 0, r = 0;
+  meses.forEach(m => { r = m.completo ? r + 1 : 0; racha = Math.max(racha, r); });
+  return { total: meses.length, completos: meses.filter(m => m.completo).length, racha, pagadoCent, meses, porTarjeta };
+}
 // Lo que conviene pagar antes del día de pago para no pagar intereses:
 // { cent, deudaCent (lo gastado que falta pagar), favorCent, cargosCent y
 //   cargos (por anotar), alDia, pagadoCent (en este ciclo), urgencia, desde,
@@ -401,5 +441,5 @@ function editar(tarjeta, datos, ahora) {
   return out;
 }
 
-return { COLORES, MAX, MAX_CARGOS, normalizar, normalizarCargos, tarjetaDe, efectoDeuda, deudas, proximoPago, pagoAnterior, pagado, cargosPendientes, cargosDelPago, gastosDeCargos, categoriaCargos, corteDe, cuenta, aPagar, esAvance, pctTexto, comisionAvance, gastoComision, nivel, estado, leerMonto, validar, nueva, editar };
+return { COLORES, MAX, MAX_CARGOS, normalizar, normalizarCargos, tarjetaDe, efectoDeuda, deudas, proximoPago, pagoAnterior, pagado, cargosPendientes, cargosDelPago, gastosDeCargos, categoriaCargos, corteDe, cuenta, delAnio, aPagar, esAvance, pctTexto, comisionAvance, gastoComision, nivel, estado, leerMonto, validar, nueva, editar };
 });

@@ -5798,6 +5798,12 @@ window.FinanzasResumen = {
     gastoCategoriesCache.forEach(c => { o[c.id] = c.label; });
     return o;
   },
+  // "Tu año" (D-175): los meses de ese año que pagaste tus tarjetas
+  // completas (FinanzasTarjetas.delAnio). null sin tarjetas o sin nada que pagar.
+  tarjetasDelAnio(anio) {
+    if (!tarjetasCache.length || (!financeCache.length && !delServidor.finanzas)) return null;
+    return TC.delAnio(financeCache, tarjetasCache, Number(anio), isoDate(new Date()), diaPagoTarjeta());
+  },
   // D-165 (antes el pago mínimo de D-121): el pago de cada tarjeta (todo +
   // seguros y mantenimiento) que vence en 3 días o menos.
   tarjetas() {

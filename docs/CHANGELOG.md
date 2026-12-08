@@ -1,5 +1,12 @@
 # Cambios
 
+## 2026-12-08 · «Tu año»: tus tarjetas
+- Nueva historia **Tarjetas** en «Tu año»: cuántos meses pagaste tus
+  tarjetas completas (por ejemplo "10 de 11"), tu mejor racha y lo que les
+  pagaste en el año. Si fueron todos, "nada de intereses" (y confeti).
+- Es solo para ti: los montos se ven en tu pantalla; la imagen para
+  compartir no los lleva.
+
 ## 2026-12-07 · «Tu año como un libro», escrito por la IA
 - En la historia "Tu año como un libro", **"Escribirlo con la IA"**: la IA
   escribe el título, un capítulo por cada etapa del año y una frase de

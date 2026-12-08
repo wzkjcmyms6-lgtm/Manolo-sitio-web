@@ -1,6 +1,12 @@
 # Estado del proyecto
 
-Actualizado: 2026-12-07 (Tu año como un libro con la IA, D-174).
+Actualizado: 2026-12-08 (Tarjetas en «Tu año», D-175).
+
+- **Mejoras del sitio (2026-12-08)**: el dueño pidió el 1 (que abra más
+  rápido), el 3 (Tarjetas en el Wrapped) y el 4 (un buscador general). Hecho
+  el 3: la historia "Tarjetas" (los meses que las pagaste completas, la
+  racha, lo pagado; solo para ti), con `FinanzasTarjetas.delAnio` (D-175).
+  Siguen el 4 y el 1 (`.claude/CURRENT_PHASE.md`).
 
 - **Tu año como un libro con la IA (2026-12-07)**: en esa historia,
   "Escribirlo con la IA" (puente versión 12, instalado): solo le llegan cifras

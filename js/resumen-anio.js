@@ -200,6 +200,9 @@ function anio(d, anioN) {
       diasSinGasto: Math.max(0, diasCubiertos - conGasto.size)
     };
   }
+  // ---- Tarjetas (D-175): los meses que las pagaste completas (lo calcula
+  // FinanzasTarjetas.delAnio en Finanzas; solo para ti) ----
+  if (extras.tarjetas && extras.tarjetas.total > 0) S.tarjetas = extras.tarjetas;
 
   // ---- Mi mañana: cuánto mejoraste (primer mes medido contra el último) ----
   if (p.manana && p.manana.n) {
@@ -510,6 +513,17 @@ function diapositivas(y) {
     if (W && f.porCat && f.porCat.length >= 2) {
       recibo(W.recibo("gastos", "Tus gastos", f.porCat.map(c => ({ nombre: c.nombre, valor: R.bs(c.cent), pct: R.pct(c.pct) })), { nombre: "Total", valor: R.bs(f.gasto), pct: "100 %" }, { privado: true }), { privado: true });
     }
+  }
+  // ---- Tarjetas (D-175): solo para ti (la imagen, sin montos) ----
+  if (S.tarjetas) {
+    const t = S.tarjetas, l = [];
+    const todos = t.completos === t.total;
+    l.push(todos ? `${t.total === 1 ? "El mes" : `Los ${t.total} meses`} que tenías algo que pagar: nada de intereses.` : `De ${R.plural(t.total, "mes", "meses")} con algo que pagar.`);
+    if (!todos && t.racha >= 2) l.push(`Tu mejor racha: ${R.plural(t.racha, "mes seguido", "meses seguidos")}.`);
+    if (t.porTarjeta.length > 1) l.push(`${t.porTarjeta.map(x => `${x.nombre}: ${x.completos} de ${x.total}`).join(" · ")}.`);
+    if (t.pagadoCent > 0) l.push(`Les pagaste ${R.bs(t.pagadoCent)} en el año.`);
+    pon({ id: "tarjetas", tema: "oscuro", eyebrow: "Tarjetas", privado: true, grande: R.miles(t.completos),
+      titulo: t.completos === 1 ? "mes con tus tarjetas pagadas completas" : "meses con tus tarjetas pagadas completas", lineas: l, fiesta: todos && t.total >= 3 });
   }
   // ---- Inversiones (D-173): solo para ti (la imagen, sin montos) ----
   if (S.inversiones) {

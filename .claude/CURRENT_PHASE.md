@@ -1,5 +1,15 @@
 # Fase actual
 
+## Mejoras del sitio (pedido del dueño, 2026-12-08)
+"¿Qué se puede hacer para mejorar el sitio web actual?" → "Desarrolla el
+punto 1, 3 y 4".
+
+| Qué | Estado |
+|---|---|
+| 3: Tarjetas en «Tu año» (los meses que las pagaste completas) | ✅ (D-175) · ⏳ el dueño lo mira en su Wrapped |
+| 4: un buscador general (encontrar cualquier cosa en todas las secciones) | ⏳ |
+| 1: que Manolo abra más rápido (cargar cada sección al abrirla, achicar el código) | ⏳ |
+
 ## El Wrapped de Manolo (pedido del dueño, 2026-12-06)
 "Viste el nuevo Wrapped de Spotify, quiero que hagas un prompt buenísimo
 para hacer eso en Manolo."
@@ -10,7 +20,7 @@ para hacer eso en Manolo."
 | Fase 1: el motor (`js/wrapped-motor.js`) y sus pruebas | ✅ (D-173) |
 | Fase 2: el visor de historias (avanza solo, Pausa, mantener, deslizar, menos movimiento, números que suben, confeti) | ✅ (D-173) |
 | Fase 3: cartas (con foto), recibos y adivinanzas; tu relación, lo primero, tu mejor día, tu libro, la máquina del tiempo y tu tipo | ✅ (D-173) |
-| Fase 4: las áreas que faltaban: Perfumes, Inversiones y Scalping | ✅ (D-173) · Tarjetas, para después (el ciclo de cada tarjeta y el pago como transferencia) |
+| Fase 4: las áreas que faltaban: Perfumes, Inversiones y Scalping | ✅ (D-173) · Tarjetas, después: ✅ (D-175) |
 | Fase 5: compartir (cartas con su foto, recibos solo con %, lo nuevo) | ✅ (D-173) · ⏳ el dueño lo prueba en el iPhone (lista "«Tu año» como un Wrapped" de `docs/TESTING.md`) |
 | Fase 6 (opcional): "Tu año como un libro" con la IA, por el puente (solo cifras; puente versión 12, instalado) | ✅ (D-174) · ⏳ el dueño lo prueba en el iPhone (cuesta unos centavos) |
 

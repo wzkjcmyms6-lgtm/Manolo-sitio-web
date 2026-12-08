@@ -210,9 +210,9 @@ Manolo: sus colores, sus letras y sus nombres.
   tu lista y el mejor calificado), Inversiones (meses invirtiendo, lo que
   pusiste, dividendos, el rendimiento de tu cartera y tu mejor posición;
   "Solo para ti") y Scalping (días completos y hasta qué día del plan
-  llegaste, en la de Hábitos). **Tarjetas** (los meses que pagaste las
-  tarjetas completas) queda para después: el pago de la tarjeta es una
-  transferencia y Finanzas no las cuenta en sus resúmenes.
+  llegaste, en la de Hábitos) y **Tarjetas** (D-175: los meses que pagaste
+  tus tarjetas completas, con tu mejor racha, cada tarjeta y lo que les
+  pagaste; solo para ti, la imagen sin montos).
 - **Colores**: cada área con el suyo (fuego, oro, violeta de Perfumes, verde
   de Inversiones, cielo de "tu relación", papel de los recibos y el libro),
   con contraste de 4,5:1 o más en todo el degradado, igual en oscuro y en

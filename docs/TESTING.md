@@ -1,6 +1,15 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-08 (Tarjetas en «Tu año», D-175): `npm test` → **910**
+  (`finanzas-tarjetas` +1: los meses que pagaste completas —de enero a
+  noviembre, el que vence hoy no; un mes a medias; la racha; lo pagado; los
+  seguros nunca anotados no cuentan; con dos tarjetas, el mes completo solo
+  si pagaste las dos; un año que terminó, con diciembre; sin nada, null—;
+  `resumen-anio` +1: la historia después de Finanzas, solo para ti, sus
+  líneas, todos completos con confeti, la imagen sin montos). E2E `wrapped`:
+  34 historias con Tarjetas (10 de 11, racha de 6, lo pagado en pantalla) en
+  oscuro, claro y 320 px.
 - 2026-12-07 (Tu año como un libro con la IA, D-174): `npm test` → **908**
   (`resumen-anio` +1: lo que se le pasa a la IA son solo cifras —lo que el
   puente acepta, sin títulos de libros ni Finanzas—; `puente-logica` +1: la
@@ -908,6 +917,8 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 - [ ] Con VoiceOver: ¿lee cada historia y los botones (Pausa, las opciones,
   "Dar vuelta la carta")?
 - [ ] En modo claro (Ajustes de Manolo › Apariencia › Claro): ¿se lee todo?
+- [ ] La historia "Tarjetas" (D-175): ¿cuenta bien los meses que pagaste
+  tus tarjetas completas? (Usa tu día de pago y de corte de ahora.)
 - [ ] "Tu año como un libro" (D-174): toca "Escribirlo con la IA", espera:
   ¿el título y los capítulos tienen sentido con tu año? ¿Dice cuánto costó?
   Toca "Ver el de Manolo" y vuelve. Cierra y abre de nuevo: ¿sigue el de la

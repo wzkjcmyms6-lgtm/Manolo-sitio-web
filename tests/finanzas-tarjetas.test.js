@@ -350,3 +350,32 @@ test("avance: lo que sacas + la comisión es lo que debes en la tarjeta", () => 
   assert.deepStrictEqual(TC.cuenta(t, movs, [t], "2026-11-28", 29).gastos.map(m => m.id), ["a", "c"]);
 });
 
+
+test("tu año (D-175): los meses que pagaste tus tarjetas completas", () => {
+  // Cada mes: gastos el 5 (200) y el 20 (150); el 10 pagas lo del ciclo (vence el 15). En mayo, solo 150.
+  const movs = [];
+  for (let m = 1; m <= 11; m++) {
+    const mm = String(m).padStart(2, "0");
+    movs.push(gasto(`a${m}`, `2026-${mm}-05`, 200, { createdAt: m * 10 }), gasto(`b${m}`, `2026-${mm}-20`, 150, { createdAt: m * 10 + 2 }));
+    movs.push(pagoA(`p${m}`, `2026-${mm}-10`, m === 1 ? 200 : m === 5 ? 150 : m === 6 ? 550 : 350, { createdAt: m * 10 + 1 }));
+  }
+  const r = TC.delAnio(movs, [visa], 2026, "2026-12-15", 29);
+  assert.deepStrictEqual([r.total, r.completos, r.racha], [11, 10, 6], "de enero a noviembre (diciembre vence hoy: no cuenta); mayo no; la mejor racha, de junio a noviembre");
+  assert.deepStrictEqual(r.meses.filter(x => !x.completo).map(x => x.mes), ["2026-05"]);
+  assert.deepStrictEqual(r.porTarjeta, [{ id: "tc_visa", nombre: "Visa BNB", total: 11, completos: 10 }]);
+  assert.strictEqual(r.pagadoCent, (200 + 350 * 8 + 150 + 550) * 100, "lo que les pagaste en el año");
+  // Los seguros que nunca se anotaron no cuentan (antes de D-165 no existían).
+  assert.deepStrictEqual([TC.delAnio(movs, [conCargos], 2026, "2026-12-15", 29).completos], [10]);
+  // Con otra tarjeta (paga el 29): un mes está completo solo si pagaste las dos.
+  const dos = movs.concat([mov("m1", { date: "2026-03-01", type: "gasto", payment: "credito", amount: 100, tarjetaId: "tc_master", createdAt: 1 }),
+    mov("m2", { date: "2026-04-02", type: "transferencia", from: "debito", to: "tarjeta", amount: 100, tarjetaId: "tc_master", createdAt: 2 })]);
+  const r2 = TC.delAnio(dos, [visa, master], 2026, "2026-12-15", 29);
+  assert.deepStrictEqual([r2.total, r2.completos, r2.meses.filter(x => !x.completo).map(x => x.mes)], [11, 9, ["2026-03", "2026-05"]], "marzo: la Master se pagó tarde");
+  assert.deepStrictEqual(r2.porTarjeta.map(x => [x.nombre, x.total, x.completos]), [["Visa BNB", 11, 10], ["Master Ganadero", 2, 1]]);
+  // Un año que terminó: también diciembre.
+  assert.strictEqual(TC.delAnio(movs.concat([pagoA("p12", "2026-12-10", 350, { createdAt: 200 })]), [visa], 2026, "2027-01-10", 29).total, 12);
+  // Sin nada que pagar, sin tarjetas o sin fecha: null.
+  assert.strictEqual(TC.delAnio([], [visa], 2026, "2026-12-15", 29), null);
+  assert.strictEqual(TC.delAnio(movs, [], 2026, "2026-12-15", 29), null);
+  assert.strictEqual(TC.delAnio(movs, [visa], 2026, "", 29), null);
+});

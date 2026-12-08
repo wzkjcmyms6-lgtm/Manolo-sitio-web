@@ -303,3 +303,25 @@ test("tu libro para la IA: solo cifras del año y de cada trimestre (sin nombres
   // Sin nada ese año, nada para la IA.
   assert.equal(A.anio({ hoy: "2026-11-16" }, 2026).wrapped, undefined);
 });
+
+// ---- Tarjetas (D-175): los meses que las pagaste completas ----
+test("Tarjetas en «Tu año»: los meses que las pagaste completas, solo para ti (la imagen sin montos)", () => {
+  const I = require("../js/resumen-imagen.js");
+  const conTarjetas = t => { const d = datos(); d.extras = Object.assign({}, d.extras, { tarjetas: t }); return A.diapositivas(A.anio(d, 2026)); };
+  const t = { total: 11, completos: 10, racha: 6, pagadoCent: 370000, meses: [], porTarjeta: [{ id: "v", nombre: "Visa", total: 11, completos: 10 }, { id: "m", nombre: "Master", total: 2, completos: 1 }] };
+  const ds = conTarjetas(t);
+  const ids = ds.map(s => s.id);
+  const s = ds.find(x => x.id === "tarjetas");
+  assert.ok(ids.indexOf("tarjetas") > ids.indexOf("finanzas") && ids.indexOf("tarjetas") < ids.indexOf("manana"), "después de Finanzas");
+  assert.deepEqual([s.privado, s.tema, s.eyebrow, s.grande, s.titulo, s.fiesta], [true, "oscuro", "Tarjetas", "10", "meses con tus tarjetas pagadas completas", false]);
+  assert.deepEqual(s.lineas, ["De 11 meses con algo que pagar.", "Tu mejor racha: 6 meses seguidos.", "Visa: 10 de 11 · Master: 1 de 2.", `Les pagaste ${R.bs(370000)} en el año.`]);
+  // La imagen: sin montos.
+  const todo = I.planDiapositiva(s, null, 2026).textos.map(x => x.t).join(" | ");
+  assert.ok(/10/.test(todo) && /De 11 meses con algo que pagar/.test(todo) && !/Bs|3\.700/.test(todo), todo);
+  // Todos completos: sin intereses y confeti.
+  const todos = conTarjetas({ total: 11, completos: 11, racha: 11, pagadoCent: 0, meses: [], porTarjeta: [{ id: "v", nombre: "Visa", total: 11, completos: 11 }] }).find(x => x.id === "tarjetas");
+  assert.deepEqual([todos.lineas, todos.fiesta], [["Los 11 meses que tenías algo que pagar: nada de intereses."], true]);
+  // Sin tarjetas (o sin nada que pagar): sin la historia.
+  assert.ok(!A.diapositivas(A.anio(datos(), 2026)).some(x => x.id === "tarjetas"));
+  assert.ok(!conTarjetas({ total: 0, completos: 0, racha: 0, pagadoCent: 0, meses: [], porTarjeta: [] }).some(x => x.id === "tarjetas"));
+});
