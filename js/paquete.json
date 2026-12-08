@@ -222,7 +222,10 @@
   "js/resumen-fuentes.js",
   "js/resumen-imagen.js",
   "js/resumen-semana-ui.js",
-  "js/resumen-anio-ui.js"
+  "js/resumen-anio-ui.js",
+  "js/buscar-motor.js",
+  "js/buscar-fuentes.js",
+  "js/buscar-ui.js"
  ],
  "css": [
   "css/style.css",
@@ -244,6 +247,7 @@
   "css/run.css",
   "css/bici.css",
   "css/resumenes.css",
+  "css/buscar.css",
   "css/viewport.css"
  ]
 }

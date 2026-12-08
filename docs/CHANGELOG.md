@@ -1,5 +1,16 @@
 # Cambios
 
+## 2026-12-08 · El buscador de Manolo
+- **La lupa** arriba (al lado del menú ☰), "Buscar" en el menú y la tecla /
+  en la compu: escribe "Bleu", "Sopocachi" o "comida" y aparece lo que
+  encontró en **todas las secciones**, por grupos: perfumes, ropa, lugares,
+  libros y frases, la Biblia, hábitos, ejercicios, rutinas, tus carreras,
+  tus gastos, tus tarjetas, tus inversiones y las pantallas de Manolo.
+- Sin tildes ni mayúsculas, y vale el principio de una palabra ("sopo").
+- Tocar un resultado abre su ficha o su hoja; con "Volver" sigues donde
+  estabas buscando. Lo último que buscaste queda para tocarlo de nuevo.
+- Anda sin internet y lo que escribes no sale del teléfono.
+
 ## 2026-12-08 · «Tu año»: tus tarjetas
 - Nueva historia **Tarjetas** en «Tu año»: cuántos meses pagaste tus
   tarjetas completas (por ejemplo "10 de 11"), tu mejor racha y lo que les

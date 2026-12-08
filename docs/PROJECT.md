@@ -20,6 +20,7 @@ todo en **iPhone, instalada en la pantalla de inicio** (modo standalone).
 | Running / Bicicleta | `docs/RUNNING.md` · `docs/CYCLING.md` |
 | Ropa (IA e inspiración de Pinterest) | `docs/ROPA.md` |
 | Perfumes (colección, calificar, qué ponerte hoy) | `docs/PERFUMES.md` |
+| El buscador (encontrar cualquier cosa en todas las secciones) | `docs/BUSCAR.md` |
 | Rutinas de Running por CSV | `docs/CSV_ROUTINES.md` |
 | Notificaciones y administrador | `docs/NOTIFICATIONS.md` · `docs/ADMIN.md` |
 | Pruebas | `docs/TESTING.md` |

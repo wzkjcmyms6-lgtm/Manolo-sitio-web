@@ -9896,6 +9896,82 @@ body.in-bici .topbar-ajustes[data-engranaje="bicicleta"] span { width: 20px; hei
   .anio-confeti, .anio-pausa, .anio-carta[data-rareza="legendaria"] .anio-cara::after { display: none; }
 }
 
+/* ---- css/buscar.css ---- */
+/* ---------- El buscador de Manolo (D-176) ----------
+   La pantalla #buscar (js/buscar-ui.js) y la lupa de la barra de arriba.
+   Solo usa las variables de :root (css/style.css); el modo claro se genera
+   con npm run tema. */
+
+/* La lupa de arriba (en el teléfono), al lado del menú. */
+.topbar-buscar {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 44px; height: 44px; margin-left: 0.3rem; border-radius: 50%; color: var(--ink);
+}
+.topbar-buscar span { width: 22px; height: 22px; display: flex; }
+.topbar-buscar:active { transform: scale(0.94); }
+/* En el menú: "Buscar", primero. */
+.sidebar nav a.nav-buscar { margin-bottom: 0.4rem; }
+
+/* El campo invisible que abre el teclado del iPhone al tocar la lupa. */
+.bus-puente { position: fixed; top: 0; left: -200px; width: 1px; height: 1px; opacity: 0; font-size: 16px; pointer-events: none; }
+
+#panel-buscar { max-width: 720px; }
+/* "Volver": del tamaño de un dedo (44 px), como todo lo que se toca. */
+#panel-buscar .back-link { min-height: 44px; }
+.bus-form {
+  display: flex; align-items: center; gap: 0.4rem; margin: 0.2rem 0 1rem; padding: 0 0.4rem 0 0.9rem; min-height: 52px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+}
+.bus-form:focus-within { border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(255, 184, 77, 0.22); }
+.bus-lupa { display: flex; flex-shrink: 0; width: 20px; height: 20px; color: var(--muted); }
+#bus-q {
+  flex: 1; min-width: 0; height: 50px; padding: 0; border: 0; background: transparent; color: var(--ink);
+  font: inherit; font-size: 1.05rem; outline: none; -webkit-appearance: none; appearance: none;
+}
+#bus-q::-webkit-search-cancel-button { display: none; }
+#bus-q::placeholder { color: var(--muted); }
+.bus-borrar {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+}
+.bus-borrar[hidden] { display: none; }
+.bus-borrar span { width: 18px; height: 18px; display: flex; }
+
+.bus-grupo { margin: 0 0 1.2rem; }
+.bus-grupo h2 {
+  display: flex; align-items: center; gap: 0.45rem; margin: 0 0 0.5rem; color: var(--accent-2);
+  font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.bus-n { padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--surface-raised); color: var(--muted); font-size: 0.72rem; letter-spacing: 0; }
+.bus-lista { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding: 0; }
+.bus-item {
+  display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 56px; padding: 0.55rem 0.7rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; color: var(--ink);
+  font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.bus-item:active { background: var(--surface-raised); }
+.bus-ico {
+  display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 40px; height: 40px; overflow: hidden;
+  border-radius: 10px; background: var(--surface-raised); color: var(--accent-2);
+}
+.bus-ico [data-icon] { display: flex; width: 20px; height: 20px; }
+.bus-ico img { width: 100%; height: 100%; object-fit: cover; }
+.bus-txt { display: flex; flex: 1; flex-direction: column; gap: 0.12rem; min-width: 0; }
+.bus-txt b { font-size: 0.98rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.bus-txt small { color: var(--muted); font-size: 0.8rem; line-height: 1.3; overflow-wrap: anywhere; }
+.bus-ir { display: flex; flex-shrink: 0; width: 18px; height: 18px; color: var(--muted); }
+.bus-mas {
+  min-height: 44px; margin-top: 0.4rem; padding: 0 0.9rem; border: 1px solid var(--border); border-radius: 999px;
+  background: transparent; color: var(--ink); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+}
+.bus-recientes { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.bus-reciente {
+  min-height: 44px; padding: 0 1rem; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 0.92rem; cursor: pointer;
+}
+.bus-ayuda, .bus-nada { color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+.bus-nada { margin-top: 0.4rem; color: var(--ink); }
+
 /* ---- css/viewport.css ---- */
 /* ---------- iPhone: lo fijo vuelve a su lugar (D-120) ----------
    Cuando el iPhone deja la pantalla "corrida" después de escribir,

@@ -7,7 +7,7 @@ punto 1, 3 y 4".
 | Qué | Estado |
 |---|---|
 | 3: Tarjetas en «Tu año» (los meses que las pagaste completas) | ✅ (D-175) · ⏳ el dueño lo mira en su Wrapped |
-| 4: un buscador general (encontrar cualquier cosa en todas las secciones) | ⏳ |
+| 4: un buscador general (encontrar cualquier cosa en todas las secciones) | ✅ (D-176, `docs/BUSCAR.md`) · ⏳ el dueño lo prueba en el iPhone (lista "El buscador" de `docs/TESTING.md`) |
 | 1: que Manolo abra más rápido (cargar cada sección al abrirla, achicar el código) | ⏳ |
 
 ## El Wrapped de Manolo (pedido del dueño, 2026-12-06)

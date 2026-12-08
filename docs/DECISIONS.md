@@ -3318,3 +3318,43 @@ meses: "nada de intereses" y confeti. La imagen, sin montos. Se usa el día de
 pago y el de corte de ahora para los meses de antes (no se guardan los de
 antes). Pruebas: `finanzas-tarjetas` +1, `resumen-anio` +1, E2E `wrapped`
 (una Visa con un mes pagado a medias: 10 de 11, racha de 6).
+
+**D-176 (2026-12-08) · Un buscador general: la lupa de arriba.** Pedido del
+dueño ("Desarrolla el punto 1, 3 y 4"; el 4: "escribir «Bleu» o «Sopocachi» y
+encontrarlo en cualquier sección"). Todo en `docs/BUSCAR.md`.
+(1) **El motor** (`js/buscar-motor.js`, sin pantalla, pruebas): normaliza sin
+tildes, mayúsculas ni signos; cada palabra tiene que estar (las chicas, "de",
+"la"…, no hacen falta si hay otras); igual a una palabra 3, el principio 2,
+adentro 1 (con 3 letras o más), por 3 en el título, 1,6 en lo de abajo y 1 en
+lo demás; el título igual a lo escrito +6 y que empieza con eso +3; con el
+mismo puntaje, lo más nuevo y el título más corto. `agrupar`: el grupo con el
+mejor resultado primero, 5 por grupo y "cuántos más".
+(2) **Las fuentes** (`js/buscar-fuentes.js`): como `ResumenFuentes`, solo lo
+que cada sección ya tiene en memoria (no lee nada nuevo de Firestore: anda sin
+internet y no cuesta lecturas): las pantallas de Manolo (con otras palabras:
+"plata", "wrapped"…), perfumes, ropa, lugares, libros y frases, los 66 libros
+de la Biblia, hábitos, rutinas listas, las carreras y rodadas con nombre o
+nota, los movimientos de Finanzas (`FinanzasResumen.buscables`), las tarjetas
+y los tickers de Inversiones. Los ejercicios usan el buscador de Ejercicio
+(con sus alias); "Buscar «…» en la Biblia" usa el de la Biblia (el texto de
+los versículos no se indexa: es grande y ya tiene su buscador). Cada cosa
+dice adónde ir (`hash`) y qué abrir (`abrir`: la hoja del lugar, del libro,
+del hábito, del gasto —`FinanzasResumen.abrirMovimiento`, nuevo—, la ficha
+del ejercicio; `HabitosApp.abrirDetalle`, nuevo). Si una sección falla, las
+demás siguen. El índice se arma al abrir y de nuevo cuando cambian los datos.
+(3) **La pantalla** `#buscar` (`js/buscar-ui.js`, hija de Inicio): la lupa
+de arriba en el teléfono (44 × 44, al lado del ☰), "Buscar" primero en el
+menú, la tecla / en la compu. En el iPhone el teclado solo se abre si el foco
+va a un campo en el mismo toque: la lupa enfoca un campo invisible y después
+pasa al de verdad. Resultados por grupos con su cantidad, "Ver N más", los que
+solo van a una pantalla son links y los que abren algo son botones; "Volver"
+regresa a donde estabas y, al volver de un resultado, sigue lo que buscaste.
+Nada encontrado: "No encontré «…» en tus cosas" y "Buscar en la Biblia"
+(Enter no lo abre solo). Lo último que buscaste (6, en el teléfono). VoiceOver
+dice cuántos encontró al dejar de escribir. Lo que escribes no sale del
+teléfono. Alternativas: un índice guardado (en Firestore o en el teléfono:
+habría que mantenerlo al día y costaría lecturas o espacio); buscar adentro de
+los versículos (31 mil, ya tienen su buscador); un buscador en cada sección
+(el dueño pidió uno para todo). Pruebas: `buscar-motor` 4 (nuevas), E2E
+`buscar` 48 (nueva).
+

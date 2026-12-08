@@ -18,7 +18,7 @@
   <link rel="preload" href="fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/fuentes.css?v=202610010700">
   <!-- Todos los estilos de la app en un archivo (D-127): js/paquete.json › npm run listo -->
-  <link rel="stylesheet" href="css/app.paquete.css?v=f6160f2c1709">
+  <link rel="stylesheet" href="css/app.paquete.css?v=4da9ad24c515">
   <!-- Modo claro (D-126): generado con "npm run tema"; js/tema.js lo apaga en
        el modo oscuro y elige el modo antes de pintar (sin "defer": es chico) -->
   <link rel="stylesheet" href="css/tema-claro.css?v=202611171200" id="tema-claro-css">
@@ -67,6 +67,7 @@
       <a href="#run-ajustes" class="topbar-ajustes" data-engranaje="running" aria-label="Ajustes de Running"><span data-icon="gear"></span></a>
       <a href="#bici-ajustes" class="topbar-ajustes" data-engranaje="bicicleta" aria-label="Ajustes de Bici"><span data-icon="gear"></span></a>
       <a href="#ropa-ajustes" class="topbar-ajustes" data-engranaje="ropa" aria-label="Ajustes de Ropa"><span data-icon="gear"></span></a>
+      <a href="#buscar" class="topbar-buscar" aria-label="Buscar en Manolo"><span data-icon="search"></span></a>
       <button class="menu-toggle" id="menu-toggle" data-icon="menu" aria-expanded="false" aria-label="Abrir menú"></button>
     </div>
     <div class="sidebar-overlay" id="sidebar-overlay"></div>
@@ -565,6 +566,20 @@
           <section id="panel-perf-numeros" class="pf-zona" hidden>
             <h1 class="page-title">Tus números</h1>
             <div class="pf-col" id="pf-numeros"></div>
+          </section>
+
+          <!-- ===== El buscador de Manolo (D-176, js/buscar-ui.js) ===== -->
+          <section id="panel-buscar" hidden>
+            <a class="back-link lib-volver" id="bus-volver" href="#inicio"><span class="icon-sm" data-icon="chevronLeft"></span>Volver</a>
+            <h1 class="page-title">Buscar</h1>
+            <form class="bus-form" id="bus-form" role="search" autocomplete="off">
+              <label class="visually-hidden" for="bus-q">Buscar en Manolo</label>
+              <span class="bus-lupa" aria-hidden="true" data-icon="search"></span>
+              <input id="bus-q" type="search" name="q" placeholder="Un perfume, un lugar, un libro, un gasto…" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false">
+              <button type="button" class="bus-borrar" id="bus-borrar" aria-label="Borrar lo escrito" hidden><span data-icon="close"></span></button>
+            </form>
+            <p class="bus-estado visually-hidden" id="bus-estado" role="status" aria-live="polite"></p>
+            <div class="bus-resultados" id="bus-resultados"></div>
           </section>
 
           <!-- ===== Tu semana (D-136): js/resumen-semana-ui.js ===== -->
@@ -1605,6 +1620,6 @@
   <script defer src="vendor/firebase-10.7.1/firebase-firestore-compat.js"></script>
   <!-- Todos los módulos de la app en un archivo (D-127): cada uno corre como su
        propio <script>. Se editan los de js/ y después: npm run listo -->
-  <script defer src="js/app.paquete.js?v=72401330636e"></script>
+  <script defer src="js/app.paquete.js?v=763771d25e90"></script>
 </body>
 </html>

@@ -68,6 +68,7 @@ const SUB_PANELS = [
   { hash: "perf-quiero", parent: "perfumes" },
   { hash: "perf-numeros", parent: "perfumes" },
   { hash: "semana", parent: "inicio" },
+  { hash: "buscar", parent: "inicio" },
   { hash: "fin-presupuesto", parent: "finanzas" },
   { hash: "fin-movimientos", parent: "finanzas" },
   { hash: "fin-analisis", parent: "finanzas" },
@@ -274,6 +275,8 @@ function renderNav() {
   const sidebarNav = document.getElementById("nav-links");
   if (sidebarNav) {
     sidebarNav.innerHTML =
+      // El buscador (D-176, js/buscar-ui.js): arriba de todo.
+      `<a href="#buscar" class="nav-buscar" data-nav-link data-hash="buscar"><span class="nav-icon" data-icon="search"></span>Buscar</a>` +
       MODULES.map(m => linkHTML(m, "nav-icon", current)).join("") +
       // Tu semana (D-136, js/resumen-semana-ui.js).
       `<a href="#semana" class="nav-extra-btn" data-nav-link data-hash="semana"><span class="nav-icon" data-icon="calendar"></span>Tu semana</a>` +

@@ -5798,6 +5798,24 @@ window.FinanzasResumen = {
     gastoCategoriesCache.forEach(c => { o[c.id] = c.label; });
     return o;
   },
+  // El buscador de Manolo (D-176): los movimientos (con el nombre de su
+  // categoría) y las tarjetas, para encontrarlos. Solo lee.
+  buscables() {
+    if (!financeCache.length && !delServidor.finanzas) return null;
+    return {
+      movs: financeCache.filter(m => m && m.id && /^\d{4}-\d{2}-\d{2}$/.test(m.date || ""))
+        .map(m => ({ id: m.id, fecha: m.date, tipo: m.type, desc: m.desc || "", cat: (findCategory(m.type, m.category) || {}).label || "", cent: Number.isInteger(m.montoCent) ? m.montoCent : 0 })),
+      tarjetas: tarjetasCache.map(t => ({ id: t.id, nombre: t.nombre }))
+    };
+  },
+  // Abre la hoja de un movimiento (desde el buscador), en Movimientos.
+  abrirMovimiento(id) {
+    const m = financeCache.find(x => x.id === id);
+    if (!m) return false;
+    if (location.hash !== "#fin-movimientos") location.hash = "#fin-movimientos";
+    setTimeout(() => openTxnSheet(m), 80);
+    return true;
+  },
   // "Tu año" (D-175): los meses de ese año que pagaste tus tarjetas
   // completas (FinanzasTarjetas.delAnio). null sin tarjetas o sin nada que pagar.
   tarjetasDelAnio(anio) {

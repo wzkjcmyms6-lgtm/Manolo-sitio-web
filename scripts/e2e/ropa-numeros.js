@@ -204,7 +204,9 @@ async function resumenes(browser, base, seed) {
   await p.context().close();
 
   // "Tu año": la diapositiva de tu ropa (desde el pie de Inicio).
-  p = await abrir(browser, base, { __SEED__: seed }, { hash: "#inicio", ancho: 390 });
+  // Con "menos movimiento" (D-173): las historias no avanzan solas y los
+  // números no suben de a poco (se leen enteros).
+  p = await abrir(browser, base, { __SEED__: seed }, { hash: "#inicio", ancho: 390, menosMovimiento: true });
   await p.waitForTimeout(1500);
   await p.click(".inicio-pie [data-anio-abrir]");
   await p.waitForSelector(".anio-wrapped", { timeout: 6000 }).catch(() => {});
@@ -227,9 +229,11 @@ async function resumenes(browser, base, seed) {
     await p.keyboard.press("ArrowRight");
     await p.waitForTimeout(150);
   }
-  ok(vistas.map(v => v.id).join() === "portada,numeros,ropa,ritmo,cierre", `las diapositivas (${vistas.map(v => v.id).join(", ")})`);
+  // Desde el Wrapped (D-173) también "Lo primero", la carta de tu prenda y tu tipo del año.
+  ok(vistas.map(v => v.id).join() === "portada,primero,numeros,ropa,carta-prenda,ritmo,tipo,cierre", `las diapositivas (${vistas.map(v => v.id).join(", ")})`);
   const ropa = vistas.find(v => v.id === "ropa") || { texto: "" };
-  ok(/Ropa 9 veces te pusiste «Jean azul» Tu prenda del año\. Anotaste lo que te pusiste 11 días, con 8 prendas distintas\. Tu color del año: azul\. Compraste 3 prendas\./.test(ropa.texto), `tu prenda del año (${ropa.texto})`);
+  // El número grande va dos veces en el texto: el que sube y el que lee VoiceOver.
+  ok(/Ropa 9 9 veces te pusiste «Jean azul» Tu prenda del año\. Anotaste lo que te pusiste 11 días, con 8 prendas distintas\. Tu color del año: azul\. Compraste 3 prendas\./.test(ropa.texto), `tu prenda del año (${ropa.texto})`);
   ok(!/Bs/.test(ropa.texto) && !ropa.ancho, "sin plata y sin salirse a lo ancho");
   ok(/11 días con tu ropa anotada/.test((vistas.find(v => v.id === "numeros") || { texto: "" }).texto), "en «Tu año en números»");
   const dest = await p.evaluate(() => window.ResumenAnio.anio(window.ResumenFuentes.datos(), 2026).destacados.map(x => x.texto));

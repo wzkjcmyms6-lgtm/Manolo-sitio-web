@@ -1,6 +1,21 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-08 (el buscador de Manolo, D-176): `npm test` → **914**
+  (`buscar-motor` 4, nuevas: sin tildes, mayúsculas ni signos; todas las
+  palabras, el principio de una palabra y, con 3 letras, adentro; las
+  palabras chicas no hacen falta; el título primero, lo más nuevo con el
+  mismo puntaje; los grupos, 5 y "cuántos más"). E2E `buscar` **48**
+  (nueva): la lupa (44 px) y el foco en el campo, encontrar y abrir un
+  perfume, un lugar por su zona, un libro sin tildes, un hábito, una carrera
+  por su nota, una pantalla, un gasto ("Ver más" y su hoja), un ejercicio y
+  la Biblia; volver con lo que buscaste; nada encontrado (y Enter no abre la
+  Biblia); Escape y lo último que buscaste; 320/390 px, claro y oscuro, la
+  compu (menú y tecla /), el menú ☰ y sin internet. Lighthouse
+  (accesibilidad) del buscador: 100 en oscuro y claro (vacío, con
+  resultados y sin nada). Las 57 suites en verde (4.837 comprobaciones); `ropa-numeros` estaba
+  con las historias de antes del Wrapped (D-173): puesta al día (las nuevas
+  historias y "menos movimiento").
 - 2026-12-08 (Tarjetas en «Tu año», D-175): `npm test` → **910**
   (`finanzas-tarjetas` +1: los meses que pagaste completas —de enero a
   noviembre, el que vence hoy no; un mes a medias; la racha; lo pagado; los
@@ -797,7 +812,7 @@
   retiraron en D-033.
 - **Dispositivo real (iPhone)**: pantalla encendida, voz y sonido se validan
   en el teléfono del dueño; nada se da por funcionando sin esa prueba.
-- **Regresión** en cada fase: `npm test` + las 56 suites de `scripts/e2e/`
+- **Regresión** en cada fase: `npm test` + las 57 suites de `scripts/e2e/`
   (ver "Cómo correr todo"; D-115: una prueba que quedó fuera de la lista
   corta se rompió sin que se viera).
 
@@ -811,7 +826,7 @@ for f in fase1 regresion hojas sw-instala emojis scalping inversiones tarjetas m
   lectura-qa tiempos finanzas-diario lugares respaldo sin-internet pantalla tarjetas-cargos tarjetas-avance \
   biblia-marcar biblia-audio rr-editor rutina-entreno tema-claro libros-n3 bici resumenes \
   ropa ropa-insp ropa-outfits ropa-compras ropa-numeros ropa-final ropa-corte ropa-armar \
-  ropa-opinion ropa-estilista ropa-conectar ropa-favoritos ropa-ideas perfumes wrapped; do node scripts/e2e/$f.js || break; done
+  ropa-opinion ropa-estilista ropa-conectar ropa-favoritos ropa-ideas perfumes wrapped buscar; do node scripts/e2e/$f.js || break; done
 (cd puente && npm install && npm run prueba)   # el Worker del puente de Ropa
 ```
 Cada script termina con "Todo bien" (código 0) o con la cantidad de fallos.
@@ -896,6 +911,23 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
+
+**El buscador (2026-12-08, D-176)**
+- [ ] Toca la lupa de arriba (al lado del ☰): ¿se abre el buscador con el
+  teclado listo? Escribe el nombre de uno de tus perfumes: ¿aparece con su
+  foto? Tócalo: ¿abre su ficha? Toca "Volver": ¿sigue lo que buscaste?
+- [ ] Escribe una zona (por ejemplo "sopo"): ¿aparecen tus lugares de ahí?
+  Toca uno: ¿abre Lugares con su hoja?
+- [ ] Escribe algo que compraste (por ejemplo "taxi" o "comida"): ¿aparecen
+  tus gastos? Toca uno: ¿abre su hoja en Movimientos?
+- [ ] Prueba un libro, un hábito, un ejercicio ("sentadilla") y una pantalla
+  ("presupuesto"): ¿te lleva a cada uno?
+- [ ] Escribe algo que no tienes: ¿dice "No encontré…" y ofrece buscarlo en
+  la Biblia?
+- [ ] Borra con la ✕: ¿aparece "Lo último que buscaste"? Toca una: ¿lo busca
+  de nuevo?
+- [ ] En modo avión: ¿encuentra igual?
+- [ ] Con VoiceOver: ¿lee "Buscar en Manolo" en la lupa y cuántos encontró?
 
 **«Tu año» como un Wrapped (2026-12-07, D-173)**
 - [ ] Menú ☰ › "Tu año" (o la tarjeta de diciembre en Inicio): ¿avanza

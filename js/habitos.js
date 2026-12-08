@@ -3042,6 +3042,8 @@ window.HabitosApp = {
   estado: () => ({ docs, normal, res, juego, cargado: cargado && juegoCargado }),
   // "Ver tu año en hábitos" desde "Tu año en Manolo" (D-140, js/resumen-anio-ui.js).
   abrirWrapped: anio => abrirWrapped(anio),
+  // El buscador de Manolo (D-176): abre el detalle de un hábito.
+  abrirDetalle: id => { if (normal[id]) hojaDetalle(id); },
   areasDef, categoriasActivas, guardarCategorias, activos, coleccion, metaJuego,
   abrirHoja, cerrarHoja, cabecera, hojaActual: () => hojaActual, toast, errorGuardar, actualizar,
   escapeHtml, plural, fmtNum, fechaCorta, pctTexto: v => pctTexto(v), enTiempo,
