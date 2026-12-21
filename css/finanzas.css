@@ -890,12 +890,43 @@ button.remain-cat:active .remain-ring { transform: scale(0.95); }
 .info-line { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0; font-size: 1rem; }
 .info-line span:last-child { white-space: nowrap; font-weight: 600; }
 .info-line.total { font-weight: 700; }
-.cat-subcategory-form .emoji-picker {
-  max-height: 264px;
-  overflow-y: auto;
-  padding: 0.2rem 0.2rem 0.2rem 0;
-  overscroll-behavior: none;
+/* ---------- Categorías: selector de emojis (D-178) ----------
+   Nombre con la vista previa del emoji, buscador, sugeridos según el nombre,
+   pestañas por tema (fila que se desliza de lado) y la grilla del tema. */
+.fe-nombre { flex-basis: 100%; display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.tracker-form .fe-nombre input { min-width: 0; }
+.fe-actual {
+  flex: 0 0 44px; width: 44px; height: 44px; display: grid; place-items: center;
+  font-size: 1.55rem; line-height: 1; border-radius: 12px;
+  background: rgba(255, 122, 48, 0.18); border: 1px solid var(--accent-1);
 }
+.fe-actual.is-vacio { background: var(--bg-soft); border: 1px dashed var(--border); }
+.fe-actual-icono { display: inline-flex; width: 24px; height: 24px; color: var(--accent-1); }
+.fe-actual-icono svg { width: 100%; height: 100%; }
+.fe-sel { flex-basis: 100%; min-width: 0; }
+.fe-sel:empty { display: none; }
+.tracker-form .fe-buscar { width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; }
+.fe-buscar::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.fe-sugeridos { margin-top: 0.75rem; }
+.fe-sugeridos[hidden] { display: none; }
+.fe-sug-titulo { margin: 0 0 0.4rem; font-size: 0.8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fe-sug-lista { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tracker-form .fe-sug-lista .emoji-choice { width: 44px; height: 44px; flex: 0 0 44px; }
+.fe-grupos {
+  position: relative; display: flex; gap: 0.4rem; margin: 0.75rem -1rem 0; padding: 0 1rem 0.2rem;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+}
+.fe-grupos::-webkit-scrollbar { display: none; }
+.tracker-form .fe-grupo {
+  flex-shrink: 0; min-height: 36px; padding: 0 0.85rem; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--bg-soft); color: var(--muted); font: inherit; font-size: 0.82rem; font-weight: 600; white-space: nowrap; filter: none;
+}
+.tracker-form .fe-grupo:hover { transform: none; filter: none; color: var(--ink); }
+.tracker-form .fe-grupo.is-on { background: var(--accent-grad); color: #0a0a0a; border-color: transparent; }
+.fe-grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 0.4rem; margin-top: 0.75rem; }
+.fe-vacio { margin: 0.75rem 0 0; font-size: 0.85rem; color: var(--muted); }
+.fe-vacio[hidden], .fe-error[hidden] { display: none; }
+.fe-error { flex-basis: 100%; margin: 0; font-size: 0.86rem; color: var(--danger); }
 .tracker-form .emoji-choice {
   background: var(--bg-soft);
   border: 1px solid var(--border);

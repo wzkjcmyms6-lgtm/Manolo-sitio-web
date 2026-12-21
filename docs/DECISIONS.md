@@ -3431,3 +3431,42 @@ datos): el trabajo que traba la pantalla al abrir, de 13,0 s a 3,6 s; "Tu
 semana", de 11,2 s a 4,1 s; Lighthouse 43 → 51. Pruebas: `achicar` 5
 (nuevas), E2E `velocidad` 24 (nueva), `running` (ajustada).
 
+**D-178 (2026-12-21) · Muchos más emojis para las categorías de Finanzas.**
+Pedido del dueño: "en la parte de finanzas añadas muchos más emojis al
+momento de hacer las categorías, esto con el fin de ser mucho más preciso
+con la categorización de gastos". (1) **El catálogo** (`js/finanzas/emojis.js`,
+`FinanzasEmojis`, UMD sin DOM): de 199 emojis en una sola grilla a **637 en
+25 temas** (Comida, Dulces, Bebidas, Súper, Transporte, Auto, Casa,
+Servicios, Tecnología, Salud, Cuidado personal, Ropa, Compras, Ocio,
+Deporte, Viajes, Familia, Mascotas, Educación, Trabajo, Trámites, Dinero,
+Fiestas, Fe y ayuda, Otros). Cada emoji una sola vez, con su nombre (lo lee
+VoiceOver) y palabras en español, también las de aquí (salteña, trufi,
+minibús, Mi Teleférico, anticrético, garrafa, pasanaku, EPSAS, Tigo,
+SEGIP, Uyuni, Tiwanaku, cholitas luchadoras…). Están todos los de antes,
+idénticos (las categorías que ya tienes encuentran el suyo). Solo emojis
+que el iPhone ya muestra (hasta Emoji 14, iOS 15.4). (2) **Buscar**: todas
+las palabras deben calzar, sin tildes ni mayúsculas, singular o plural
+("llantas" → 🛞) y el comienzo de una palabra mientras escribes; el nombre
+de un tema trae todo el tema; un emoji escrito con el teclado también sale
+(cualquier emoji, aunque no esté en el catálogo). (3) **Sugeridos según el
+nombre** ("Gasolina" → ⛽, "Uber" → 🚕, "Luz" → 💡, "Diezmo" → ⛪): cuenta
+cada palabra que calce (sin "de", "la"…); por palabra solo el mejor nivel
+que exista ("agua" ya no trae el aguacate; "gasol…", a medias, sí trae ⛽);
+el nombre del emoji suma. Una categoría nueva toma el mejor sugerido
+mientras no elijas tú (se ve en la vista previa al lado del nombre); si lo
+eliges a mano, se queda. Sin emoji no se agrega: lo pide (antes el botón no
+hacía nada). (4) **El selector** (en el "+" de cada sección, en Ingresos y
+en "Crear nueva categoría", cuya primera categoría ahora lleva su emoji):
+vista previa, buscador, sugeridos, pestañas por tema que se deslizan de
+lado (abre en el tema que más se parece a la sección: Transporte →
+Transporte, Ingresos → Dinero) y la grilla del tema (botones de 44 px o
+más). Se arma recién al abrir el formulario: antes había 199 botones
+escondidos en cada sección en cada redibujo. (5) **Editar** (✏️ en cada
+categoría, también en las de fábrica y en "Otros"): cambiar el nombre o el
+emoji. Los movimientos guardan el id de su categoría, así que siguen en la
+misma y muestran lo nuevo; solo cambiar el nombre deja su ícono. Reemplaza
+al "Cambiar nombre" de Ingresos, que era solo el nombre. Esquema:
+nada nuevo (`emoji` y `label` ya existían en cada categoría). **No se
+hizo**: un emoji para cada sección (las secciones tienen color, no emoji);
+emojis más nuevos que Emoji 14 (no todos los iPhone los muestran). Pruebas:
+`finanzas-emojis` 12 (nuevas), E2E `categorias-emojis` 67 (nueva).

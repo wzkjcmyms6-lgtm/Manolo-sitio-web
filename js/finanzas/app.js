@@ -4180,27 +4180,208 @@ function archivarCategoria(cat, extra) {
   categoriasDocRef().set({ archivadas: categoriasArchivadas }, { merge: true }).catch(err => console.error("Manolo: no se pudo archivar la categoría", err));
 }
 
-const EMOJI_CHOICES = [
-  "🍕", "🍔", "🌭", "🍟", "🌮", "🌯", "🥪", "🍗", "🥩", "🍖", "🍝", "🍜", "🍣", "🍱", "🥗", "🥘", "🍲", "🥟", "🍳", "🥞", "🥐", "🥖", "🧀", "🍎", "🍌", "🍓", "🥑", "🥦", "🥕", "🛒", "🍰", "🍦", "🍩", "🍪", "🍫", "🍿",
-  "☕", "🧋", "🥤", "🧃", "🍵", "🍺", "🍻", "🍷", "🥂", "🍸", "🍹", "🥃", "💧",
-  "🚗", "🚕", "🚙", "🏍️", "🛵", "🚲", "🛴", "🚌", "🚇", "🚆", "✈️", "🚢", "⛽", "🅿️", "🔧", "🚦", "🧳",
-  "🏠", "🏡", "🏢", "🛋️", "🛏️", "🚿", "🧹", "🧺", "🧼", "🧻", "🪴", "🔑", "🔨", "💡", "🔌", "🔥", "📱", "💻", "📶", "📺", "🖨️",
-  "🏥", "💊", "🩺", "🦷", "👓", "🩹", "💉", "🧘", "💪", "🏋️", "💆", "💇", "💅", "💄", "🧴", "🪒",
-  "👕", "👖", "👗", "👔", "🧥", "👟", "👠", "👜", "🎒", "⌚", "💍", "🛍️", "📦",
-  "🎬", "🎮", "🎵", "🎧", "🎤", "🎸", "🎹", "📷", "🎨", "🎭", "🎟️", "🎪", "🎳", "🎲", "🧩", "📖", "📚", "📰",
-  "⚽", "🏀", "🏈", "⚾", "🎾", "🏐", "🏓", "🥊", "🏊", "🚴", "🏃", "⛳", "🏂", "🎣",
-  "🏖️", "🏔️", "🏕️", "🗺️", "🏨", "🌎", "📸",
-  "👶", "🍼", "🧸", "👨‍👩‍👧", "💑", "💐", "🎓", "✏️", "🏫", "🐶", "🐱", "🐾", "🐟",
-  "💳", "💰", "💵", "💸", "🏦", "🪙", "📈", "📉", "🧾", "💼", "🖥️", "📄", "🏛️", "🤝", "🐷",
-  "🎁", "🎉", "🎂", "🎄", "💝", "⛪", "🙏",
-  "⭐", "❤️", "✅", "📌", "🔔", "♻️", "🌱", "☀️", "❓"
-];
+// ---- Selector de emojis de las categorías (D-178) ----
+// Pedido del dueño: muchos más emojis para ser más preciso al categorizar.
+// El catálogo (637 emojis en 25 temas, con palabras en español) y la
+// búsqueda viven en js/finanzas/emojis.js (FinanzasEmojis, con tests). Cada
+// formulario de categoría tiene su selector: buscador, sugeridos según el
+// nombre que escribes, pestañas por tema y la grilla del tema abierto. Se
+// arma recién al abrir el formulario (antes había 199 botones escondidos en
+// cada sección, en cada redibujo).
+// Lo que se sabe del formulario va en su dataset, con nombres que no chocan
+// con los de los botones (data-fe-grupo es de las pestañas, data-emoji de
+// cada emoji):
+//   form.dataset.feEmoji → el emoji elegido ("" = todavía ninguno)
+//   form.dataset.feMano  → "1" si lo tocaste tú (los sugeridos ya no lo cambian)
+//   form.dataset.feTema  → el tema abierto
+//   form.dataset.feIcono → al editar una categoría que todavía usa ícono
+//   form.dataset.editId  → la categoría que se está editando ("" = nueva)
+const FEmojis = window.FinanzasEmojis;
 
-function emojiPickerHTML() {
-  return EMOJI_CHOICES.map((emoji, i) =>
-    `<button type="button" class="emoji-choice${i === 0 ? " selected" : ""}" data-emoji="${emoji}">${emoji}</button>`
-  ).join("");
+function feBotonesHTML(lista, elegido) {
+  return lista.map(e => {
+    const on = FEmojis.mismo(e, elegido);
+    return `<button type="button" class="emoji-choice${on ? " selected" : ""}" data-emoji="${escapeHtml(e)}" aria-pressed="${on}" aria-label="${escapeHtml(FEmojis.nombreDe(e))}">${escapeHtml(e)}</button>`;
+  }).join("");
 }
+
+function feSelectorHTML() {
+  return `<input type="search" class="fe-buscar" data-fe-buscar placeholder="Buscar: taxi, pan, luz…" aria-label="Buscar emoji" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <div class="fe-sugeridos" data-fe-sugeridos hidden></div>
+    <div class="fe-grupos" role="tablist" aria-label="Temas de emojis">${FEmojis.GRUPOS.map(g =>
+      `<button type="button" class="fe-grupo" role="tab" aria-selected="false" data-fe-grupo="${g.id}">${escapeHtml(g.nombre)}</button>`).join("")}</div>
+    <div class="fe-grilla" data-fe-grilla role="group"></div>
+    <p class="fe-vacio" data-fe-vacio hidden></p>`;
+}
+
+// Nombre + vista previa del emoji elegido (va arriba en cada formulario).
+function feNombreHTML(clase, placeholder) {
+  return `<div class="fe-nombre">
+      <span class="fe-actual is-vacio" data-fe-actual role="img" aria-label="Todavía sin emoji"></span>
+      <input type="text" class="${clase}" data-fe-nombre placeholder="${placeholder}" autocomplete="off" required>
+    </div>`;
+}
+
+const feAviso = (form, txt) => {
+  const err = form.querySelector("[data-fe-error]");
+  if (!err) return;
+  err.textContent = txt || "";
+  err.hidden = !txt;
+};
+
+// Arma el selector al abrir un formulario (ya visible).
+function feAbrir(form, op) {
+  const o = op || {};
+  form.dataset.feEmoji = o.emoji || "";
+  form.dataset.feMano = o.emoji ? "1" : "";
+  form.dataset.feIcono = !o.emoji && o.icono ? o.icono : "";
+  form.dataset.feTema = (o.emoji && FEmojis.grupoDe(o.emoji)) || o.grupo || FEmojis.GRUPOS[0].id;
+  const sel = form.querySelector("[data-fe-sel]");
+  if (sel) sel.innerHTML = feSelectorHTML();
+  feAviso(form, "");
+  fePintarGrilla(form);
+  feSugeridos(form);
+  fePreview(form);
+  // La pestaña del tema abierto, a la vista (la fila se desliza de lado).
+  const fila = form.querySelector(".fe-grupos");
+  const chip = fila && fila.querySelector(".fe-grupo.is-on");
+  if (chip) fila.scrollLeft = Math.max(0, chip.offsetLeft - 16);
+}
+
+// Vuelve el formulario a cero (sin esconderlo) y desarma el selector.
+function feCerrar(form) {
+  form.reset();
+  ["feEmoji", "feMano", "feIcono", "editId", "feTema"].forEach(k => { delete form.dataset[k]; });
+  const sel = form.querySelector("[data-fe-sel]");
+  if (sel) sel.innerHTML = "";
+  feAviso(form, "");
+  const enviar = form.querySelector("button[type=submit]");
+  if (enviar && enviar.dataset.texto) enviar.textContent = enviar.dataset.texto;
+  fePreview(form);
+}
+
+// La grilla: el tema abierto o, si escribiste algo, lo que se encontró.
+function fePintarGrilla(form) {
+  const grilla = form.querySelector("[data-fe-grilla]");
+  if (!grilla) return;
+  const buscador = form.querySelector("[data-fe-buscar]");
+  const q = buscador ? buscador.value.trim() : "";
+  const grupo = FEmojis.GRUPOS.find(g => g.id === form.dataset.feTema) || FEmojis.GRUPOS[0];
+  const lista = q ? FEmojis.buscar(q, 80) : grupo.emojis;
+  grilla.setAttribute("aria-label", q ? `Emojis para «${q}»` : `Emojis de ${grupo.nombre}`);
+  grilla.innerHTML = feBotonesHTML(lista, form.dataset.feEmoji);
+  form.querySelectorAll("[data-fe-grupo]").forEach(b => {
+    const on = !q && b.dataset.feGrupo === grupo.id;
+    b.classList.toggle("is-on", on);
+    b.setAttribute("aria-selected", String(on));
+  });
+  const vacio = form.querySelector("[data-fe-vacio]");
+  if (vacio) {
+    vacio.hidden = lista.length > 0;
+    vacio.textContent = lista.length ? "" : `No encontré emojis para «${q}». Prueba otra palabra o escribe el emoji con el teclado.`;
+  }
+}
+
+const feNombre = form => {
+  const i = form.querySelector("[data-fe-nombre]");
+  return i ? i.value.trim() : "";
+};
+
+// Sugeridos según el nombre de la categoría ("Gasolina" → ⛽).
+function feSugeridos(form, calculados) {
+  const caja = form.querySelector("[data-fe-sugeridos]");
+  if (!caja) return;
+  const nombre = feNombre(form);
+  const lista = calculados || (nombre ? FEmojis.sugerir(nombre, 8) : []);
+  caja.hidden = !lista.length;
+  caja.innerHTML = lista.length
+    ? `<p class="fe-sug-titulo">Sugeridos para «${escapeHtml(nombre)}»</p><div class="fe-sug-lista" role="group" aria-label="Sugeridos">${feBotonesHTML(lista, form.dataset.feEmoji)}</div>`
+    : "";
+}
+
+function fePreview(form) {
+  const p = form.querySelector("[data-fe-actual]");
+  if (!p) return;
+  const e = form.dataset.feEmoji || "";
+  const icono = form.dataset.feIcono || "";
+  p.classList.toggle("is-vacio", !e && !icono);
+  if (e) {
+    p.textContent = e;
+    p.setAttribute("aria-label", `Emoji elegido: ${FEmojis.nombreDe(e)}`);
+  } else if (icono) {
+    p.innerHTML = `<span class="fe-actual-icono" data-icon="${escapeHtml(icono)}"></span>`;
+    renderIcons(p);
+    p.setAttribute("aria-label", "Con su ícono de siempre");
+  } else {
+    p.textContent = "";
+    p.setAttribute("aria-label", "Todavía sin emoji");
+  }
+}
+
+// Marca el elegido en la grilla y en los sugeridos, sin volver a dibujarlos.
+function feMarcar(form) {
+  form.querySelectorAll("[data-fe-sel] .emoji-choice").forEach(b => {
+    const on = FEmojis.mismo(b.dataset.emoji, form.dataset.feEmoji);
+    b.classList.toggle("selected", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+}
+
+function feElegir(form, emoji) {
+  form.dataset.feEmoji = emoji;
+  form.dataset.feMano = "1";
+  form.dataset.feIcono = "";
+  feMarcar(form);
+  fePreview(form);
+  feAviso(form, "");
+}
+
+// Mientras escribes el nombre: una categoría nueva toma el mejor sugerido
+// hasta que elijas uno tú (al editar, el emoji no cambia solo).
+function feCambioNombre(form) {
+  const nombre = feNombre(form);
+  const lista = nombre ? FEmojis.sugerir(nombre, 8) : [];
+  if (!form.dataset.editId && form.dataset.feMano !== "1") {
+    form.dataset.feEmoji = lista[0] || "";
+    fePreview(form);
+    feMarcar(form);
+  }
+  feSugeridos(form, lista);
+}
+
+// El tema que se abre primero: el que más se parece a la sección.
+function feGrupoInicial(groupId) {
+  if (groupId === INGRESO_GROUP_ID) return "dinero";
+  const g = categoryGroupsCache.find(x => x.id === groupId);
+  const e = g ? FEmojis.sugerir(g.nombre, 1)[0] : "";
+  return (e && FEmojis.grupoDe(e)) || FEmojis.GRUPOS[0].id;
+}
+
+const panelCategorias = document.getElementById("panel-fin-herramientas-categorias");
+panelCategorias.addEventListener("click", e => {
+  const form = e.target.closest("form");
+  if (!form || !form.querySelector("[data-fe-sel]")) return;
+  const chip = e.target.closest("[data-fe-grupo]");
+  if (chip) {
+    form.dataset.feTema = chip.dataset.feGrupo;
+    const b = form.querySelector("[data-fe-buscar]");
+    if (b) b.value = "";
+    fePintarGrilla(form);
+    return;
+  }
+  const em = e.target.closest("[data-fe-sel] .emoji-choice");
+  if (em) feElegir(form, em.dataset.emoji);
+});
+panelCategorias.addEventListener("input", e => {
+  const form = e.target.closest("form");
+  if (!form || !form.querySelector("[data-fe-sel]")) return;
+  if (e.target.matches("[data-fe-buscar]")) fePintarGrilla(form);
+  else if (e.target.matches("[data-fe-nombre]")) feCambioNombre(form);
+});
+// En el buscador, la tecla "Buscar" no envía el formulario: cierra el teclado.
+panelCategorias.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.matches("[data-fe-buscar]")) { e.preventDefault(); e.target.blur(); }
+});
 
 function colorPickerHTML() {
   return CATEGORY_COLOR_POOL.map((color, i) =>
@@ -4225,7 +4406,7 @@ function ingresoGroupHTML() {
         <strong>${escapeHtml(item.label)}</strong>
       </div>
       <div class="cat-item-actions">
-        <button type="button" class="cat-rename-btn" aria-label="Cambiar nombre de ${escapeHtml(item.label)}" data-rename-ingreso="${item.id}"><span data-icon="edit"></span></button>
+        <button type="button" class="cat-rename-btn" aria-label="Editar ${escapeHtml(item.label)}" data-cat-editar="${item.id}" data-cat-grupo="${INGRESO_GROUP_ID}"><span data-icon="edit"></span></button>
         ${canDelete ? `<button type="button" class="delete" aria-label="Eliminar categoría" data-delete-cat="${item.id}" data-delete-group="${INGRESO_GROUP_ID}">${ICONS.trash}</button>` : ""}
       </div>
     </div>
@@ -4241,9 +4422,10 @@ function ingresoGroupHTML() {
       </div>
       <div class="cat-group-items" data-group-id="${INGRESO_GROUP_ID}">${itemsHTML}</div>
       <form class="tracker-form cat-subcategory-form" data-group-id="${INGRESO_GROUP_ID}" data-color="${INGRESO_COLOR}" hidden>
-        <input type="text" class="cat-sub-name" placeholder="Nombre (ej: Bonos, Alquiler cobrado)" required>
-        <div class="emoji-picker" style="margin-top:0.8rem;">${emojiPickerHTML()}</div>
-        <button type="submit">Agregar</button>
+        ${feNombreHTML("cat-sub-name", "Nombre (ej: Bonos, Alquiler cobrado)")}
+        <div class="fe-sel" data-fe-sel></div>
+        <p class="fe-error" data-fe-error role="alert" hidden></p>
+        <button type="submit" data-texto="Agregar">Agregar</button>
         <button type="button" class="link-btn cat-sub-cancel">Cancelar</button>
       </form>
     </div>
@@ -4268,7 +4450,10 @@ function renderCategoryGroups() {
             ${iconOrEmojiHTML}
             <strong>${escapeHtml(item.label)}</strong>
           </div>
-          ${item.id !== "otros" ? `<button type="button" class="delete" aria-label="Eliminar categoría" data-delete-cat="${item.id}" data-delete-group="${g.id}">${ICONS.trash}</button>` : ""}
+          <div class="cat-item-actions">
+            <button type="button" class="cat-rename-btn" aria-label="Editar ${escapeHtml(item.label)}" data-cat-editar="${item.id}" data-cat-grupo="${g.id}"><span data-icon="edit"></span></button>
+            ${item.id !== "otros" ? `<button type="button" class="delete" aria-label="Eliminar categoría" data-delete-cat="${item.id}" data-delete-group="${g.id}">${ICONS.trash}</button>` : ""}
+          </div>
         </div>
       `;
     }).join("");
@@ -4287,9 +4472,10 @@ function renderCategoryGroups() {
         </div>
         <div class="cat-group-items" data-group-id="${g.id}">${itemsHTML}</div>
         <form class="tracker-form cat-subcategory-form" data-group-id="${g.id}" data-color="${color}" hidden>
-          <input type="text" class="cat-sub-name" placeholder="Nombre (ej: Mascotas)" required>
-          <div class="emoji-picker" style="margin-top:0.8rem;">${emojiPickerHTML()}</div>
-          <button type="submit">Agregar</button>
+          ${feNombreHTML("cat-sub-name", "Nombre (ej: Mascotas)")}
+          <div class="fe-sel" data-fe-sel></div>
+          <p class="fe-error" data-fe-error role="alert" hidden></p>
+          <button type="submit" data-texto="Agregar">Agregar</button>
           <button type="button" class="link-btn cat-sub-cancel">Cancelar</button>
         </form>
       </div>
@@ -4401,40 +4587,62 @@ async function deleteCategoryItem(groupId, itemId) {
   saveCategoryGroups(next);
 }
 
+// Cambiar el nombre o el emoji de una categoría que ya existe (D-178). Los
+// movimientos guardan el id de su categoría, así que siguen en la misma.
+function categoriaParaEditar(groupId, itemId) {
+  if (groupId === INGRESO_GROUP_ID) return CATEGORIES.ingreso.find(i => i.id === itemId) || null;
+  const g = categoryGroupsCache.find(x => x.id === groupId);
+  return (g && g.items.find(i => i.id === itemId)) || null;
+}
+
+function abrirEdicionCategoria(groupId, itemId) {
+  const item = categoriaParaEditar(groupId, itemId);
+  const form = document.querySelector(`.cat-subcategory-form[data-group-id="${groupId}"]`);
+  if (!item || !form) return;
+  feCerrar(form);
+  form.hidden = false;
+  form.dataset.editId = itemId;
+  form.querySelector("[data-fe-nombre]").value = item.label;
+  const enviar = form.querySelector("button[type=submit]");
+  if (enviar) enviar.textContent = "Guardar";
+  feAbrir(form, { emoji: item.emoji, icono: item.icon, grupo: feGrupoInicial(groupId) });
+  form.scrollIntoView({ block: "nearest" });
+}
+
+function guardarEdicionCategoria(groupId, itemId, label, emoji) {
+  const item = categoriaParaEditar(groupId, itemId);
+  if (!item || (item.label === label && (!emoji || item.emoji === emoji))) return;
+  const cambiar = it => it.id === itemId ? Object.assign({}, it, { label }, emoji ? { emoji } : {}) : it;
+  if (groupId === INGRESO_GROUP_ID) { saveIngresoCategories(CATEGORIES.ingreso.map(cambiar)); return; }
+  saveCategoryGroups(categoryGroupsCache.map(g => g.id === groupId ? Object.assign({}, g, { items: g.items.map(cambiar) }) : g));
+}
+
 document.getElementById("category-groups").addEventListener("click", e => {
-  const renameBtn = e.target.closest("[data-rename-ingreso]");
-  if (renameBtn) {
-    const item = CATEGORIES.ingreso.find(i => i.id === renameBtn.dataset.renameIngreso);
-    if (!item) return;
-    appDialog({ title: "Cambiar nombre", input: item.label, confirmLabel: "Guardar" }).then(name => {
-      if (!name || name === item.label) return;
-      saveIngresoCategories(CATEGORIES.ingreso.map(i => i.id === item.id ? Object.assign({}, i, { label: name }) : i));
-    });
-    return;
-  }
+  const editBtn = e.target.closest("[data-cat-editar]");
+  if (editBtn) { abrirEdicionCategoria(editBtn.dataset.catGrupo, editBtn.dataset.catEditar); return; }
+
   const delBtn = e.target.closest("[data-delete-cat]");
   if (delBtn) { deleteCategoryItem(delBtn.dataset.deleteGroup, delBtn.dataset.deleteCat); return; }
 
   const addBtn = e.target.closest("[data-add-sub]");
   if (addBtn) {
     const form = document.querySelector(`.cat-subcategory-form[data-group-id="${addBtn.dataset.addSub}"]`);
-    if (form) form.hidden = !form.hidden;
-    return;
-  }
-
-  const emojiChoice = e.target.closest(".emoji-choice");
-  if (emojiChoice) {
-    const form = emojiChoice.closest("form");
-    form.querySelectorAll(".emoji-choice").forEach(b => b.classList.remove("selected"));
-    emojiChoice.classList.add("selected");
+    if (!form) return;
+    // El "+" abre el formulario para una nueva; si ya estaba abierto para una nueva, lo cierra.
+    const cerrar = !form.hidden && !form.dataset.editId;
+    feCerrar(form);
+    form.hidden = cerrar;
+    if (!cerrar) {
+      feAbrir(form, { grupo: feGrupoInicial(addBtn.dataset.addSub) });
+      form.querySelector("[data-fe-nombre]").focus();
+    }
     return;
   }
 
   const cancelBtn = e.target.closest(".cat-sub-cancel");
   if (cancelBtn) {
     const form = cancelBtn.closest("form");
-    form.reset();
-    form.querySelectorAll(".emoji-choice").forEach(b => b.classList.remove("selected"));
+    feCerrar(form);
     form.hidden = true;
   }
 });
@@ -4446,45 +4654,44 @@ document.getElementById("category-groups").addEventListener("submit", e => {
 
   const groupId = form.dataset.groupId;
   const label = form.querySelector(".cat-sub-name").value.trim();
-  const emojiChoice = form.querySelector(".emoji-choice.selected");
-  if (!label || !emojiChoice) return;
+  const emoji = form.dataset.feEmoji || "";
+  const editId = form.dataset.editId || "";
+  if (!label) return;
+  if (!emoji && !editId) { feAviso(form, "Elige un emoji para tu categoría (puedes buscarlo arriba)."); return; }
 
-  if (groupId === INGRESO_GROUP_ID) {
+  if (editId) {
+    guardarEdicionCategoria(groupId, editId, label, emoji);
+  } else if (groupId === INGRESO_GROUP_ID) {
     const base = slugify(label);
     let id = base, suffix = 2;
     while (CATEGORIES.ingreso.some(c => c.id === id) || gastoCategoriesCache.some(c => c.id === id)) id = `${base}_${suffix++}`;
-    saveIngresoCategories(CATEGORIES.ingreso.concat([{ id, label, icon: "salary", emoji: emojiChoice.dataset.emoji, color: INGRESO_COLOR }]));
-    form.reset();
-    form.querySelectorAll(".emoji-choice").forEach(b => b.classList.remove("selected"));
-    form.hidden = true;
-    return;
+    saveIngresoCategories(CATEGORIES.ingreso.concat([{ id, label, icon: "salary", emoji, color: INGRESO_COLOR }]));
+  } else {
+    const base = slugify(label);
+    let id = base, suffix = 2;
+    while (gastoCategoriesCache.some(c => c.id === id)) id = `${base}_${suffix++}`;
+    const newItem = { id, label, icon: "otherCategory", emoji };
+    saveCategoryGroups(categoryGroupsCache.map(g =>
+      g.id === groupId ? Object.assign({}, g, { items: g.items.concat([newItem]) }) : g
+    ));
   }
-
-  const base = slugify(label);
-  let id = base, suffix = 2;
-  while (gastoCategoriesCache.some(c => c.id === id)) id = `${base}_${suffix++}`;
-
-  const newItem = { id, label, icon: "otherCategory", emoji: emojiChoice.dataset.emoji };
-
-  const next = categoryGroupsCache.map(g =>
-    g.id === groupId ? Object.assign({}, g, { items: g.items.concat([newItem]) }) : g
-  );
-  saveCategoryGroups(next);
-  form.reset();
-  form.querySelectorAll(".emoji-choice").forEach(b => b.classList.remove("selected"));
+  feCerrar(form);
   form.hidden = true;
 });
 
 document.getElementById("new-group-toggle").addEventListener("click", () => {
-  document.getElementById("new-group-form").hidden = false;
+  const form = document.getElementById("new-group-form");
+  form.hidden = false;
   document.getElementById("new-group-toggle").hidden = true;
   const picker = document.getElementById("new-group-color-picker");
   picker.innerHTML = colorPickerHTML();
+  feAbrir(form, {});
   document.getElementById("new-group-name").focus();
 });
 document.getElementById("new-group-cancel").addEventListener("click", () => {
-  document.getElementById("new-group-form").reset();
-  document.getElementById("new-group-form").hidden = true;
+  const form = document.getElementById("new-group-form");
+  feCerrar(form);
+  form.hidden = true;
   document.getElementById("new-group-toggle").hidden = false;
 });
 
@@ -4512,14 +4719,16 @@ document.getElementById("new-group-form").addEventListener("submit", e => {
   while (gastoCategoriesCache.some(c => c.id === itemId)) itemId = `${base}_${itemSuffix++}`;
 
   const selectedColor = document.querySelector("#new-group-color-picker .color-choice.selected");
-  const newItem = { id: itemId, label: nombre, icon: "otherCategory" };
+  // Su primera categoría lleva el emoji elegido (D-178); sin emoji, el ícono de siempre.
+  const emoji = e.currentTarget.dataset.feEmoji || "";
+  const newItem = Object.assign({ id: itemId, label: nombre, icon: "otherCategory" }, emoji ? { emoji } : {});
   const newGroup = { id, nombre, items: [newItem] };
   if (selectedColor) newGroup.color = selectedColor.dataset.color;
 
   const next = categoryGroupsCache.concat([newGroup]);
   saveCategoryGroups(next);
-  document.getElementById("new-group-form").reset();
-  document.getElementById("new-group-form").hidden = true;
+  feCerrar(e.currentTarget);
+  e.currentTarget.hidden = true;
   document.getElementById("new-group-toggle").hidden = false;
 });
 

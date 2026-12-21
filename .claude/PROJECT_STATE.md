@@ -1,6 +1,17 @@
 # Estado del proyecto
 
-Actualizado: 2026-12-08 (Manolo abre más rápido, D-177).
+Actualizado: 2026-12-21 (más emojis para las categorías de Finanzas, D-178).
+
+- **Más emojis para las categorías de Finanzas (2026-12-21)**: el selector
+  pasó de 199 emojis en una lista a 637 en 25 temas, con buscador ("taxi",
+  "luz", "iglesia"; cualquier emoji del teclado), sugeridos según el nombre
+  que escribes (elige el mejor hasta que toques otro) y pestañas por tema.
+  También en "Crear nueva categoría", y ✏️ para cambiar nombre o emoji de
+  cualquier categoría (el id no cambia: los gastos siguen en ella).
+  `js/finanzas/emojis.js` (`FinanzasEmojis`, 12 pruebas), E2E
+  `categorias-emojis` (67), `docs/FINANZAS.md` (D-178). Falta que el dueño
+  lo pruebe en el iPhone. (Ese día también: las rutinas no se borran solas;
+  el dueño pidió no cambiar nada.)
 
 - **Mejoras del sitio (2026-12-08)**: el dueño pidió el 1 (que abra más
   rápido), el 3 (Tarjetas en el Wrapped) y el 4 (un buscador general). Hecho

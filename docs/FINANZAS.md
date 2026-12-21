@@ -2,9 +2,43 @@
 
 Notas de diseño de Finanzas que no están en otro lado. El código vive en
 `js/finanzas/` (pantallas en `app.js`; lógica sin pantalla en `datos.js`,
-`presupuesto.js`, `tarjetas.js`, `analisis.js` y `diario.js`). Los datos, en
+`presupuesto.js`, `tarjetas.js`, `analisis.js`, `diario.js` y `emojis.js`). Los datos, en
 `users/{uid}/finanzas`, `ahorros`, `carteras_movimientos` y `meta/…` (ver
 `docs/DATABASE.md`).
+
+## Categorías y sus emojis (2026-12-21, D-178)
+
+Pedido del dueño: muchos más emojis al hacer las categorías, para ser más
+preciso al categorizar los gastos.
+
+- **Catálogo** (`js/finanzas/emojis.js`, `FinanzasEmojis`): 637 emojis en
+  25 temas, cada uno una sola vez, con su nombre y palabras en español
+  (también de aquí: salteña, trufi, Mi Teleférico, anticrético, garrafa,
+  pasanaku, EPSAS, SEGIP, Uyuni…). Incluye, idénticos, los 199 de antes.
+  Solo hasta Emoji 14 (iOS 15.4), para que el iPhone los muestre todos.
+- **`buscar(texto)`**: todas las palabras deben calzar; sin tildes ni
+  mayúsculas; singular o plural; el comienzo de una palabra; el nombre de
+  un tema trae todo el tema; un emoji escrito con el teclado sale tal cual.
+- **`sugerir(nombre)`**: para el nombre de una categoría ("Gasolina" → ⛽);
+  cuenta cada palabra que calce, sin "de", "la"…; por palabra solo el mejor
+  nivel que haya (palabra entera, si no el comienzo, si no adentro) y suma
+  si calza con el nombre del emoji.
+- **El selector** (`app.js`, funciones `fe…`): vista previa al lado del
+  nombre, buscador, "Sugeridos para «…»", pestañas por tema y la grilla. Se
+  arma al abrir el formulario y se desarma al cerrarlo. Lo que sabe va en
+  el dataset del formulario: `feEmoji` (elegido), `feMano` (lo tocaste tú),
+  `feTema` (pestaña), `feIcono` (al editar una con ícono) y `editId`.
+  Nombres distintos a los de los botones a propósito: si el formulario
+  tuviera `data-fe-grupo`, tocar un emoji contaría como tocar una pestaña.
+- **Categoría nueva**: toma el mejor sugerido hasta que elijas uno; sin
+  emoji, avisa "Elige un emoji…". "Crear nueva categoría": su primera
+  categoría lleva el emoji (sin emoji, el ícono de siempre).
+- **Editar** (✏️, `data-cat-editar` / `data-cat-grupo`): nombre y emoji de
+  cualquier categoría, de gasto o de ingreso. El id no cambia, así que los
+  movimientos y el presupuesto siguen en ella. Si solo cambias el nombre, se
+  queda su ícono. No se guarda nada si no cambió nada.
+- Pruebas: `tests/finanzas-emojis.test.js` (12) y
+  `scripts/e2e/categorias-emojis.js` (67).
 
 ## Seguros y mantenimiento de las tarjetas (2026-11-25, D-165)
 

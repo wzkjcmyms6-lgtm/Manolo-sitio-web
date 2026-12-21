@@ -1,5 +1,20 @@
 # Fase actual
 
+## Más emojis para las categorías de Finanzas (pedido del dueño, 2026-12-21)
+"Necesito que en la parte de finanzas añadas muchos más emojis al momento de
+hacer las categorías, esto con el fin de ser mucho más preciso con la
+categorización de gastos."
+
+| Qué | Estado |
+|---|---|
+| Catálogo: 637 emojis en 25 temas, con palabras en español (también de aquí), buscar y sugerir (`js/finanzas/emojis.js`) | ✅ (D-178, `docs/FINANZAS.md`) |
+| Selector nuevo: buscador, sugeridos según el nombre, pestañas por tema; también en "Crear nueva categoría" | ✅ (D-178) |
+| Editar nombre o emoji de cualquier categoría (✏️) | ✅ (D-178) · ⏳ el dueño lo prueba en el iPhone (lista "Más emojis para las categorías" de `docs/TESTING.md`) |
+
+Antes (mismo día): "que la rutina no se borre al hacerla" → revisado: ninguna
+rutina se borra sola (las guiadas pasan al final de la cola); el dueño: "Si la
+rutina se va abajo y no se borra no cambies nada". Sin cambios.
+
 ## Mejoras del sitio (pedido del dueño, 2026-12-08)
 "¿Qué se puede hacer para mejorar el sitio web actual?" → "Desarrolla el
 punto 1, 3 y 4".

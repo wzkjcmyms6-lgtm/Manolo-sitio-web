@@ -115,6 +115,7 @@
   "js/finanzas/presupuesto.js",
   "js/finanzas/tarjetas.js",
   "js/finanzas/diario.js",
+  "js/finanzas/emojis.js",
   "js/finanzas/app.js",
   "js/inversiones-motor.js",
   "js/inversiones-series.js",

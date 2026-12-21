@@ -1,5 +1,20 @@
 # Cambios
 
+## 2026-12-21 · Muchos más emojis para tus categorías de Finanzas
+- **637 emojis en 25 temas** (antes 199 en una sola lista): Comida, Súper,
+  Transporte, Auto, Casa, Servicios, Salud, Ropa, Educación, Trámites,
+  Dinero, Fiestas, Fe y ayuda… Están también los de aquí: salteña, trufi,
+  Mi Teleférico, garrafa, pasanaku, Uyuni.
+- **Buscador**: escribe "taxi", "pan", "luz" o "iglesia" y aparecen los
+  emojis que van con eso. Si no está, escríbelo con el teclado de emojis.
+- **Sugeridos**: mientras escribes el nombre ("Gasolina", "Uber", "Diezmo"),
+  Manolo te muestra los emojis que van y elige el mejor; si tocas otro, se
+  queda el tuyo.
+- **Editar ✏️**: ahora puedes cambiar el nombre o el emoji de cualquier
+  categoría, también las que vienen de fábrica. Tus gastos siguen en su
+  categoría.
+- "Crear nueva categoría" también te deja elegir su emoji.
+
 ## 2026-12-08 · Manolo abre más rápido
 - **Directo a Inicio**: si la última vez estabas dentro, Manolo ya no
   muestra la pantalla de ingreso al abrir: ves "Manolo" un instante y

@@ -1,6 +1,24 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-21 (más emojis para las categorías de Finanzas, D-178):
+  `npm test` → **931** (`finanzas-emojis` 12, nuevas: más de 600 en 25
+  temas sin repetidos; los 199 de antes, idénticos; cada uno un solo emoji
+  con nombre y palabras; sugeridos precisos para nombres comunes, de
+  fábrica y de aquí; a medias mientras escribes y sin ruido —"agua" sin el
+  aguacate—; un emoji del teclado primero; buscar sin tildes, plurales,
+  todas las palabras, el tema entero; el tema de cada uno con o sin
+  U+FE0F). E2E `categorias-emojis` **67** (nueva): sin formularios
+  abiertos no hay botones de emoji escondidos; el + abre en el tema de la
+  sección; "Teleférico" elige 🚡 y lo muestra en la vista previa y en
+  "Sugeridos"; pestañas, buscador, sin resultados, "Buscar" del teclado no
+  guarda, un emoji del teclado sale; lo que eliges a mano se queda; se
+  guarda con su emoji y las demás secciones quedan igual; sin emoji avisa;
+  "Cancelar" deja todo a cero; ✏️ en las de fábrica, Ingresos y "Otros"
+  (sin borrar): nombre y emoji, solo nombre deja el ícono, los movimientos
+  muestran lo nuevo; "Crear nueva categoría" con emoji; 320/390 px, botones
+  de 44 px o más, modo claro con contraste de 4,5:1. Las 59 suites en verde
+  (4.931 comprobaciones).
 - 2026-12-08 (Manolo abre más rápido, D-177): `npm test` → **919**
   (`achicar` 5, nuevas: saca comentarios y sangrías con las mismas líneas;
   no toca textos, plantillas ni expresiones regulares; deja un espacio donde
@@ -845,7 +863,8 @@ for f in fase1 regresion hojas sw-instala emojis scalping inversiones tarjetas m
   lectura-qa tiempos finanzas-diario lugares respaldo sin-internet pantalla tarjetas-cargos tarjetas-avance \
   biblia-marcar biblia-audio rr-editor rutina-entreno tema-claro libros-n3 bici resumenes \
   ropa ropa-insp ropa-outfits ropa-compras ropa-numeros ropa-final ropa-corte ropa-armar \
-  ropa-opinion ropa-estilista ropa-conectar ropa-favoritos ropa-ideas perfumes wrapped buscar velocidad; do node scripts/e2e/$f.js || break; done
+  ropa-opinion ropa-estilista ropa-conectar ropa-favoritos ropa-ideas perfumes wrapped buscar velocidad \
+  categorias-emojis; do node scripts/e2e/$f.js || break; done
 (cd puente && npm install && npm run prueba)   # el Worker del puente de Ropa
 ```
 Cada script termina con "Todo bien" (código 0) o con la cantidad de fallos.
@@ -930,6 +949,26 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
+
+**Más emojis para las categorías (2026-12-21, D-178)**
+- [ ] Finanzas › Ajustes › Categorías: toca el **+** de una sección (por
+  ejemplo Transporte): ¿se abre con el tema Transporte marcado y sus
+  emojis? Desliza las pestañas de temas de lado: ¿ves Auto, Casa,
+  Servicios… hasta Otros?
+- [ ] Escribe "Gasolina" (o "Uber", "Salteñas", "Diezmo"): ¿aparece el
+  emoji que va al lado del nombre y en "Sugeridos"? Toca otro emoji: ¿se
+  queda el que tocaste? Toca **Agregar**: ¿aparece en la lista con ese
+  emoji?
+- [ ] En "Buscar" escribe "taxi", "luz" o "iglesia": ¿salen esos emojis?
+  Toca la tecla "Buscar" del teclado: ¿se cierra el teclado sin agregar
+  nada? Escribe un emoji con el teclado de emojis (uno raro, 🦩): ¿sale
+  para elegirlo?
+- [ ] Toca el **✏️** de una categoría de fábrica (por ejemplo Comida):
+  cambia el emoji y el nombre y toca **Guardar**. En Movimientos, ¿tus
+  gastos de antes muestran el nombre y el emoji nuevos?
+- [ ] "Crear nueva categoría": escribe un nombre (por ejemplo
+  "Gimnasio"): ¿elige un emoji solo? Créala: ¿aparece con ese emoji?
+- [ ] Al anotar un gasto, ¿ves tus categorías con sus emojis nuevos?
 
 **Manolo abre más rápido (2026-12-08, D-177)**
 - [ ] Cierra Manolo del todo (desliza hacia arriba) y ábrelo desde el
