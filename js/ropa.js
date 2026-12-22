@@ -59,8 +59,9 @@ function ocultarToast() {
   if (el) { el.classList.remove("show"); el.hidden = true; }
   if (v) v();
 }
-// aviso(texto) o aviso(texto, deshacer, alVencer): alVencer corre si no deshiciste.
-function aviso(texto, deshacer, alVencer) {
+// aviso(texto) o aviso(texto, deshacer, alVencer, boton): alVencer corre si no
+// deshiciste; boton: otra cosa para hacer en vez de "Deshacer" (D-184).
+function aviso(texto, deshacer, alVencer, boton) {
   if (toastVencer) { const v = toastVencer; toastVencer = null; v(); }
   const el = toastEl();
   clearTimeout(toastT);
@@ -68,6 +69,7 @@ function aviso(texto, deshacer, alVencer) {
   toastVencer = alVencer || null;
   el.querySelector(".undo-toast-msg").textContent = texto;
   el.querySelector("button").hidden = !deshacer;
+  el.querySelector("button").textContent = boton || "Deshacer";
   el.classList.toggle("is-simple", !deshacer);
   el.hidden = false;
   el.classList.remove("show");
@@ -298,7 +300,7 @@ function renderFicha() {
   const cpu = M.costoPorUso(p.precio, u.n);
   const datos = [
     ["Corte", M.nombreCorte(p.corte, p.tipo)], ["Mangas", M.nombreManga(p.manga)],
-    ["Tela", p.tela], ["Estampado", M.nombreDe(M.ESTAMPADOS, p.estampado)], ["Marca", p.marca], ["Talla", p.talla],
+    ["Tela", p.tela], ["Estampado", M.nombreDe(M.ESTAMPADOS, p.estampado)], ["Marca", p.marca], ["Modelo", p.catalogo ? p.catalogo.nombre : ""], ["Código", p.catalogo ? p.catalogo.codigo : ""], ["Talla", p.talla],
     ["Precio", p.precio != null ? plata(p.precio) : ""], ["La compraste", p.compra ? fechaLarga(p.compra) : ""], ["Notas", p.notas]
   ].filter(x => x[1]);
   const chips = [
@@ -312,6 +314,7 @@ function renderFicha() {
   ficha.innerHTML = `
     ${fotoHTML(p, "ro-ficha-foto", true)}
     <div id="rop-fotos">${RF() ? RF().verHTML(p) : ""}</div>
+    ${window.RopaCatalogo ? window.RopaCatalogo.enFicha(p) : ""}
     <h1 class="page-title ro-ficha-t">${esc(M.titulo(p))}</h1>
     <p class="ro-ficha-sub">${esc(M.GRUPO[p.grupo].nombre)} · ${esc(p.tipo)}${p.estado === "lavar" ? ` · <b class="ro-lavar-t">Para lavar</b>` : ""}${p.estado === "fuera" ? ` · Ya no la tienes${p.fueraFecha ? ` (desde el ${esc(fechaLarga(p.fueraFecha))})` : ""}` : ""}</p>
     ${chips ? `<ul class="ro-infos">${chips}</ul>` : ""}

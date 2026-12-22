@@ -523,7 +523,10 @@ function guardar() {
     if (i < cola.length - 1) { A().aviso(`Listo: ${nombre}.`); siguiente(); return; }
     cancelar = null;
     H().cerrar();
-    A().aviso(guardadas > 1 ? `Listo: ${guardadas} prendas nuevas en tu ropero.` : `Listo: ${nombre} está en tu ropero.`);
+    // Una nueva con su marca: se ofrece buscarla en la tienda (D-184; no busca sola).
+    const RC = window.RopaCatalogo;
+    if (guardadas === 1 && !despues && g.marca && RC && RC.disponible()) A().aviso(`Listo: ${nombre} está en tu ropero. ¿La busco en la tienda?`, () => RC.abrir(id), null, "Buscar");
+    else A().aviso(guardadas > 1 ? `Listo: ${guardadas} prendas nuevas en tu ropero.` : `Listo: ${nombre} está en tu ropero.`);
     if (despues) { const f = despues; despues = null; relleno = null; f(id, g); }
   }).catch(e2 => { ocupado = false; A().fallo(e2); });
 }

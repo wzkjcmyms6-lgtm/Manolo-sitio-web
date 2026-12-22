@@ -1021,3 +1021,46 @@ button.rof-insp { width: 100%; border: 0; font-family: inherit; font-weight: inh
 .rof-mezcla label > span:nth-child(2) { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .rof-mezcla input { width: 22px; height: 22px; flex-shrink: 0; margin: 0; accent-color: var(--accent-2); }
 
+
+/* ===== Tu prenda en el catálogo de su tienda (D-184, js/ropa-catalogo.js) ===== */
+.rcg-ficha { display: flex; flex-direction: column; align-items: center; margin: -0.7rem 0 1rem; text-align: center; }
+.rcg-ficha .link-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 44px; }
+.rcg-ficha .link-btn [data-icon] { width: 17px; height: 17px; display: inline-flex; flex-shrink: 0; }
+.rcg-de { margin: 0; line-height: 1.45; }
+.rcg-de a { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 44px; }
+.rcg-de a [data-icon], .rcg-bot [data-icon] { width: 15px; height: 15px; display: inline-flex; flex-shrink: 0; }
+.rcg-mia { display: flex; align-items: center; gap: 0.8rem; line-height: 1.3; }
+.rcg-mia .ro-foto { flex-shrink: 0; width: 72px; height: 72px; border-radius: 14px; }
+.rcg-sacar { width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 48px; cursor: pointer; touch-action: manipulation; }
+.rcg-sacar [data-icon], .rcg-buscar [data-icon], .rcg-otra [data-icon], .rcg-subir [data-icon] { width: 19px; height: 19px; display: inline-flex; flex-shrink: 0; }
+.rcg-sacar:focus-within, .rcg-subir:focus-within { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.rcg-etq { display: flex; align-items: center; gap: 0.7rem; padding: 0.4rem 0.3rem 0.4rem 0.4rem; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.rcg-etq img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; display: block; }
+.rcg-etq > span { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.35rem; line-height: 1.3; }
+.rcg-etq > span [data-icon] { width: 16px; height: 16px; display: inline-flex; flex-shrink: 0; color: var(--estado-ok); }
+.rcg-buscar, .rcg-otra { width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 48px; }
+.rcg-espera { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.rcg-espera .rcg-mia .ro-foto { width: 112px; height: 112px; margin-bottom: 0.9rem; }
+.rcg-espera .rsp-rueda { display: inline-block; width: 18px; height: 18px; margin: 0 0.5rem 0 0; vertical-align: -3px; }
+.rcg-res { padding-bottom: calc(0.6rem + env(safe-area-inset-bottom)); }
+.rcg-t { margin: 0 0 0.4rem; font-size: 1.05rem; line-height: 1.4; }
+.rcg-ops { list-style: none; margin: 0.8rem 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 1rem; }
+.rcg-op { padding: 0.8rem; border: 1px solid var(--border); border-radius: var(--radio-caja); background: var(--surface); }
+.rcg-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.rcg-par figure { margin: 0; }
+.rcg-par .ro-foto { width: 100%; height: auto; aspect-ratio: 1; border-radius: 14px; }
+.rcg-par figcaption { margin-top: 0.3rem; color: var(--muted); font-size: 0.84rem; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
+.rcg-par .rcg-sin { display: grid; place-items: center; box-sizing: border-box; padding: 0.6rem; border: 1px dashed var(--border); background: transparent; color: var(--muted); font-size: 0.86rem; line-height: 1.35; text-align: center; }
+.rcg-n { margin: 0.7rem 0 0.25rem; line-height: 1.3; overflow-wrap: anywhere; }
+.rcg-n small { display: block; margin-top: 0.1rem; color: var(--muted); font-size: 0.86rem; }
+.rcg-es { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0 0 0.8rem; font-size: 0.94rem; line-height: 1.4; }
+.rcg-es > [data-icon] { width: 16px; height: 16px; margin-top: 0.15rem; display: inline-flex; flex-shrink: 0; color: var(--estado-ok); }
+.rcg-es.is-ojo b { color: var(--accent-2); }
+.rcg-bot { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rcg-bot > * { flex: 1 1 8.5rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 48px; padding-left: 0.6rem; padding-right: 0.6rem; box-sizing: border-box; text-align: center; text-decoration: none; }
+.rcg-subir { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; margin-top: 0.4rem; cursor: pointer; }
+.rcg-op .rd-nota { margin: 0; }
+/* Con la del catálogo son cuatro: más angostas, para que entren. */
+.rft-cual.son-4 { max-width: 100%; }
+.rft-cual.son-4 button { padding: 0 0.45rem; font-size: 0.84rem; }
+@media (max-width: 374px) { .rft-cual.son-4 button { padding: 0 0.22rem; font-size: 0.78rem; } }

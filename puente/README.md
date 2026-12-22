@@ -24,7 +24,8 @@ comprar y qué dejar); Perfumes (D-170): `/perfume` (busca en internet los
 datos de un perfume por su nombre y trae la foto del frasco); "Tu año"
 (D-174): `/libro` (tu año como un libro, solo con cifras); `/puesto` (D-180:
 con una foto tuya, qué prendas de tu ropero llevas); `/persona` (D-182: cómo se
-viste alguien que te inspira); las fotos de la ropa, con
+viste alguien que te inspira); `/catalogo` (D-184: una prenda tuya en el
+catálogo de su tienda); las fotos de la ropa, con
 el cupo gratis de Cloudflare (D-179; no gastan del tope): `POST /recortar` y
 `/tienda`; Pinterest (solo lectura, sin la IA):
 `POST /pinterest/tablero`, `/pinterest/pin`, `/pinterest/imagen`. `/quien`
@@ -36,8 +37,8 @@ los datos de un perfume, D-170; 10: la foto del frasco, solo la de ese
 perfume y revisada, D-171; 11: los perfumes parecidos con una frase, D-172;
 12: tu año como un libro, D-174; 13: las fotos de la ropa, D-179, y qué llevas
 puesto, D-180; 14: el nombre de cada prenda, D-181, las personas que te
-inspiran, D-182, y la etiqueta tapada, D-183); la app usa lo nuevo solo si el
-puente lo tiene.
+inspiran, D-182, y la etiqueta tapada, D-183; 15: buscar una prenda en su
+tienda, D-184); la app usa lo nuevo solo si el puente lo tiene.
 
 **Las fotos de la ropa (versión 13, D-179).** Con dos cosas de la cuenta de
 Cloudflare del dueño, en el plan gratis (al pasarse da error: nunca cobra).
@@ -74,6 +75,23 @@ p2…): `{ hayPersona, prendas: [{ grupo, tipo, colores, id, seguro: alto | medi
 | bajo, otras: [ids] }], nota, gasto, costo }`, cada prenda una sola vez, hasta
 8. Sus instrucciones: mirar solo la ropa y no decir nada de la persona. Unos 3
 a 5 centavos.
+
+**Una prenda en el catálogo de su tienda (versión 15, D-184).** `POST
+/catalogo` con `{ marca, codigo, prenda: { grupo, tipo, colores, estampado,
+tela, corte, manga }, foto, etiqueta }` (las fotos, `{ imagen, tipo }`; hace
+falta la foto, el código o la etiqueta). (1) La IA lee la etiqueta si va, busca
+con `web_search` (hasta 3; sin tiendas de imitaciones) y, si hace falta, abre
+una página con `web_fetch` (hasta 2), y llama a `guardar_catalogo` con hasta 4
+productos. (2) Solo quedan las páginas que salieron en la búsqueda
+(`limpiarCatalogo`); `exacta` si el código es el de la etiqueta (`mismoCodigo`).
+(3) El puente abre esas páginas como un navegador (9 s como mucho; los primeros
+1,5 MB) y trae sus fotos (`fotosDePagina`: JSON-LD y og:image; de 3 a 6 por
+opción); si una tienda no deja, prueba otra página del mismo producto. (4) La IA
+las compara, chicas (512 px), con la foto de la prenda (`ESQUEMA_COMPARAR`):
+misma, parecida u otra, y cuál sirve para el ropero. Contesta `{ marca, codigo,
+opciones: [{ nombre, color, codigo, tela, tienda, url, exacta, es, porque, sola,
+foto }], nota, gasto, costo }`: la del código primero, "otra" no va, y `foto`
+(1000 px) es null si ninguna tienda dejó. Nada se guarda aquí.
 
 **Personas que me inspiran (versión 14, D-182).** `POST /persona` con una de
 tres cosas: `{ nombre }` (alguien conocido o un personaje: la IA usa lo que sabe

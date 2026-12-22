@@ -543,6 +543,196 @@ export function limpiarOutfits(x, refs, personas) {
   return { outfits, nota: corto(o.nota, 200) };
 }
 
+// ======== La prenda en el catálogo de su tienda (D-184, versión 15) ========
+// El dueño quiere que, si la prenda es conocida o le puso la marca, la IA
+// busque cómo se ve en el catálogo de esa tienda. Con el código de la etiqueta
+// de adentro sale la exacta; sin él, las que más se parecen, y elige él.
+// Como con los perfumes (D-171): solo páginas que salieron en la búsqueda, y la
+// IA mira cada foto, contra la de la prenda, antes de ofrecerla.
+export const MAX_CATALOGO = 4, HERRAMIENTA_CATALOGO = "guardar_catalogo";
+export const ESQUEMA_CATALOGO = {
+  type: "object",
+  additionalProperties: false,
+  required: ["marca", "codigo", "opciones", "nota"],
+  properties: {
+    marca: { type: "string", description: "La marca, bien escrita: la de la etiqueta, la del logo o la que te dieron; vacío si no se sabe" },
+    codigo: { type: "string", description: "El código de estilo, tal cual está en la etiqueta o como te lo dieron; vacío si no hay" },
+    opciones: {
+      type: "array",
+      description: "Hasta 4 productos distintos, el más parecido primero; vacío si no encontraste ninguno",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["nombre", "color", "codigo", "tela", "url", "otras", "imagen_url"],
+        properties: {
+          nombre: { type: "string", description: "El nombre del modelo, corto y sin la marca (\"501 Original\")" },
+          color: { type: "string", description: "El color, como lo llama la tienda; vacío si no lo viste" },
+          codigo: { type: "string", description: "Su código en la tienda, tal cual; vacío si no lo viste" },
+          tela: { type: "string", description: "De qué es, en español y corto (\"Algodón\"); vacío si no lo viste" },
+          url: { type: "string", description: "La página de ESE producto, tal cual salió en la búsqueda" },
+          otras: { type: "array", items: { type: "string" }, description: "Otras páginas del mismo producto y color que salieron en la búsqueda (otra tienda o país), hasta 2" },
+          imagen_url: { type: "string", description: "Solo la dirección (https) de su foto que viste escrita en una página; si no, vacío" }
+        }
+      }
+    },
+    nota: { type: "string", description: "Si no la encontraste, por qué, en una frase corta; vacío si no" }
+  }
+};
+// { marca, codigo, etiqueta (foto), foto (la prenda), prenda } → limpio, o null
+// (hace falta la foto, el código o la etiqueta).
+const codigoDe = v => corto(v, 60).replace(/[^\p{L}\d ./_#-]/gu, "").trim().slice(0, 40);
+export function entradaCatalogo(c) {
+  const o = obj(c), p = obj(o.prenda), grupo = GRUPOS[p.grupo] ? p.grupo : "arriba";
+  const foto = fotoValida(o.foto), etiqueta = fotoValida(o.etiqueta), codigo = codigoDe(o.codigo);
+  if (!foto && !etiqueta && !codigo) return null;
+  return {
+    marca: corto(o.marca, 40), codigo, foto, etiqueta,
+    prenda: { grupo, tipo: corto(p.tipo, 40), colores: solo(p.colores, COLORES, 3), estampado: ESTAMPADOS.includes(p.estampado) ? p.estampado : "", tela: corto(p.tela, 40), corte: corteDe(grupo, p.corte), manga: mangaDe(grupo, p.manga) }
+  };
+}
+const prendaEnTexto = p => [p.tipo || GRUPOS[p.grupo][0], p.colores.map(nombreCol).join(" y "), p.corte ? `corte ${p.corte}` : "", p.manga ? MANGA_TEXTO[p.manga] : "", p.estampado && p.estampado !== "liso" ? p.estampado : "", p.tela].filter(Boolean).join(", ");
+export function textoCatalogo(e) {
+  const fotos = [e.foto ? "la prenda" : "", e.etiqueta ? "su etiqueta de adentro" : ""].filter(Boolean);
+  return [`Prenda: ${prendaEnTexto(e.prenda)}.`, e.marca ? `Marca: ${e.marca}.` : "", e.codigo ? `Código de la etiqueta: ${e.codigo}.` : "",
+    fotos.length ? `En ${fotos.length > 1 ? "las fotos" : "la foto"}: ${fotos.join(" y ")}.` : ""].filter(Boolean).join("\n") + `\n\nBúscala en el catálogo de su marca y llama a ${HERRAMIENTA_CATALOGO}.`;
+}
+export function instruccionesCatalogo() {
+  return `${QUIEN}. La persona ya tiene una prenda, y tú buscas cuál es en el catálogo de su marca, para ponerle su nombre y su foto de la tienda. Te dan la foto de la prenda y, a veces, la marca, el código o una foto de la etiqueta de adentro.
+
+Cómo trabajar:
+- Si hay foto de la etiqueta, lee primero la marca y el código de estilo. Suele decir STYLE, STYLE #, REF, ART, MODEL o PC9 (Levi's 00501-0660, Zara 5585/377/427, Nike CW2288-111, Adidas IM9678; en otras, un número de 6 o 7 cifras). No sirven: el que empieza con RN o CA (es del fabricante), la talla, los porcentajes de la tela ni el número del control de calidad.
+- Con código: busca la marca con el código. Si sale la página de ese producto, esa es: una sola opción (y otra solo si no estás seguro).
+- Sin código, o si con el código no sale: busca por la marca, qué es, el color y lo que se ve en la foto (corte, lavado, bolsillos, costuras, logo, dibujo). Elige hasta ${MAX_CATALOGO} productos distintos, los que más se parecen de verdad a la foto.
+- Si no te dieron la marca, dila solo si se lee o si el modelo es inconfundible en la foto. Si no se sabe la marca ni hay código, no adivines: opciones vacías y dilo en nota.
+- Prefiere la página del producto en la tienda oficial; si ya no está, una tienda conocida que lo venda. Nada de imitaciones, ni páginas de una categoría o de resultados: la de UN producto.
+- Pocas búsquedas (1 o 2 suelen alcanzar). Abre una página con web_fetch solo si hace falta para confirmar el código o el color.
+- No inventes nada: las direcciones, tal cual salieron en la búsqueda; lo que no viste, vacío.
+- Al final llama a la herramienta ${HERRAMIENTA_CATALOGO} UNA vez con todo. No escribas nada más.`;
+}
+export const herramientasCatalogo = basica => herramientasBusqueda(basica).map(h => Object.assign({}, h, h.name === "web_search" ? { max_uses: 3, blocked_domains: ["pinterest.com", "aliexpress.com", "dhgate.com", "alibaba.com", "temu.com"] } : { max_uses: 2, max_content_tokens: 6000 }));
+export const herramientaCatalogo = () => ({
+  name: HERRAMIENTA_CATALOGO,
+  description: "Guarda qué producto de la tienda es (o a cuáles se parece). Llámala una sola vez, al final.",
+  strict: true,
+  input_schema: ESQUEMA_CATALOGO
+});
+// Dos códigos son el mismo aunque cambien las barras, los guiones, el cero de
+// adelante o que a uno le falte el color ("5585/377" y "05585377").
+const claveCodigo = t => plano(t).replace(/[^a-z0-9]/g, "").replace(/^0+/, "");
+export function mismoCodigo(a, b) {
+  const x = claveCodigo(a), y = claveCodigo(b), [chico, grande] = x.length <= y.length ? [x, y] : [y, x];
+  return chico.length >= 5 && /\d/.test(chico) && grande.includes(chico);
+}
+// Una página, sin lo que cambia de un link a otro (www, la barra final y los
+// seguimientos), para saber si salió en la búsqueda.
+const DE_MAS = /^(utm_|srsltid|gclid|fbclid|gqt|gbraid|wbraid|cm_|ref$)/i;
+function clavePagina(u) {
+  try {
+    const x = new URL(u), q = [...x.searchParams].filter(([k]) => !DE_MAS.test(k)).map(([k, v]) => `${k}=${v}`).sort().join("&");
+    return `${x.hostname.replace(/^www\./, "")}${x.pathname.replace(/\/+$/, "")}${q ? `?${q}` : ""}`.toLowerCase();
+  } catch (e) { return ""; }
+}
+// Lo que llamó la IA con guardar_catalogo → solo páginas que salieron en la
+// búsqueda (urls: urlsDe), sin repetir. exacta: el código es el de la etiqueta.
+export function limpiarCatalogo(x, urls, e) {
+  const o = obj(x), vistas = new Map(urls.map(u => [clavePagina(u.url), u.url])), codigo = codigoDe(e.codigo || o.codigo), ya = new Set();
+  const vista = u => { const k = clavePagina(httpsOk(u)); return k ? vistas.get(k) || "" : ""; };
+  const opciones = (Array.isArray(o.opciones) ? o.opciones : []).map(y => {
+    const q = obj(y), paginas = [...new Set([q.url].concat(Array.isArray(q.otras) ? q.otras : []).map(vista).filter(Boolean))].slice(0, 3);
+    if (!paginas.length || !corto(q.nombre, 80) || ya.has(paginas[0])) return null;
+    ya.add(paginas[0]);
+    const suyo = codigoDe(q.codigo);
+    return {
+      nombre: corto(q.nombre, 80), color: corto(q.color, 40), codigo: suyo, tela: corto(q.tela, 40), url: paginas[0], tienda: dominio(paginas[0]), paginas, imagenUrl: httpsOk(q.imagen_url),
+      exacta: !!codigo && (mismoCodigo(codigo, suyo) || (claveCodigo(codigo).length >= 6 && mismoCodigo(codigo, paginas[0].replace(/^https:\/\/[^/]+/, ""))))
+    };
+  }).filter(Boolean).slice(0, MAX_CATALOGO);
+  return { marca: corto(o.marca, 40) || e.marca, codigo, opciones, nota: corto(o.nota, 200) };
+}
+// Las fotos de un producto en su página: las de sus datos (JSON-LD, de la
+// variante de esa página primero) y la principal (og:image). Hasta 6.
+export function fotosDePagina(html, base) {
+  const t = String(html || ""), out = [];
+  const poner = u => {
+    try { const x = new URL(String(u).replace(/&amp;/g, "&").trim(), base); if (x.protocol === "http:") x.protocol = "https:"; if (x.protocol === "https:" && x.href.length <= 900 && !out.includes(x.href)) out.push(x.href); } catch (e) { /* no es una dirección */ }
+  };
+  const fotos = v => [].concat(v || []).map(i => (typeof i === "string" ? i : obj(i).url || obj(i).contentUrl || "")).filter(i => typeof i === "string" && i);
+  const deNodo = v => {
+    if (Array.isArray(v)) { v.forEach(deNodo); return; }
+    const n = obj(v);
+    if (/^Product(Group)?$/.test([].concat(n["@type"] || "")[0])) {
+      const suya = w => { const c = claveCodigo(obj(w).sku || obj(w).mpn || ""), u = obj(w).url || obj(obj(w).offers).url || ""; return (c.length >= 5 && claveCodigo(base).includes(c)) || (u && clavePagina(new URL(u, base).href) === clavePagina(base)) ? 0 : 1; };
+      const variantes = [].concat(n.hasVariant || []).slice(0, 60).map(w => { try { return [suya(w), w]; } catch (e) { return [1, w]; } }).sort((a, b) => a[0] - b[0]).map(w => w[1]);
+      if (variantes.length) fotos(obj(variantes[0]).image).forEach(poner);
+      fotos(n.image).forEach(poner);
+    } else ["@graph", "mainEntity"].forEach(k => { if (n[k]) deNodo(n[k]); });
+  };
+  for (let i = 0, k = 0; k < 8; k++) {
+    const a = t.indexOf("application/ld+json", i);
+    if (a < 0) break;
+    const d = t.indexOf(">", a), f = d < 0 ? -1 : t.indexOf("</script", d);
+    if (f < 0) break;
+    try { deNodo(JSON.parse(t.slice(d + 1, f).trim())); } catch (e) { /* uno roto: sigue */ }
+    i = f;
+  }
+  const og = imagenDePagina(t.slice(0, 300000), base);
+  if (og) poner(og);
+  return out.slice(0, 6);
+}
+// ---- La IA mira las fotos (contra la de la prenda) antes de ofrecerlas ----
+const LETRA = "abcdef";
+export const ESQUEMA_COMPARAR = {
+  type: "object",
+  additionalProperties: false,
+  required: ["opciones"],
+  properties: {
+    opciones: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["n", "es", "foto", "sola", "porque"],
+        properties: {
+          n: { type: "integer", description: "El número de la opción" },
+          es: { type: "string", enum: ["misma", "parecida", "otra"] },
+          foto: { type: "string", enum: ["", ...LETRA], description: "La letra de la foto que mejor sirve para un ropero; vacío si ninguna muestra la prenda" },
+          sola: { type: "boolean", description: "true si en esa foto está la prenda sola: sin persona ni maniquí" },
+          porque: { type: "string", description: "En qué se parece o en qué cambia, en una frase corta" }
+        }
+      }
+    }
+  }
+};
+export const instruccionesComparar = () => `${QUIEN}. La persona busca una prenda suya en el catálogo de una tienda. Te muestro la foto de su prenda y las fotos de cada opción que se encontró (1a, 1b… son de la opción 1). Dices si es la misma y qué foto sirve para su ropero.
+
+Reglas:
+- Compara qué es, el color y el lavado, el corte, los bolsillos, las costuras, los botones, el logo y el dibujo. La foto de la persona puede estar arrugada, torcida o con luz amarilla: eso no cuenta como diferencia.
+- es: "misma" solo si todo lo que se ve calza; "parecida" si es del mismo tipo y color pero algo cambia o no se puede saber; "otra" si es otra prenda, otro color u otro corte. Si dudas, "parecida".
+- foto: la que muestre la prenda sola, entera y de frente; si no hay, la que mejor la muestre aunque alguien la lleve puesta. Nunca una de un detalle, de la espalda o de otra prenda.
+- porque: una frase corta en español simple de Bolivia, sobre la ropa ("Mismo corte y costuras, un poco más oscuro"). No digas nada de las personas de las fotos.
+- Una fila por opción.`;
+export const textoOpcion = (o, i) => `Opción ${i + 1}: ${[o.nombre, o.color].filter(Boolean).join(", ")}.`;
+export const nombreFotoOpcion = (i, k) => `${i + 1}${LETRA[k]}`;
+export const textoComparar = e => (e.foto ? `La prenda de la persona es: ${prendaEnTexto(e.prenda)}. ¿Cuál es la misma, y qué foto sirve?` : `No hay foto de la persona; su prenda es: ${prendaEnTexto(e.prenda)}. Pon es = "parecida" (u "otra" si no puede ser) y di qué foto sirve.`);
+// → por opción: { es, foto (índice o -1), sola, porque }. cuantas: cuántas
+// fotos tenía cada una. Lo que no dijo: parecida, con su primera foto.
+export function limpiarComparar(x, cuantas) {
+  const filas = Array.isArray(obj(x).opciones) ? obj(x).opciones.map(obj) : [];
+  return cuantas.map((n, i) => {
+    const f = filas.find(y => Number(y.n) === i + 1);
+    if (!f) return { es: "parecida", foto: n ? 0 : -1, sola: false, porque: "" };
+    const k = f.foto ? LETRA.indexOf(f.foto) : -1;
+    return { es: ["misma", "parecida", "otra"].includes(f.es) ? f.es : "parecida", foto: k >= 0 && k < n ? k : -1, sola: f.sola === true, porque: corto(f.porque, 160) };
+  });
+}
+// En qué orden se ofrecen: la del código, la misma, las parecidas; las que
+// quedaron sin foto, al final. "otra" no se ofrece (salvo la del código: puede
+// ser la luz; se dice que se ve distinta).
+export function ordenarCatalogo(opciones) {
+  const v = o => (o.exacta && o.es !== "otra" ? 0 : o.exacta ? 1 : o.es === "misma" ? 2 : 3) + (o.foto ? 0 : 4);
+  return opciones.filter(o => o.exacta || o.es !== "otra").map((o, i) => [v(o), i, o]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+}
+
 // ======== Personas que inspiran (D-182, versión 14) ========
 // Cómo se viste alguien que le gusta: por su nombre (si es conocido; si hace
 // falta, busca en internet), por fotos de sus outfits (solo la ropa: nunca

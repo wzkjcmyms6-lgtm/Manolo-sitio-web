@@ -104,7 +104,9 @@ function guardar(marca) {
   if (e.una) {
     const p = D.una(id), h = hoja();
     h.cerrar();
-    A().aviso(m && p ? `Listo: ahora se llama ${M.nombreBase({ tipo: p.tipo, colores: p.colores, marca: m })}.` : "Listo: no tiene marca.");
+    const RC = window.RopaCatalogo, nombre = m && p ? M.nombreBase({ tipo: p.tipo, colores: p.colores, marca: m }) : "";
+    if (nombre && RC && RC.disponible()) A().aviso(`Listo: ahora se llama ${nombre}. ¿La busco en la tienda?`, () => RC.abrir(id), null, "Buscar");
+    else A().aviso(nombre ? `Listo: ahora se llama ${nombre}.` : "Listo: no tiene marca.");
     return;
   }
   ir(1);

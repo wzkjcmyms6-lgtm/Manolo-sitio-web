@@ -1,5 +1,14 @@
 # Cambios
 
+## 2026-12-22 · Buscar tu prenda en la tienda
+- **"Buscarla en la tienda"**, en cada prenda: con el código de la etiqueta de
+  adentro (lo escribes o le sacas foto) la IA encuentra la exacta; sin él, te
+  muestra hasta 4 parecidas al lado de tu foto y tú eliges.
+- **"Es esta"**: queda la foto del catálogo, el nombre del modelo y su link. Tu
+  foto sigue guardada, y hay Deshacer.
+- Si una tienda no deja traer su foto, te lleva a su página y la subes tú.
+- Al elegir qué foto se ve, "De tienda" ahora dice **"Planchada"**.
+
 ## 2026-12-22 · Tus prendas con su nombre, y personas que te inspiran
 - **"Jean Azul Gap"**: cada prenda se llama por lo que es, su color y su
   marca, con mayúsculas, y ningún nombre se repite. Así le dices a tu

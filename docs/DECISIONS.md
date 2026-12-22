@@ -3624,3 +3624,36 @@ verdad** (dos prendas, con dos semillas cada una): 8 de 8 salieron planchadas,
 con la etiqueta y sin ella; taparla no empeora nada. En esas fotos, chicas, la
 etiqueta casi no se leía: que era ella se confirma cuando el dueño rehaga las
 suyas. Pruebas: `ropa-foto-motor` +2, `puente-logica` +1, E2E `ropa-foto` (parte `letras`).
+
+**D-184 (2026-12-22) · Ropa: "Buscarla en la tienda".** Pedido del dueño: "¿hay
+la opción que si la prenda se ve conocida o que si yo le pongo la marca la IA
+busque cómo se ve en su catálogo de esa tienda?" → "Dale". (1) **Con el código
+sale la exacta**: casi todas las marcas ponen un código de estilo en la
+etiqueta chiquita de adentro (se comprobó buscando: unas Nike y un Levi's por
+su código dan su página oficial, en ese color); con solo la marca y el color
+salen decenas de parecidas. Así que se pide el código (escrito o con una foto
+de la etiqueta, que lee la IA; el que empieza con RN o CA es del fabricante y
+no sirve) y, si no lo hay, se muestran hasta 4 parecidas y elige él. (2)
+**Elige el dueño, no la IA** (la lección de D-171, "estás equivocándote con las
+fotos"): cada opción va al lado de su foto, con qué tan segura es y en qué
+cambia; nada se toca hasta "Es esta", y hay Deshacer. Solo valen páginas que
+salieron en la búsqueda, el código se compara aquí (no alcanza con que lo diga
+la IA) y la IA mira cada foto contra la suya antes de ofrecerla; si es otra
+prenda, no se ofrece. (3) **De dónde sale la foto**: la búsqueda y la lectura
+de páginas de la IA dan solo texto, así que las trae el puente (versión 15):
+los datos del producto (JSON-LD, la variante de esa página primero) y la
+imagen principal; si una tienda no deja, otra que venda la misma; y si ninguna,
+la opción va con su link y él sube la foto. La IA elige la que muestra la
+prenda sola; a esa se le quita el fondo y queda como las demás; si alguien la
+lleva puesta, entera sobre blanco. (4) **Qué se guarda**: una versión más de la
+foto (`versiones.catalogo`, la que se ve; la suya sigue) y `catalogo` { nombre,
+codigo, color, tienda, url, fecha }; la marca y la tela, solo si faltaban. El
+modelo distingue a dos prendas que se llamaban igual. En la ficha, "De tienda"
+pasó a llamarse **"Planchada"**, para no confundirla con "Catálogo". (5)
+**Cuándo se ofrece**: siempre en la ficha, y con un botón en el aviso al
+agregar una con su marca o al ponérsela. Nunca busca sola: cuesta unos
+centavos (se dice antes y, al terminar, cuánto costó). Si cierra mientras
+busca, sigue y avisa. **No se hizo**: buscar todas de una vez (gastaría de más
+y habría que revisarlas igual) ni saltarse los bloqueos de una tienda. Pruebas:
+`ropa-catalogo-motor` 7 (nuevas), `puente-logica` +5, puente +3, E2E
+`ropa-catalogo` (nueva).

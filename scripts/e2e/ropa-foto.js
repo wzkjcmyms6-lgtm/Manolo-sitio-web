@@ -135,7 +135,7 @@ async function nueva(browser, base) {
   ok(/Planchándola|Quitando el fondo/.test(await txt(p, enHoja("[data-ro-foto-estado]"))) && /Puedes guardar ya/.test(await txt(p, enHoja("[data-ro-foto-estado]"))), "mientras revisas los datos, dice cómo va la foto (y que puedes guardar ya)");
   await captura(p, "foto-form-haciendo-390.png");
   await p.waitForSelector(enHoja("[data-rft-queda]"), { timeout: 6000 });
-  ok((await p.$$eval(enHoja("[data-rft-queda]"), bs => bs.map(b => `${b.innerText.trim()}${b.getAttribute("aria-checked") === "true" ? "*" : ""}`))).join() === "De tienda*,Sin fondo,La mía", "al terminar: «De tienda» elegida, «Sin fondo» y «La mía»");
+  ok((await p.$$eval(enHoja("[data-rft-queda]"), bs => bs.map(b => `${b.innerText.trim()}${b.getAttribute("aria-checked") === "true" ? "*" : ""}`))).join() === "Planchada*,Sin fondo,La mía", "al terminar: «Planchada» elegida, «Sin fondo» y «La mía»");
   ok(await p.$eval(enHoja(".ro-form-foto"), el => el.classList.contains("is-limpia") && !el.classList.contains("is-clara")), "se ve sobre blanco (azul marino)");
   await captura(p, "foto-form-lista-390.png");
   // Lo que se le mandó al puente.
@@ -251,7 +251,7 @@ async function ficha(browser, base) {
   const p = await abrir(browser, base, { est, seed: { [COL]: { a: ROPERO.a } } });
   await ponerFotos(p);
   await ir(p, "ropa-prenda/a");
-  ok(/Dejarla como de tienda/.test(await txt(p, "#rop-fotos")) && !(await p.$("#rop-fotos [data-rft-ver]")), "con tu foto: «Dejarla como de tienda»");
+  ok(/Quitarle el fondo y plancharla/.test(await txt(p, "#rop-fotos")) && !(await p.$("#rop-fotos [data-rft-ver]")), "con tu foto: «Quitarle el fondo y plancharla»");
   await p.click('#rop-fotos [data-rft="una"]');
   await p.waitForSelector("#rop-fotos [data-rft-ver]", { timeout: 6000 });
   let d = (await docs(p)).a;
@@ -337,7 +337,7 @@ async function todas(browser, base) {
   await p.waitForFunction(() => !window.RopaFoto.tarea(), null, { timeout: 20000 });
   await p.waitForTimeout(300);
   const fin = await txt(p, "#ro-fotos");
-  ok(/Listo: 3 como de tienda y 2 sin fondo\./.test(fin) && /1 no salió: Zapatillas Rojas\. No pude separar la prenda del fondo/.test(fin), `al terminar, cuántas y cuál no salió («${fin.slice(0, 170)}…»)`);
+  ok(/Listo: 3 planchadas y 2 sin fondo\./.test(fin) && /1 no salió: Zapatillas Rojas\. No pude separar la prenda del fondo/.test(fin), `al terminar, cuántas y cuál no salió («${fin.slice(0, 170)}…»)`);
   const d = await docs(p);
   ok(d.a.versiones.tienda && d.g.versiones.tienda && !d.c.versiones.tienda && d.c.versiones.recorte && !d.d.versiones.tienda && d.d.versiones.recorte && !d.e.versiones && !d.f.versiones, "las que el modelo dibujó mal o no quiso quedan sin fondo; la que no se pudo recortar, como estaba");
   ok(d.b.versiones.tienda.fondo === "claro" && await p.$eval('a[href="#ropa-prenda/b"] .ro-foto', el => el.classList.contains("is-clara")), "la polera blanca va sobre gris claro, para que se note");
@@ -384,7 +384,7 @@ async function todas(browser, base) {
   await q.click('#ro-fotos [data-rft="todas"]');
   await q.waitForFunction(() => /Listo/.test(document.querySelector("#ro-fotos").innerText), null, { timeout: 10000 }).catch(() => {});
   let f = await txt(q, "#ro-fotos"), dq = await docs(q);
-  ok(/Listo: 1 como de tienda\. Se acabó el cupo gratis de hoy.*Vuelve a las 20:00/.test(f), "sin cupo: para y dice cuándo vuelve");
+  ok(/Listo: 1 planchada\. Se acabó el cupo gratis de hoy.*Vuelve a las 20:00/.test(f), "sin cupo: para y dice cuándo vuelve");
   ok(dq.a.versiones && !dq.b.versiones && (await idb(q)).length === 6 + 2 && est2.de("/recortar").length === 2, "la que quedó a la mitad sigue como estaba, para mañana");
   await q.click('#ro-fotos [data-rft="cerrar-fin"]');
   await q.waitForTimeout(200);
@@ -500,7 +500,7 @@ async function letras(browser, base) {
   await p.waitForSelector(enHoja("[data-rft-queda]"), { timeout: 8000 });
   const ts = est.de("/tienda").map(t => t.prenda.sinLetras);
   ok(ts.length === 2 && ts[0] === undefined && ts[1] === true, `la pide de nuevo, con la etiqueta tapada (${JSON.stringify(ts)})`);
-  ok(/De tienda/.test(await txt(p, enHoja('[data-rft-queda][aria-checked="true"]'))), "y queda planchada");
+  ok(/Planchada/.test(await txt(p, enHoja('[data-rft-queda][aria-checked="true"]'))), "y queda planchada");
   await guardarForm(p);
   await p.waitForTimeout(300);
   const d = Object.values(await docs(p))[0];
@@ -550,7 +550,7 @@ async function letras(browser, base) {
   await r.click('#ro-fotos [data-rft="todas"]');
   await r.waitForFunction(() => /Listo/.test(document.querySelector("#ro-fotos").innerText), null, { timeout: 15000 }).catch(() => {});
   const f3 = Object.values(await docs(r)), hechas = f3.filter(x => x.versiones.tienda);
-  ok(/Listo: 1 como de tienda y 1 sin fondo\./.test(await txt(r, "#ro-fotos")) && hechas.length === 1 && hechas[0].fotos[0].id === hechas[0].versiones.tienda.id && f3.filter(x => x.versiones.recorte.plancha === 2).length === 1, "una sale planchada; la otra no quiso ni con la etiqueta tapada");
+  ok(/Listo: 1 planchada y 1 sin fondo\./.test(await txt(r, "#ro-fotos")) && hechas.length === 1 && hechas[0].fotos[0].id === hechas[0].versiones.tienda.id && f3.filter(x => x.versiones.recorte.plancha === 2).length === 1, "una sale planchada; la otra no quiso ni con la etiqueta tapada");
   await r.click('#ro-fotos [data-rft="cerrar-fin"]');
   await r.waitForTimeout(250);
   ok(!(await txt(r, "#ro-fotos")), "y ya no insiste");

@@ -177,6 +177,7 @@ const sonando = (p, v) => p.$$eval(".bbl-v.is-sonando", els => els.map(e => Numb
   console.log("\nDesde un versículo elegido");
   await voz(p, { ms: 100000 });
   await p.click("#bbl-v5");
+  await p.waitForSelector(".bbl-selbar", { state: "visible", timeout: 5000 }).catch(() => {});   // con la máquina ocupada tarda más de un instante
   await p.waitForTimeout(250);
   ok(await visible(p, ".bbl-selbar") && !(await visible(p, ".bba")) && await visible(p, '[data-bbs="escuchar"]'), "al elegir un versículo: barra de versículos con «Escuchar» (la del audio se esconde)");
   await captura(p, "biblia-audio-elegir-375.png");

@@ -118,10 +118,12 @@ permitidos):
   tiene), `talla`, `precio`, `compra` (fecha), `notas`,
   `fotos` ([{ id, mini, ancho, alto }]: la primera es la que se ve),
   `versiones` (D-179: { original: { id, mini, ancho, alto }, recorte y tienda:
-  { id, ancho, alto, fecha, fondo: "claro" | "", falta, plancha (D-183) } }; las
+  { id, ancho, alto, fecha, fondo: "claro" | "", falta, plancha (D-183) }, y
+  `catalogo`, la de su tienda, D-184 }; las
   fotos están en el teléfono, con el `grupoId` de la prenda), `estado` (activa |
   lavar | fuera),
-  `fueraFecha`, `ia` ({ fecha }), `creado`, `editado`. Lo escrito se guarda
+  `fueraFecha`, `ia` ({ fecha }), `catalogo` (D-184: { nombre, codigo, color,
+  tienda, url, fecha }), `creado`, `editado`. Lo escrito se guarda
   con mayúscula al empezar; la talla en letras, toda en mayúscula (D-154).
 - `users/{uid}/ropa_usos/{fecha}`: lo que te pusiste ese día ({ prendas,
   outfitId, foto: { id } }); de ahí salen las veces, la última y el
@@ -205,6 +207,8 @@ permitidos):
   varios pines seguidos, menos: tu ropero queda unos minutos en caché). Sin la
   IA (por reglas) no cuesta nada. "Mi estilo": 1 a 2 centavos.
 - "¿Qué llevo puesto?": unos 3 a 5 centavos por foto (D-180).
+- "Buscarla en la tienda": calculado entre 5 y 20 centavos por prenda (D-184;
+  la app dice cuánto costó cada una).
 - "Personas que me inspiran": de 2 a 6 centavos al agregar (o corregir) a cada
   una; los outfits con su estilo cuestan casi lo mismo (D-182).
 - Las fotos sin fondo y de tienda: gratis, con el cupo de Cloudflare (D-179).
@@ -579,6 +583,24 @@ gusta cómo se visten?" → "Arma eso".
 - `versiones.recorte.plancha`: con qué planchado se probó y no salió (2: con la
   etiqueta tapada). Las de antes de este arreglo se ofrecen de nuevo en el
   aviso del ropero; las que tampoco salen así, no.
+
+## "Buscarla en la tienda" (D-184, 2026-12-22)
+"Si la prenda se ve conocida, o si yo le pongo la marca, que la IA busque cómo
+se ve en el catálogo de esa tienda."
+- **En la ficha**, "Buscarla en la tienda de Gap" (`js/ropa-catalogo.js`): la
+  marca, el código de la etiqueta (escrito o con una foto) → la IA busca (puente
+  versión 15, `/catalogo`) → lo que encontró, al lado de tu foto → "Es esta",
+  "Ver en la tienda" o "Ninguna es". También se ofrece en el aviso al agregar
+  una con su marca o al ponérsela. Nunca busca sola.
+- **Qué tan segura**: "Tiene el código de tu etiqueta", "Parece la misma" o "Se
+  parece" (`RopaCatalogoMotor.dice`), con una frase de en qué cambia.
+- **"Es esta"**: la foto (`RopaFoto.delCatalogo`: sin fondo y en su cuadrado; si
+  alguien la lleva puesta, entera sobre blanco) queda como la que se ve, con
+  `catalogo` (modelo, código, link). Deshacer lo deja como estaba. En la ficha
+  se elige entre Catálogo, Planchada, Sin fondo y La mía.
+- **Si una tienda no deja traer su foto**: la opción va con su link; se guarda
+  la foto desde la tienda y se sube ahí mismo.
+- Una prenda sin foto también sirve: con el código, queda con la del catálogo.
 
 ## Nivel 2: tu estilista con IA
 Hablar con la IA como con un estilista, armar tus outfits tú mismo y ver cada

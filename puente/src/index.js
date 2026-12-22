@@ -13,7 +13,9 @@
 // del frasco; D-171: solo la de ese perfume, y la IA la mira antes de usarla)
 // y /puesto (D-180: con una foto tuya, qué prendas de tu ropero llevas) y
 // /persona (D-182: cómo se viste alguien que te inspira, por su nombre, por
-// fotos de sus outfits o por lo que cuentas)
+// fotos de sus outfits o por lo que cuentas) y /catalogo (D-184: busca una
+// prenda tuya en el catálogo de su tienda, por el código de la etiqueta o por
+// la foto, y trae sus fotos)
 // (con ?latidos=1, la respuesta sale enseguida y late mientras la
 // IA piensa: conLatidos); fotos de la ropa (D-179), con los modelos de la
 // cuenta de Cloudflare (cupo gratis, sin gastar del tope): POST /recortar (la
@@ -26,7 +28,7 @@ import * as L from "./logica.js";
 import * as P from "./pinterest.js";
 
 // Lo que este puente sabe hacer (la app lo mira para mostrar o no lo nuevo).
-const VERSION = 14;   // 2: Pinterest e inspiración (D-148); 3: outfits (D-149); 4: el corte y las mangas (D-154); 5: el estilista (D-157); 6: recuerda lo del día (D-159); 7: latidos (D-162); 8: Pinterest con cara de navegador (D-168); 9: los datos de un perfume (D-170); 10: la foto del frasco, solo la de ese perfume y revisada (D-171); 11: los perfumes parecidos, con una frase cada uno (D-172); 12: tu año como un libro (D-174); 13: la ropa sin fondo y como en una tienda (D-179) y qué llevas puesto (D-180); 14: los nombres de tus prendas (D-181) y las personas que te inspiran (D-182)
+const VERSION = 15;   // 2: Pinterest e inspiración (D-148); 3: outfits (D-149); 4: el corte y las mangas (D-154); 5: el estilista (D-157); 6: recuerda lo del día (D-159); 7: latidos (D-162); 8: Pinterest con cara de navegador (D-168); 9: los datos de un perfume (D-170); 10: la foto del frasco, solo la de ese perfume y revisada (D-171); 11: los perfumes parecidos, con una frase cada uno (D-172); 12: tu año como un libro (D-174); 13: la ropa sin fondo y como en una tienda (D-179) y qué llevas puesto (D-180); 14: los nombres de tus prendas (D-181) y las personas que te inspiran (D-182); 15: tu prenda en el catálogo de su tienda (D-184)
 
 let jwks = null;   // { llaves, vence }
 async function llaves() {
@@ -306,10 +308,10 @@ async function opinion(env, cuerpo) {
   return r.cuerpo ? [r.status, r.cuerpo] : [200, Object.assign(L.limpiarOpinion(r.datos, refs, e), { gasto: r.gasto })];
 }
 
-// ---- Buscar en internet (los perfumes, D-170, y las personas, D-182) ----
+// ---- Buscar en internet (los perfumes, D-170, las personas, D-182, y las prendas, D-184) ----
 // La IA busca (web_search, y si hace falta abre la página con web_fetch) y al
-// final llama a su herramienta (guardar_ficha o guardar_estilo; estricta:
-// siempre con el esquema). Si el servidor pausa la búsqueda (pause_turn), se
+// final llama a su herramienta (guardar_ficha, guardar_estilo o
+// guardar_catalogo; estricta: siempre con el esquema). Si el servidor pausa la búsqueda (pause_turn), se
 // le devuelve tal cual para que siga. → { ficha, contenido, usd, ia } (lo que
 // costó, palabras y búsquedas, todavía sin sumar al mes) o { status, cuerpo }.
 async function buscar(env, { system, texto, busquedas, herramienta, que, sinFicha }) {
@@ -383,6 +385,7 @@ async function persona(env, cuerpo) {
 // Los bytes de una imagen → base64 (de a pedazos: una foto grande no entra de una).
 function aBase64(buf) {
   const b = new Uint8Array(buf);
+  if (typeof b.toBase64 === "function") return b.toBase64();
   let s = "";
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
   return btoa(s);
@@ -394,8 +397,9 @@ function aBase64(buf) {
 // ("¿es el frasco de este perfume?", unos 0,3 centavos); hasta 3. Si ninguna
 // pasa, sin foto: mejor ninguna que la de otro perfume.
 const MAX_FOTO_PERFUME = 3e6;
-async function bajar(url, accept) {
-  try { return await fetch(url, { headers: Object.assign({ Accept: accept }, NAVEGADOR), redirect: "follow" }); } catch (e) { return null; }
+// ms: hasta cuánto se espera (si no, sin límite); de: la página de donde sale.
+async function bajar(url, accept, ms, de) {
+  try { return await fetch(url, Object.assign({ headers: Object.assign({ Accept: accept }, NAVEGADOR, de ? { Referer: de } : {}), redirect: "follow" }, ms ? { signal: AbortSignal.timeout(ms) } : {})); } catch (e) { return null; }
 }
 // Una imagen → { tipo, datos (base64), url } o null (no es jpeg, png ni webp, o es muy chica o muy grande).
 async function bajarImagen(url) {
@@ -471,6 +475,119 @@ async function perfume(env, cuerpo) {
   const f = await fotoPerfume(env, r.ia, p, urls).catch(() => ({ foto: null, usd: 0 }));
   const usd = r.usd + f.usd;
   return [200, { perfume: p, fuentes: L.fuentesPerfume(p, urls), foto: f.foto, gasto: await sumarGasto(env, usd), costo: L.redondo(usd) }];
+}
+
+// ---- Una prenda en el catálogo de su tienda (D-184) ----
+// La IA busca qué producto es (por el código de la etiqueta o por lo que se
+// ve); el puente trae las fotos de su página; y la IA las compara con la de la
+// prenda y dice cuál sirve para el ropero. Solo se ofrece lo que salió en la
+// búsqueda y ella miró. Si una tienda no deja leer su página, esa opción va sin
+// foto, con su link. Nada se guarda aquí.
+const MAX_PAGINA = 1.5e6, MAX_FOTO_TIENDA = 5e6, LADO_MIRAR = 512, LADO_CATALOGO = 1000;
+// Lo que no se va a leer se suelta (cada respuesta abierta ocupa una conexión).
+const soltar = r => { if (r && r.body) r.body.cancel().catch(() => {}); return null; };
+// El comienzo de una página (alcanza: los datos del producto van arriba).
+async function leerHasta(r, max) {
+  if (!r.body) return "";
+  const lector = r.body.getReader(), d = new TextDecoder();
+  let t = "", n = 0;
+  try {
+    while (n < max) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      n += value.byteLength;
+      t += d.decode(value, { stream: true });
+    }
+  } catch (e) { /* se cortó: con lo que llegó */ }
+  lector.cancel().catch(() => {});
+  return t;
+}
+// Más chica y sobre blanco (con Cloudflare Images); si no se puede, tal cual.
+async function achicar(env, f, lado) {
+  if (env.IMAGES) {
+    try {
+      const r = (await env.IMAGES.input(new Blob([f.bytes]).stream()).transform({ width: lado, height: lado, fit: "scale-down", background: "#ffffff" }).output({ format: "image/jpeg", quality: 84 })).response();
+      const b = await r.arrayBuffer();
+      if (b.byteLength > 500) return { tipo: "image/jpeg", imagen: aBase64(b) };
+    } catch (e) { console.log("Catálogo (foto):", e && e.message); }
+  }
+  return f.bytes.byteLength <= 1.2e6 ? { tipo: f.tipo, imagen: aBase64(f.bytes) } : null;
+}
+async function fotoDeTienda(url, de) {
+  const r = await bajar(url, "image/jpeg,image/png,image/webp;q=0.9,*/*;q=0.1", 8000, de);
+  if (!r || !r.ok) return soltar(r);
+  const tipo = (r.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+  if (!TIPOS_FOTO.includes(tipo) || Number(r.headers.get("Content-Length") || 0) > MAX_FOTO_TIENDA) return soltar(r);
+  const bytes = await r.arrayBuffer().catch(() => null);
+  return bytes && bytes.byteLength > 1500 && bytes.byteLength <= MAX_FOTO_TIENDA ? { tipo, bytes } : null;
+}
+// Las fotos de una opción: de su página (o de otra tienda que la vende) y, si
+// no hay, la que vio la IA. Hasta max.
+async function fotosDeOpcion(o, max) {
+  const traer = async (urls, de) => (await Promise.all(urls.slice(0, max).map(u => fotoDeTienda(u, de)))).filter(Boolean);
+  for (const pag of o.paginas) {
+    const r = await bajar(pag, "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5", 9000);
+    if (!r || !r.ok || !/html/i.test(r.headers.get("Content-Type") || "")) { soltar(r); continue; }
+    const fotos = await traer(L.fotosDePagina(await leerHasta(r, MAX_PAGINA), pag), `${new URL(pag).origin}/`);
+    if (fotos.length) return fotos;
+  }
+  return o.imagenUrl ? traer([o.imagenUrl], `${new URL(o.url).origin}/`) : [];
+}
+// ¿Cuál es la misma, y qué foto sirve? → { datos (o null), usd }
+async function comparar(env, ia, e, opciones, chicas) {
+  const contenido = e.foto ? [{ type: "text", text: "La prenda de la persona:" }, imagen(e.foto)] : [];
+  opciones.forEach((o, i) => {
+    if (!chicas[i].length) return;
+    contenido.push({ type: "text", text: L.textoOpcion(o, i) });
+    chicas[i].forEach((f, k) => contenido.push({ type: "text", text: `${L.nombreFotoOpcion(i, k)}:` }, imagen(f)));
+  });
+  contenido.push({ type: "text", text: L.textoComparar(e) });
+  try {
+    const r = await ia.beta.messages.create({
+      model: env.MODELO,
+      max_tokens: 4000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: L.instruccionesComparar(),
+      output_config: { effort: "low", format: { type: "json_schema", schema: L.ESQUEMA_COMPARAR } },
+      messages: [{ role: "user", content: contenido }]
+    });
+    const textos = (r.content || []).filter(b => b.type === "text");
+    let datos = null;
+    try { datos = r.stop_reason === "refusal" ? null : JSON.parse(textos.length ? textos[textos.length - 1].text : ""); } catch (x) { datos = null; }
+    return { datos, usd: L.costo(r.usage) };
+  } catch (x) {
+    console.log("IA (catálogo):", x && x.status, x && x.message);
+    return { datos: null, usd: 0 };
+  }
+}
+async function catalogo(env, cuerpo) {
+  const e = L.entradaCatalogo(cuerpo);
+  if (!e) return [400, { error: "datos", mensaje: "Hace falta la foto de la prenda o el código de su etiqueta." }];
+  const r = await buscar(env, {
+    system: L.instruccionesCatalogo(), texto: [e.foto, e.etiqueta].filter(Boolean).map(imagen).concat([{ type: "text", text: L.textoCatalogo(e) }]),
+    busquedas: L.herramientasCatalogo, herramienta: L.herramientaCatalogo(), que: "buscar esa prenda", sinFicha: "La IA no pudo terminar la búsqueda. Intenta de nuevo."
+  });
+  if (r.cuerpo) return [r.status, r.cuerpo];
+  const c = L.limpiarCatalogo(r.ficha, L.urlsDe(r.contenido), e), n = c.opciones.length;
+  // Con pocas opciones, más fotos de cada una (así aparece la de la prenda sola).
+  const fotos = await Promise.all(c.opciones.map(o => fotosDeOpcion(o, n === 1 ? 6 : n === 2 ? 4 : 3).catch(() => [])));
+  const chicas = await Promise.all(fotos.map(fs => Promise.all(fs.map(f => achicar(env, f, LADO_MIRAR)))));
+  // Una que no se pudo achicar no se le muestra a la IA (ni se ofrece).
+  chicas.forEach((cs, i) => { fotos[i] = fotos[i].filter((f, k) => cs[k]); chicas[i] = cs.filter(Boolean); });
+  const cuantas = chicas.map(cs => cs.length);
+  let usd = r.usd, ve = null;
+  if (cuantas.some(Boolean)) {
+    const x = await comparar(env, r.ia, e, c.opciones, chicas);
+    usd += x.usd;
+    ve = x.datos;
+  }
+  ve = L.limpiarComparar(ve, cuantas);
+  const opciones = await Promise.all(c.opciones.map(async (o, i) => {
+    const f = ve[i].es !== "otra" || o.exacta ? fotos[i][ve[i].foto] : null;
+    return { nombre: o.nombre, color: o.color, codigo: o.codigo, tela: o.tela, tienda: o.tienda, url: o.url, exacta: o.exacta, es: ve[i].es, porque: ve[i].porque, sola: ve[i].sola, foto: f ? await achicar(env, f, LADO_CATALOGO) : null };
+  }));
+  return [200, { marca: c.marca, codigo: c.codigo, opciones: L.ordenarCatalogo(opciones), nota: c.nota, gasto: await sumarGasto(env, usd), costo: L.redondo(usd) }];
 }
 
 // ---- Latidos (D-162) ----
@@ -611,7 +728,7 @@ export default {
       if (post && ruta === "/recortar") return await recortar(env, request, h, json);
       if (post && ruta === "/tienda") return await tienda(env, request, h, json, ctx);
       if (!env.ANTHROPIC_API_KEY || !env.MODELO) return json(503, { error: "falta-clave", mensaje: "Falta conectar la IA: la clave va en Cloudflare." });
-      const ia = { "/describir": describir, "/inspiracion": inspiracion, "/look": look, "/estilo": estilo, "/outfits": outfits, "/charla": charla, "/opinar": opinar, "/opinion": opinion, "/perfume": perfume, "/libro": libro, "/puesto": puesto, "/persona": persona }[ruta];
+      const ia = { "/describir": describir, "/inspiracion": inspiracion, "/look": look, "/estilo": estilo, "/outfits": outfits, "/charla": charla, "/opinar": opinar, "/opinion": opinion, "/perfume": perfume, "/libro": libro, "/puesto": puesto, "/persona": persona, "/catalogo": catalogo }[ruta];
       if (post && ia) {
         const cuerpo = await leer();
         if (url.searchParams.get("latidos") === "1") return conLatidos(ia(env, cuerpo), h, ctx, Number(env.LATIDO_MS) || 0);

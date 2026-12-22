@@ -1,5 +1,16 @@
 # Fase actual
 
+## "Buscarla en la tienda" (pedido del dueño, 2026-12-22)
+"¿Hay la opción que si la prenda se ve conocida o que si yo le pongo la marca
+la IA busque cómo se ve en su catálogo de esa tienda?" → "Dale".
+
+| Qué | Estado |
+|---|---|
+| La app: buscar (código, foto de la etiqueta o solo la marca), elegir al lado de su foto, "Es esta", Deshacer | ✅ (D-184, `docs/ROPA.md`) · no se ve hasta que el puente tenga la versión 15 |
+| El puente versión 15 (`/catalogo`) | ✅ escrito y con pruebas · ⏳ falta instalarlo en su Cloudflare |
+| Qué tiendas dejan traer la foto | ⏳ se sabe recién desde su puente (desde las sesiones no se llega a las tiendas); si una no deja, la app da el link y él sube la foto |
+| Prueba con la IA de verdad (hasta unos US$ 0,50, aprobado) | ⏳ |
+
 ## Tus prendas con su nombre y "Personas que me inspiran" (pedido del dueño, 2026-12-22)
 "Arma eso [la IA de la ropa con la influencia de las personas que me gusta
 cómo se visten], pero igualmente, viendo esta imagen, haz que las descripciones

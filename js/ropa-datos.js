@@ -8,7 +8,7 @@
 // usosDe(id), al(fn), guardar(id, datos), estado(id, estado), borrar(id),
 // restaurar(id, doc), meLaPuse(id, fecha, si), puestaHoy(id), Fotos,
 // ponerFotos(id, nuevas, cual, minis) (sin fondo y de tienda, D-179),
-// ponerMarca(id, marca) (D-181). Cada prenda llega con su nombre, sin repetir
+// ponerMarca(id, marca) (D-181), ponerCatalogo(id, cambios) (D-184). Cada prenda llega con su nombre, sin repetir
 // (p.nombre: "Jean Azul Gap", RopaMotor.nombrar).
 (function () {
 "use strict";
@@ -79,7 +79,7 @@ function limpio(d) {
   // Las versiones de la foto (D-179): las que vienen; null, ninguna (la foto
   // cambió). Las que no van se quitan una por una (el guardado mezcla mapas).
   if (d.versiones === null) o.versiones = FV().delete();
-  else if (d.versiones) { o.versiones = {}; ["original", "recorte", "tienda"].forEach(k => { o.versiones[k] = d.versiones[k] || FV().delete(); }); }
+  else if (d.versiones) { o.versiones = {}; ["original", "recorte", "tienda", "catalogo"].forEach(k => { o.versiones[k] = d.versiones[k] || FV().delete(); }); }
   if (d.ia) o.ia = { fecha: d.ia };   // la llenó la IA (D-147)
   return o;
 }
@@ -110,17 +110,25 @@ function ponerMarca(id, marca) {
   const m = marca == null ? "" : M.marca(String(marca).slice(0, 40));
   return col("ropa").doc(id).update({ marca: m, sinMarca: marca === null ? true : FV().delete(), editado: Date.now() });
 }
+// Qué modelo es, según el catálogo de su tienda (D-184): { catalogo, marca,
+// tela } (lo que cambie).
+function ponerCatalogo(id, cambios) {
+  return col("ropa").doc(id).update(Object.assign({}, cambios, cambios.marca ? { sinMarca: FV().delete() } : {}, { editado: Date.now() }));
+}
+const borrarFotos = ids => { if (Fotos) (ids || []).forEach(x => Fotos.borrar(x).catch(() => {})); };
 // Sus fotos sin fondo y de tienda (D-179), o cambiar cuál se ve: nuevas
-// { recorte, tienda } (o {}), cual ("tienda", "recorte" u "original"). La
-// original queda siempre. Las que se reemplazan se borran del teléfono.
-function ponerFotos(id, nuevas, cual, minis) {
+// { recorte, tienda, catalogo } (o {}), cual ("catalogo", "tienda", "recorte" u
+// "original"). La original queda siempre. Las que se reemplazan se borran del
+// teléfono; con esperar (para poder deshacer), vuelven en viejas y las borra
+// quien llama.
+function ponerFotos(id, nuevas, cual, minis, esperar) {
   const p = prendas.find(x => x.id === id), FM = window.RopaFotoMotor;
   const c = p && FM ? FM.poner(p, nuevas, cual, minis) : null;
   if (!c) return Promise.reject(new Error("Esa prenda ya no está en tu ropero."));
   const quedan = new Set(Object.values(c.versiones).map(f => f.id)), viejas = M.idsFotos(p).filter(x => !quedan.has(x) && !p.fotos.slice(1).some(f => f.id === x));
   return col("ropa").doc(id).update(Object.assign({}, c, { editado: Date.now() })).then(() => {
-    if (Fotos) viejas.forEach(x => Fotos.borrar(x).catch(() => {}));
-    return c;
+    if (!esperar) borrarFotos(viejas);
+    return Object.assign({ viejas }, c);
   });
 }
 function restaurar(id, doc) { return col("ropa").doc(id).set(doc); }
@@ -134,6 +142,6 @@ const puestaHoy = id => !!(usosDocs[hoy()] && Array.isArray(usosDocs[hoy()].pren
 window.RopaDatos = {
   lista: () => prendas, una: id => prendas.find(p => p.id === id) || null, crudo: id => crudos.get(id) || null,
   cargada: () => cargada, error: () => error, usos: () => usosMap, usosDe: id => usosMap.get(id) || { n: 0, ultima: "", fechas: [] },
-  usosDocs: () => usosDocs, al: fn => { oyentes.push(fn); }, guardar, estado, borrar, completar, ponerMarca, ponerFotos, restaurar, meLaPuse, puestaHoy, hoy, Fotos
+  usosDocs: () => usosDocs, al: fn => { oyentes.push(fn); }, guardar, estado, borrar, completar, ponerMarca, ponerCatalogo, ponerFotos, borrarFotos, restaurar, meLaPuse, puestaHoy, hoy, Fotos
 };
 })();

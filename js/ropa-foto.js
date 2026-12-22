@@ -14,6 +14,7 @@
 // verHTML()) y para todas las que ya tenías (todas(), avisoHTML()).
 // window.RopaFoto: disponible(), modo(), empezar(reg, datos), descartar(t),
 // alGuardar(t, id), una(id, o), todas(), parar(), tarea(), faltan(),
+// delCatalogo(id, blob, sola) (la foto de su tienda, D-184),
 // mirarAqui(), al(fn), verHTML(p), avisoHTML(enAjustes), formHTML(t), revisar(desde).
 (function () {
 "use strict";
@@ -68,6 +69,19 @@ async function terminar(x, cual, grupoId) {
   t.g.fillStyle = fondo;
   t.g.fillRect(0, 0, F.LADO, F.LADO);
   t.g.drawImage(x.c, c.x, c.y, c.ancho, c.alto, p.x, p.y, p.ancho, p.alto);
+  return registrar(t, cual, grupoId, fondo === F.CLARO ? "claro" : "");
+}
+// Una foto tal cual, entera, en el mismo cuadrado blanco.
+async function entera(blob, cual, grupoId) {
+  const { img, listo } = await abrirImagen(blob), t = lienzo(F.LADO, F.LADO), k = Math.min(F.LADO / img.naturalWidth, F.LADO / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+  t.g.fillStyle = F.BLANCO;
+  t.g.fillRect(0, 0, F.LADO, F.LADO);
+  t.g.drawImage(img, (F.LADO - w) / 2, (F.LADO - h) / 2, w, h);
+  listo();
+  return registrar(t, cual, grupoId, "");
+}
+// El cuadrado terminado (en t) → guardado en el teléfono, con sus dos chicas.
+async function registrar(t, cual, grupoId, fondo) {
   const chica = lado => { const q = lienzo(lado, lado); q.g.drawImage(t.c, 0, 0, lado, lado); return q; };
   const media = chica(480), mini = chica(200);
   const reg = {
@@ -76,7 +90,7 @@ async function terminar(x, cual, grupoId) {
   };
   [t, media, mini].forEach(soltar);
   await D.Fotos.guardar(reg);
-  return { id: reg.id, mini: reg.mini, ancho: reg.ancho, alto: reg.alto, fecha: D.hoy(), fondo: fondo === F.CLARO ? "claro" : "" };
+  return { id: reg.id, mini: reg.mini, ancho: reg.ancho, alto: reg.alto, fecha: D.hoy(), fondo };
 }
 // Las tres fotos para el modelo: la prenda entera y dos partes de cerca, cada
 // una en un cuadrado con aire.
@@ -215,9 +229,30 @@ function una(id, o) {
     // El cupo o la conexión, en una lista: queda para después, sin tocar nada.
     if (c.enLista && r.recorte.falta) { borrarFoto(r.recorte); throw r.error; }
     if (!sigueSiendo(id, originalDe(p))) { borrarFoto(r.recorte); borrarFoto(r.tienda); return null; }
-    await D.ponerFotos(id, r);
+    await D.ponerFotos(id, r, r.tienda ? "tienda" : "recorte");
     return r;
   }).finally(() => { haciendo.delete(id); avisar(); });
+}
+
+// ---------- La foto del catálogo de su tienda (D-184) ----------
+// blob: la foto; sola: si es la prenda sola (sin nadie que la lleve). Sola, se
+// le quita el fondo y va en su cuadrado, como las demás; si no se puede, o la
+// lleva alguien, entera sobre blanco. Queda como la que se ve; la tuya sigue
+// guardada. → { nueva (id), viejas (ids que ya no se usan, para borrar) }
+async function delCatalogo(id, blob, sola) {
+  return enTurno(async () => {
+    let reg = null;
+    if (sola !== false && disponible()) {
+      try {
+        const x = await mirarRecorte(await IA().recortar(blob)), p = D.una(id);
+        if (!["vacia", "tapada"].includes(x.m.estado) && (x.piezas <= 1 || F.DE_A_DOS.includes(p && p.grupo))) reg = await terminar(x, "catalogo", id);
+        soltar(x);
+      } catch (e) { console.warn("Ropa (catálogo):", e); }
+    }
+    if (!reg) reg = await entera(blob, "catalogo", id);
+    const c = await D.ponerFotos(id, { catalogo: reg }, "catalogo", null, true).catch(e => { borrarFoto(reg); throw e; });
+    return { nueva: reg.id, viejas: c.viejas };
+  });
 }
 
 // ---------- Todas las que ya tenías ----------
@@ -300,7 +335,7 @@ function avanceHTML() {
 }
 function finHTML() {
   const hechas = fin.tienda + fin.recorte, quedan = faltan().length;
-  const partes = [fin.tienda ? n(fin.tienda, "como de tienda", "como de tienda") : "", fin.recorte ? n(fin.recorte, "sin fondo", "sin fondo") : ""].filter(Boolean).join(" y ");
+  const partes = [fin.tienda ? n(fin.tienda, "planchada", "planchadas") : "", fin.recorte ? n(fin.recorte, "sin fondo", "sin fondo") : ""].filter(Boolean).join(" y ");
   return `<div class="rft-aviso" role="status">
     <p class="rft-t">${icono(hechas ? "check" : "alerta")}<b>${hechas ? `Listo: ${partes}.` : "No salió ninguna."}</b></p>
     ${fin.aviso ? `<p>${esc(fin.aviso)}</p>` : ""}
@@ -327,15 +362,15 @@ function avisoHTML(enAjustes) {
       ${enAjustes ? "" : `<button type="button" class="lib-btn-sec lib-btn-chico" data-rft="ahora-no">Ahora no</button>`}</div></div>`;
 }
 // Debajo de la foto, en la ficha y al revisar: cuál se ve y hacerla de nuevo.
-const NOMBRE = { tienda: "De tienda", recorte: "Sin fondo", original: "La mía" };
+const NOMBRE = { catalogo: "Catálogo", tienda: "Planchada", recorte: "Sin fondo", original: "La mía" };
 function verHTML(p, enHoja) {
   if (!p.fotos.length || p.estado === "fuera") return "";
-  const v = p.versiones, hay = F.MODOS.slice().reverse().filter(k => v[k]), ve = F.version(p.fotos, v), hace = haciendo.get(p.id);
+  const v = p.versiones, hay = F.VERSIONES.slice().reverse().filter(k => v[k]), ve = F.version(p.fotos, v), hace = haciendo.get(p.id), mia = !!v.original || ve === "original";
   if (hace) return `<div class="rft-ver" data-rft-p="${esc(p.id)}"><p class="rft-hace" role="status"><span class="rsp-rueda" aria-hidden="true"></span>${esc(hace)}</p></div>`;
-  if (hay.length < 2 && !disponible()) return "";
+  if (hay.length < 2 && !(disponible() && mia)) return "";   // solo la de la tienda (no tenía foto)
   return `<div class="rft-ver" data-rft-p="${esc(p.id)}">
-    ${hay.length > 1 ? `<div class="rft-cual" role="radiogroup" aria-label="Qué foto se ve">${hay.map(k => `<button type="button" role="radio" aria-checked="${k === ve}" class="${k === ve ? "is-sel" : ""}" data-rft-ver="${k}">${NOMBRE[k]}</button>`).join("")}</div>` : ""}
-    ${disponible() ? `<button type="button" class="link-btn" data-rft="${v.tienda ? "otra" : "una"}">${icono(v.tienda ? "swap" : "sparkle")}${v.tienda ? "Hacerla de nuevo" : v.recorte ? "Hacerla como de tienda" : "Dejarla como de tienda"}</button>` : ""}
+    ${hay.length > 1 ? `<div class="rft-cual${hay.length > 3 ? " son-4" : ""}" role="radiogroup" aria-label="Qué foto se ve">${hay.map(k => `<button type="button" role="radio" aria-checked="${k === ve}" class="${k === ve ? "is-sel" : ""}" data-rft-ver="${k}">${NOMBRE[k]}</button>`).join("")}</div>` : ""}
+    ${disponible() && mia && ve !== "catalogo" ? `<button type="button" class="link-btn" data-rft="${v.tienda ? "otra" : "una"}">${icono(v.tienda ? "swap" : "sparkle")}${v.tienda ? "Hacerla de nuevo" : v.recorte ? "Plancharla" : "Quitarle el fondo y plancharla"}</button>` : ""}
     ${enHoja ? "" : `<p class="rd-nota rft-nota" data-rft-nota hidden></p>`}</div>`;
 }
 // Lo mismo en el formulario (la prenda todavía no se guardó): cómo va y, al
@@ -411,5 +446,5 @@ document.addEventListener("click", e => {
 oyentes.push(() => { if (revisando) revisar(); });
 D.al(() => { if (revisando) revisar(); });
 
-window.RopaFoto = { disponible, modo, empezar, descartar, alGuardar, una, todas, parar, tarea: () => t, faltan, mirarAqui, al: fn => { oyentes.push(fn); }, verHTML, avisoHTML, formHTML, revisar };
+window.RopaFoto = { disponible, modo, empezar, descartar, alGuardar, una, delCatalogo, todas, parar, tarea: () => t, faltan, mirarAqui, al: fn => { oyentes.push(fn); }, verHTML, avisoHTML, formHTML, revisar };
 })();

@@ -48,6 +48,8 @@ const BLANCO = "#ffffff", CLARO = "#dedad3";
 const GRIS_PEDIDO = "#b8b8b8";   // lo claro se le manda al modelo sobre gris, para que vea el borde
 const DE_A_DOS = ["zapatos", "accesorios"];   // aquí dos pedazos está bien (el par)
 const MODOS = ["original", "recorte", "tienda"];
+// Las que puede tener una prenda: esas y la del catálogo de su tienda (D-184).
+const VERSIONES = MODOS.concat("catalogo");
 
 const mediana = xs => { if (!xs.length) return 0; const s = Float32Array.from(xs).sort(); return s[s.length >> 1]; };
 
@@ -234,7 +236,7 @@ function taparEtiqueta(datos, ancho, alto, caja, grupo) {
 // Blanco, salvo que la prenda sea blanca o casi: ahí gris claro. En una foto
 // de casa lo blanco sale más oscuro (sombra) que en la de tienda.
 function fondoDe(m, modo) {
-  const desde = modo === "tienda" ? 84 : 66;
+  const desde = modo === "recorte" ? 66 : 84;
   return m && m.L > desde && m.croma < 12 ? CLARO : BLANCO;
 }
 
@@ -311,38 +313,40 @@ function version(fotos, v) {
   const f = (fotos || [])[0];
   if (!f) return "";
   const x = versiones(v);
-  return MODOS.find(m => x[m] && x[m].id === f.id) || "original";
+  return VERSIONES.find(m => x[m] && x[m].id === f.id) || "original";
 }
 // Los campos de la prenda con sus fotos nuevas. nuevas: { recorte, tienda } con
 // { id, mini, ancho, alto, fondo, fecha } (la que falte, queda la que había);
 // cual: la que se ve (si no, la de tienda; si no hay, sin fondo). La original
 // queda siempre, con su miniatura en la nube; de las otras, la nube solo tiene
 // la de la que se ve (están en el teléfono: minis las trae para volver a una).
-// → { fotos, versiones }, o null si la prenda no tiene foto.
+// La del catálogo (D-184), al llegar, es la que se ve; y sirve también para una
+// prenda que no tenía foto.
+// → { fotos, versiones }, o null si la prenda no tiene foto (ni llegó una).
 function poner(p, nuevas, cual, minis) {
-  const f = (p.fotos || [])[0];
-  if (!f) return null;
-  const n = nuevas || {}, antes = versiones(p.versiones), seVe = version(p.fotos, antes), o = antes.original || f;
-  const m = Object.assign({ [seVe]: f.mini || "" }, minis);
-  m.original = o.mini || m.original || "";
-  const v = { original: { id: o.id, mini: m.original, ancho: o.ancho || 0, alto: o.alto || 0 } };
-  ["recorte", "tienda"].forEach(k => {
+  const f = (p.fotos || [])[0], n = nuevas || {};
+  if (!f && !n.catalogo) return null;
+  const antes = versiones(p.versiones), seVe = f ? version(p.fotos, antes) : "", o = antes.original || (seVe === "original" ? f : null);
+  const m = Object.assign(f ? { [seVe]: f.mini || "" } : {}, minis), v = {};
+  if (o) { m.original = o.mini || m.original || ""; v.original = { id: o.id, mini: m.original, ancho: o.ancho || 0, alto: o.alto || 0 }; }
+  ["recorte", "tienda", "catalogo"].forEach(k => {
     const x = n[k] || antes[k];
     if (!x) return;
     v[k] = { id: x.id, ancho: x.ancho || 0, alto: x.alto || 0, fecha: x.fecha || "", fondo: x.fondo === "claro" ? "claro" : "" };
     if (n[k]) m[k] = n[k].mini || "";
   });
   if (v.recorte && !v.tienda) ["falta", "plancha"].forEach(k => { const x = (n.recorte || antes.recorte)[k]; if (x) v.recorte[k] = x; });
-  const ver = cual && v[cual] ? cual : v.tienda ? "tienda" : v.recorte ? "recorte" : "original";
+  const ver = cual && v[cual] ? cual : n.catalogo || seVe === "catalogo" ? "catalogo" : v.tienda ? "tienda" : v.recorte ? "recorte" : v.original ? "original" : "catalogo";
   const nueva = { id: v[ver].id, mini: m[ver] || "", ancho: v[ver].ancho, alto: v[ver].alto };
-  return { fotos: [nueva].concat(p.fotos.slice(1).map(x => ({ id: x.id, mini: x.mini || "", ancho: x.ancho || 0, alto: x.alto || 0 }))), versiones: v };
+  return { fotos: [nueva].concat((p.fotos || []).slice(1).map(x => ({ id: x.id, mini: x.mini || "", ancho: x.ancho || 0, alto: x.alto || 0 }))), versiones: v };
 }
 // La versión del planchado: 2, con la etiqueta de la marca tapada (D-183). Si
 // se probó con esta y no salió, no insiste; con una de antes, vale probar otra vez.
 const PLANCHA = 2;
 // Las que todavía tienen la foto con fondo, o quedaron sin planchar. modo:
-// "tienda" (planchadas) o "recorte" (solo sin fondo).
-const porHacer = (prendas, modo) => prendas.filter(p => p.estado !== "fuera" && p.fotos.length && !p.versiones.tienda
+// "tienda" (planchadas) o "recorte" (solo sin fondo). Con la foto del catálogo
+// de su tienda (D-184), ya está.
+const porHacer = (prendas, modo) => prendas.filter(p => p.estado !== "fuera" && p.fotos.length && !p.versiones.tienda && !p.versiones.catalogo
   && (!p.versiones.recorte || (modo !== "recorte" && (p.versiones.recorte.falta || !(p.versiones.recorte.plancha >= PLANCHA)))));
 
 // ---- El catálogo ----
@@ -382,5 +386,5 @@ function secciones(prendas) {
   return out;
 }
 
-return { LADO, MARGEN, BLANCO, CLARO, GRIS_PEDIDO, DE_A_DOS, MODOS, PLANCHA, recortes, datosPara, poner, mirar, piezas, ajuste, ajustarColor, sinTinte, taparEtiqueta, labARgb, fondoDe, colocar, limpiarBorde, versiones, version, porHacer, POR_COLOR, enOrden, plural, secciones };
+return { LADO, MARGEN, BLANCO, CLARO, GRIS_PEDIDO, DE_A_DOS, MODOS, VERSIONES, PLANCHA, recortes, datosPara, poner, mirar, piezas, ajuste, ajustarColor, sinTinte, taparEtiqueta, labARgb, fondoDe, colocar, limpiarBorde, versiones, version, porHacer, POR_COLOR, enOrden, plural, secciones };
 });

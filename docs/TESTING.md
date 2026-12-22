@@ -1,6 +1,19 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-22 ("Buscarla en la tienda", D-184): `npm test` → **991**
+  (`ropa-catalogo-motor` 7, nuevas: el código sin lo que va delante, lo que va
+  al puente —ni notas ni precio—, lo que contesta, cómo se dice, qué se guarda
+  con "Es esta" y la foto del catálogo como una versión más; `puente-logica`
+  +5: el pedido, el mismo código escrito distinto, solo páginas que salieron en
+  la búsqueda, las fotos de la página de un producto y en qué orden se
+  ofrecen). El Worker del puente, **26** (+3: con código, sin código con una
+  tienda que no deja, y cuando no la encuentra). E2E `ropa-catalogo` **74**
+  (nueva): con la foto de la etiqueta, "Es esta" y Deshacer, las parecidas,
+  subir la foto a mano, cerrar mientras busca, sin tope, no encontrada, una
+  prenda sin foto, cuándo se ofrece, la copia de seguridad, 320 px. Las 64
+  suites en verde. **Falta probarlo de verdad**: con tiendas y con la IA, desde
+  el puente (las tiendas no se alcanzan desde las sesiones).
 - 2026-12-22 (los nombres de las prendas, D-181, "Personas que me inspiran",
   D-182, y las que quedaban sin planchar, D-183): `npm test` → **979**
   (`ropa-motor` +4: las marcas bien escritas, "Jean Azul Gap", ningún nombre
@@ -911,7 +924,7 @@ for f in fase1 regresion hojas sw-instala emojis scalping inversiones tarjetas m
   biblia-marcar biblia-audio rr-editor rutina-entreno tema-claro libros-n3 bici resumenes \
   ropa ropa-insp ropa-outfits ropa-compras ropa-numeros ropa-final ropa-corte ropa-armar \
   ropa-opinion ropa-estilista ropa-conectar ropa-favoritos ropa-ideas perfumes wrapped buscar velocidad \
-  categorias-emojis ropa-foto ropa-puesto ropa-nombres ropa-personas; do node scripts/e2e/$f.js || break; done
+  categorias-emojis ropa-foto ropa-puesto ropa-nombres ropa-personas ropa-catalogo; do node scripts/e2e/$f.js || break; done
 (cd puente && npm install && npm run prueba)   # el Worker del puente de Ropa
 ```
 Cada script termina con "Todo bien" (código 0) o con la cantidad de fallos.
@@ -997,6 +1010,18 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
 
+**Buscarla en la tienda (2026-12-22, D-184)** (cuando el puente tenga la versión 15)
+- [ ] Ropa › una prenda con marca › **Buscarla en la tienda**: toca "O sácale
+  foto a la etiqueta" y sácale a la chiquita de adentro, la que va detrás de la
+  de lavado. **Buscar**: ¿en un minuto sale esa prenda, al lado de tu foto?
+  (Son entre 5 y 20 centavos; al final dice cuánto costó.)
+- [ ] **Es esta**: ¿queda la foto de la tienda y "Es Gap …" con su link? Toca
+  "La mía": ¿vuelve tu foto? Si te equivocaste, "Deshacer" en el aviso.
+- [ ] Otra prenda, sin código, solo con la marca: ¿te muestra parecidas? Si
+  ninguna es, no toques nada: tu prenda queda igual.
+- [ ] Si una dice "Esta tienda no deja traer su foto": toca "Ver en la tienda",
+  deja apretada la foto, "Guardar en Fotos", vuelve y "Subir su foto".
+
 **Tus prendas con su nombre (2026-12-22, D-181)**
 - [ ] Ropa: ¿tus prendas se llaman "Jean Azul", "Polera Blanca"…, con
   mayúsculas, y con la marca las que la tienen ("Jean Azul Gap")?
@@ -1039,7 +1064,7 @@ En el iPhone donde sacaste las fotos (ahí están las grandes).
 - [ ] **+** › Sacar o elegir fotos: con una prenda sobre tu cama, ¿la foto
   queda sin fondo y planchada mientras revisas los datos? Guárdala antes de
   que termine: ¿en unos segundos cambia sola en el ropero?
-- [ ] En su ficha, toca "La mía" y después "De tienda": ¿cambia la foto?
+- [ ] En su ficha, toca "La mía" y después "Planchada": ¿cambia la foto?
 
 **¿Qué llevo puesto? (2026-12-22, D-180)**
 - [ ] Ropa › **+** › ¿Qué llevo puesto?: sácate una foto en el espejo (de

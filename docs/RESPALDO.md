@@ -35,8 +35,8 @@ La hoja recuerda (en este teléfono) cuándo guardaste la última copia.
   "fotosPerfumes": [{ "id": "f…", "perfumeId": "…", "ancho": 900, "alto": 1200, "datos": "data:image/jpeg;base64,…" }]
 }
 ```
-`fotosRopa` lleva todas las fotos de cada prenda (la tuya, sin fondo y de
-tienda, D-179), las de tus inspiraciones, las tuyas del calendario ("¿Qué
+`fotosRopa` lleva todas las fotos de cada prenda (la tuya, sin fondo,
+planchada, D-179, y la del catálogo de su tienda, D-184), las de tus inspiraciones, las tuyas del calendario ("¿Qué
 llevo puesto?", D-180: `clase` "puesto" y, en `grupoId`, la fecha) y las de las
 personas que te inspiran (D-182: `clase` "persona").
 
