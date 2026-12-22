@@ -28,7 +28,7 @@ const tocar = async (p, nombre, valor) => { await p.click(enHoja(`input[name="${
 const marcado = (p, nombre) => p.$$eval(enHoja(`input[name="${nombre}"]:checked`), els => els.map(e => e.value).join(","));
 const opciones = (p, sel) => p.$$eval(enHoja(`${sel} .ro-op-chip span`), s => s.map(x => x.textContent.trim()).join(", "));
 // Lo que de verdad se ve (no basta el atributo hidden: un estilo puede ganarle).
-const visible = (p, sel) => p.$eval(enHoja(sel), el => el.getClientRects().length > 0 && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== "hidden").catch(() => false);
+const visible = (p, sel) => p.evaluate(s => { const el = document.querySelector(s); return !!el && el.getClientRects().length > 0 && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== "hidden"; }, enHoja(sel));   // de una vez: la pantalla se puede volver a pintar
 const chips = p => p.$$eval(enHoja("[data-ro-colores] .ro-color-cambiar"), bs => bs.map(b => b.textContent.replace(/\s+/g, " ").trim()).join(" | "));
 const paleta = p => visible(p, "[data-ro-paleta-lista]");
 const foco = p => p.evaluate(() => (document.activeElement && document.activeElement.dataset.roColorCambiar) || "");

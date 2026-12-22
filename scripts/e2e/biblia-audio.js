@@ -67,7 +67,7 @@ function vozFalsa() {
 }
 
 const texto = (p, sel) => p.$eval(sel, el => el.innerText.replace(/\s+/g, " ").trim()).catch(() => "");
-const visible = (p, sel) => p.$eval(sel, el => !!el.offsetParent && getComputedStyle(el).display !== "none" && el.getBoundingClientRect().height > 0).catch(() => false);
+const visible = (p, sel) => p.evaluate(s => { const el = document.querySelector(s); return !!el && !!el.offsetParent && getComputedStyle(el).display !== "none" && el.getBoundingClientRect().height > 0; }, sel);
 const leidos = p => p.evaluate(() => { const d = window.__fakeStore.colMap("users/test/meta").get("biblia_leidos"); return (d && d.dias) || {}; });
 const ultimo = p => p.evaluate(() => { const d = window.__voz.dichos; return d[d.length - 1] || {}; });
 const estado = p => p.evaluate(() => window.BibliaAudioUI.estado());

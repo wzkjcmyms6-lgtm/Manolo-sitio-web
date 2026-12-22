@@ -264,7 +264,7 @@ async function otras(browser, base, seed) {
   p = await abrir(browser, base, { __SEED__: seed }, { hash: "#ropa-numeros", ancho: 320 });
   await p.waitForSelector("#rn-app .rn-cifras", { timeout: 6000 }).catch(() => {});
   ok(await sobra(p) <= 0, "320 px: nada se sale a lo ancho");
-  const lineas = await p.$$eval(".rn-cifra b", bs => bs.map(b => ({ t: b.innerText, alto: Math.round(b.getBoundingClientRect().height), linea: parseFloat(getComputedStyle(b).lineHeight), cabe: b.scrollWidth <= b.clientWidth })));
+  const lineas = await p.evaluate(() => [...document.querySelectorAll(".rn-cifra b")].map(b => ({ t: b.innerText, alto: Math.round(b.getBoundingClientRect().height), linea: parseFloat(getComputedStyle(b).lineHeight), cabe: b.scrollWidth <= b.clientWidth })));
   ok(lineas.every(x => x.alto < x.linea * 1.5 && x.cabe), `320 px: cada cifra en una línea (lo invertido no se parte)${lineas.every(x => x.alto < x.linea * 1.5 && x.cabe) ? "" : `: ${JSON.stringify(lineas)}`}`);
   const corta = await p.$$eval(".rn-colores li", lis => lis.every(li => li.getBoundingClientRect().right <= innerWidth && li.querySelector(".rn-pista").getBoundingClientRect().width >= 40));
   ok(corta, "320 px: los colores entran, con barras visibles");

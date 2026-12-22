@@ -546,17 +546,18 @@ export function limpiarOutfits(x, refs, personas) {
 // ======== La prenda en el catálogo de su tienda (D-184, versión 15) ========
 // El dueño quiere que, si la prenda es conocida o le puso la marca, la IA
 // busque cómo se ve en el catálogo de esa tienda. Con el código de la etiqueta
-// de adentro sale la exacta; sin él, las que más se parecen, y elige él.
-// Como con los perfumes (D-171): solo páginas que salieron en la búsqueda, y la
-// IA mira cada foto, contra la de la prenda, antes de ofrecerla.
+// de adentro sale la exacta (en varias tiendas, sin buscar: tiendaDirecta); sin
+// él, las que más se parecen, y elige él. Como con los perfumes (D-171): solo
+// páginas que salieron en la búsqueda, y la IA mira cada foto, contra la de la
+// prenda, antes de ofrecerla.
 export const MAX_CATALOGO = 4, HERRAMIENTA_CATALOGO = "guardar_catalogo";
 export const ESQUEMA_CATALOGO = {
   type: "object",
   additionalProperties: false,
   required: ["marca", "codigo", "opciones", "nota"],
   properties: {
-    marca: { type: "string", description: "La marca, bien escrita: la de la etiqueta, la del logo o la que te dieron; vacío si no se sabe" },
-    codigo: { type: "string", description: "El código de estilo, tal cual está en la etiqueta o como te lo dieron; vacío si no hay" },
+    marca: { type: "string", description: "La marca, bien escrita: la que te dieron o la del logo; vacío si no se sabe" },
+    codigo: { type: "string", description: "El código de estilo, como te lo dieron; vacío si no hay" },
     opciones: {
       type: "array",
       description: "Hasta 4 productos distintos, el más parecido primero; vacío si no encontraste ninguno",
@@ -578,38 +579,64 @@ export const ESQUEMA_CATALOGO = {
     nota: { type: "string", description: "Si no la encontraste, por qué, en una frase corta; vacío si no" }
   }
 };
-// { marca, codigo, etiqueta (foto), foto (la prenda), prenda } → limpio, o null
-// (hace falta la foto, el código o la etiqueta).
-const codigoDe = v => corto(v, 60).replace(/[^\p{L}\d ./_#-]/gu, "").trim().slice(0, 40);
+// El código, sin el "S/" que Gap le pone delante ("S/283106-01").
+const codigoDe = v => corto(v, 60).replace(/[^\p{L}\d ./_#-]/gu, "").trim().replace(/^s\s*\/\s*(?=\d)/i, "").slice(0, 40);
+// { marca, codigo, etiqueta (foto), foto (la prenda), prenda, no } → limpio, o
+// null (hace falta la foto, el código o la etiqueta). no: las páginas que ya
+// vio y no eran.
 export function entradaCatalogo(c) {
   const o = obj(c), p = obj(o.prenda), grupo = GRUPOS[p.grupo] ? p.grupo : "arriba";
   const foto = fotoValida(o.foto), etiqueta = fotoValida(o.etiqueta), codigo = codigoDe(o.codigo);
   if (!foto && !etiqueta && !codigo) return null;
   return {
-    marca: corto(o.marca, 40), codigo, foto, etiqueta,
+    marca: corto(o.marca, 40), codigo, foto, etiqueta, no: (Array.isArray(o.no) ? o.no : []).slice(0, 8).map(httpsOk).filter(Boolean),
     prenda: { grupo, tipo: corto(p.tipo, 40), colores: solo(p.colores, COLORES, 3), estampado: ESTAMPADOS.includes(p.estampado) ? p.estampado : "", tela: corto(p.tela, 40), corte: corteDe(grupo, p.corte), manga: mangaDe(grupo, p.manga) }
   };
 }
 const prendaEnTexto = p => [p.tipo || GRUPOS[p.grupo][0], p.colores.map(nombreCol).join(" y "), p.corte ? `corte ${p.corte}` : "", p.manga ? MANGA_TEXTO[p.manga] : "", p.estampado && p.estampado !== "liso" ? p.estampado : "", p.tela].filter(Boolean).join(", ");
+
+// ---- La etiqueta de adentro: su marca y su código (medio centavo) ----
+export const ESQUEMA_ETIQUETA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["marca", "codigo"],
+  properties: {
+    marca: { type: "string", description: "La marca que se lee, bien escrita; vacío si no se lee" },
+    codigo: { type: "string", description: "El código de estilo, tal cual está escrito (con sus guiones y barras); vacío si no se lee" }
+  }
+};
+export const instruccionesEtiqueta = () => `${QUIEN}. Te muestro la foto de la etiqueta de adentro de una prenda y dices su marca y su código de estilo.
+- El código suele decir STYLE, STYLE #, S/, REF, ART, MODEL o PC9: Levi's 00501-0660, Gap y Old Navy S/283106-01, Nike CW2288-111, Zara 5585/377/427, Adidas IM9678; en otras, un número de 6 o 7 cifras.
+- No sirven: los que empiezan con RN, CA o WPL (son del fabricante), la talla, los porcentajes de la tela, la fecha ni el número del control de calidad.
+- Cópialo tal cual, cifra por cifra. Lo que no se lee con claridad, vacío: no adivines.`;
+export const limpiarEtiqueta = x => ({ marca: corto(obj(x).marca, 40), codigo: codigoDe(obj(x).codigo) });
+
+// ---- La búsqueda en internet ----
 export function textoCatalogo(e) {
-  const fotos = [e.foto ? "la prenda" : "", e.etiqueta ? "su etiqueta de adentro" : ""].filter(Boolean);
   return [`Prenda: ${prendaEnTexto(e.prenda)}.`, e.marca ? `Marca: ${e.marca}.` : "", e.codigo ? `Código de la etiqueta: ${e.codigo}.` : "",
-    fotos.length ? `En ${fotos.length > 1 ? "las fotos" : "la foto"}: ${fotos.join(" y ")}.` : ""].filter(Boolean).join("\n") + `\n\nBúscala en el catálogo de su marca y llama a ${HERRAMIENTA_CATALOGO}.`;
+    e.no.length ? `Ya vio estas páginas y no son: ${e.no.join(" ")}` : ""].filter(Boolean).join("\n") + `\n\nBúscala en el catálogo de su marca y llama a ${HERRAMIENTA_CATALOGO}.`;
 }
 export function instruccionesCatalogo() {
-  return `${QUIEN}. La persona ya tiene una prenda, y tú buscas cuál es en el catálogo de su marca, para ponerle su nombre y su foto de la tienda. Te dan la foto de la prenda y, a veces, la marca, el código o una foto de la etiqueta de adentro.
+  return `${QUIEN}. La persona ya tiene una prenda, y tú buscas cuál es en el catálogo de su marca, para ponerle su nombre y su foto de la tienda. Te dan la foto de la prenda y, a veces, la marca y el código de su etiqueta.
 
 Cómo trabajar:
-- Si hay foto de la etiqueta, lee primero la marca y el código de estilo. Suele decir STYLE, STYLE #, REF, ART, MODEL o PC9 (Levi's 00501-0660, Zara 5585/377/427, Nike CW2288-111, Adidas IM9678; en otras, un número de 6 o 7 cifras). No sirven: el que empieza con RN o CA (es del fabricante), la talla, los porcentajes de la tela ni el número del control de calidad.
 - Con código: busca la marca con el código. Si sale la página de ese producto, esa es: una sola opción (y otra solo si no estás seguro).
 - Sin código, o si con el código no sale: busca por la marca, qué es, el color y lo que se ve en la foto (corte, lavado, bolsillos, costuras, logo, dibujo). Elige hasta ${MAX_CATALOGO} productos distintos, los que más se parecen de verdad a la foto.
-- Si no te dieron la marca, dila solo si se lee o si el modelo es inconfundible en la foto. Si no se sabe la marca ni hay código, no adivines: opciones vacías y dilo en nota.
+- Si no te dieron la marca: vale la que se lee en la foto, o la del modelo muy conocido al que se parece (unos zuecos como los de Crocs, unas zapatillas de lona como las Converse, un jean con el bolsillo de Levi's). Búscalo y ofrécelo: la persona dirá si es la suya. Si es una prenda cualquiera, sin nada que la distinga, no adivines: opciones vacías y dilo en nota.
 - Prefiere la página del producto en la tienda oficial; si ya no está, una tienda conocida que lo venda. Nada de imitaciones, ni páginas de una categoría o de resultados: la de UN producto.
-- Pocas búsquedas (1 o 2 suelen alcanzar). Abre una página con web_fetch solo si hace falta para confirmar el código o el color.
+- Estas no dejan leer su foto: ${SIN_FOTO.join(", ")}. Si es de una de ellas, pon igual su página en url y, en otras, la de otra tienda que venda ese mismo producto y color, si salió.
+- El mismo modelo en otro color no es otra opción: pon solo el del color más parecido.
+- Pocas búsquedas: 1 suele alcanzar.
 - No inventes nada: las direcciones, tal cual salieron en la búsqueda; lo que no viste, vacío.
 - Al final llama a la herramienta ${HERRAMIENTA_CATALOGO} UNA vez con todo. No escribas nada más.`;
 }
-export const herramientasCatalogo = basica => herramientasBusqueda(basica).map(h => Object.assign({}, h, h.name === "web_search" ? { max_uses: 3, blocked_domains: ["pinterest.com", "aliexpress.com", "dhgate.com", "alibaba.com", "temu.com"] } : { max_uses: 2, max_content_tokens: 6000 }));
+// Solo buscar (las páginas las abre el puente). Sin código y con una marca cuya
+// tienda deja traer sus fotos, solo en ella; si no, en todo internet, sin
+// imitaciones.
+export const herramientasCatalogo = (basica, e) => herramientasBusqueda(basica).filter(h => h.name === "web_search").map(h => {
+  const suya = e && !e.codigo ? OFICIAL[plano(e.marca).trim()] : null;
+  return Object.assign({}, h, { max_uses: 3 }, suya ? { allowed_domains: suya } : { blocked_domains: ["pinterest.com", "aliexpress.com", "dhgate.com", "alibaba.com", "temu.com"] });
+});
 export const herramientaCatalogo = () => ({
   name: HERRAMIENTA_CATALOGO,
   description: "Guarda qué producto de la tienda es (o a cuáles se parece). Llámala una sola vez, al final.",
@@ -633,10 +660,11 @@ function clavePagina(u) {
   } catch (e) { return ""; }
 }
 // Lo que llamó la IA con guardar_catalogo → solo páginas que salieron en la
-// búsqueda (urls: urlsDe), sin repetir. exacta: el código es el de la etiqueta.
+// búsqueda (urls: urlsDe), sin repetir ni las que ya vio. exacta: el código es
+// el de la etiqueta.
 export function limpiarCatalogo(x, urls, e) {
-  const o = obj(x), vistas = new Map(urls.map(u => [clavePagina(u.url), u.url])), codigo = codigoDe(e.codigo || o.codigo), ya = new Set();
-  const vista = u => { const k = clavePagina(httpsOk(u)); return k ? vistas.get(k) || "" : ""; };
+  const o = obj(x), vistas = new Map(urls.map(u => [clavePagina(u.url), u.url])), codigo = codigoDe(e.codigo || o.codigo), ya = new Set(), no = new Set(e.no.map(clavePagina));
+  const vista = u => { const k = clavePagina(httpsOk(u)); return k && !no.has(k) ? vistas.get(k) || "" : ""; };
   const opciones = (Array.isArray(o.opciones) ? o.opciones : []).map(y => {
     const q = obj(y), paginas = [...new Set([q.url].concat(Array.isArray(q.otras) ? q.otras : []).map(vista).filter(Boolean))].slice(0, 3);
     if (!paginas.length || !corto(q.nombre, 80) || ya.has(paginas[0])) return null;
@@ -649,38 +677,154 @@ export function limpiarCatalogo(x, urls, e) {
   }).filter(Boolean).slice(0, MAX_CATALOGO);
   return { marca: corto(o.marca, 40) || e.marca, codigo, opciones, nota: corto(o.nota, 200) };
 }
-// Las fotos de un producto en su página: las de sus datos (JSON-LD, de la
-// variante de esa página primero) y la principal (og:image). Hasta 6.
-export function fotosDePagina(html, base) {
-  const t = String(html || ""), out = [];
-  const poner = u => {
-    try { const x = new URL(String(u).replace(/&amp;/g, "&").trim(), base); if (x.protocol === "http:") x.protocol = "https:"; if (x.protocol === "https:" && x.href.length <= 900 && !out.includes(x.href)) out.push(x.href); } catch (e) { /* no es una dirección */ }
-  };
-  const fotos = v => [].concat(v || []).map(i => (typeof i === "string" ? i : obj(i).url || obj(i).contentUrl || "")).filter(i => typeof i === "string" && i);
-  const deNodo = v => {
-    if (Array.isArray(v)) { v.forEach(deNodo); return; }
+
+// ---- Directo con el código, sin buscar ----
+// Probado desde el puente el 2026-12-22. Estas tiendas ponen el código en la
+// dirección y dejan leer su página (o su foto): con la marca y el código de la
+// etiqueta sale el producto sin pagar la búsqueda (13 de los 15 centavos). Las
+// de SIN_FOTO no dejan (se respeta): de ellas va el link.
+const SIN_FOTO = ["zara.com", "hm.com", "adidas.com", "levi.com", "tommy.com", "ralphlauren.com", "lacoste.com", "underarmour.com", "ae.com", "converse.com", "mango.com", "pullandbear.com", "bershka.com", "massimodutti.com", "stradivarius.com", "macys.com", "kohls.com", "walmart.com", "ebay.com", "stockx.com", "goat.com"];
+const GAP = { "gap": ["www.gap.com", "www.gapfactory.com"], "gap factory": ["www.gapfactory.com", "www.gap.com"], "old navy": ["oldnavy.gap.com"], "banana republic": ["bananarepublic.gap.com"], "athleta": ["athleta.gap.com"] };
+const OFICIAL = Object.assign({ nike: ["nike.com"], jordan: ["nike.com"], puma: ["puma.com"], columbia: ["columbia.com"], uniqlo: ["uniqlo.com"], crocs: ["crocs.com"] }, GAP);
+// Levi's no deja leer su página, pero sus fotos salen con el código: la prenda
+// sola (de hombre o mujer, de abajo o de arriba) y puesta.
+const LEVIS = (a, b, grupo) => (grupo === "abajo" ? ["MB", "WB"] : grupo === "arriba" || grupo === "abrigos" ? ["MT", "WT"] : ["MB", "WB", "MT", "WT"]).map(k => `https://lscoglobal.scene7.com/is/image/lscoglobal/${k}_${a}-${b}_GLO_CL_FV?fmt=jpeg&wid=1000&hei=1000`).concat(`https://lsco.scene7.com/is/image/lsco/${a}${b}-front-pdp?fmt=jpeg&wid=1000`);
+// → { codigo (como lo escribe la tienda), url (para abrirla), paginas (para
+// leer), fotos (las que salen solo con el código) } o null.
+export function tiendaDirecta(marca, codigo, grupo) {
+  const m = plano(marca).replace(/[’']/g, "").trim(), c = codigoDe(codigo).toUpperCase(), n = c.replace(/[^A-Z0-9]/g, "");
+  const t = (cod, paginas, fotos) => ({ codigo: cod, url: paginas[0], paginas, fotos: fotos || [] });
+  let x = null;
+  // El de Gap son 6 cifras y el color; en su página va además un 2 (en la de
+  // Gap Factory, un 1). Si ese color ya no está, solo con las 6: el modelo.
+  if (GAP[m] && (x = n.match(/^(\d{6})(\d{2})?\d?$/))) return t(x[1] + (x[2] || ""), GAP[m].flatMap(h => (x[2] ? [`${x[1]}${x[2]}${h.includes("factory") ? 1 : 2}`] : []).concat(x[1]).map(p => `https://${h}/browse/product.do?pid=${p}`)));
+  if ((/^(nike|jordan)/.test(m) && (x = n.match(/^([A-Z]{2}\d{4}|\d{6})(\d{3})$/))) || (!m && (x = c.match(/^([A-Z]{2}\d{4})-(\d{3})$/)))) return t(`${x[1]}-${x[2]}`, [`https://www.nike.com/t/x/${x[1]}-${x[2]}`]);
+  if ((/^levi/.test(m) && (x = n.match(/^(\d{5})(\d{4})$/))) || (!m && (x = c.match(/^(\d{5})-(\d{4})$/)))) return Object.assign(t(`${x[1]}-${x[2]}`, [], LEVIS(x[1], x[2], grupo)), { url: `https://www.levi.com/US/en_US/p/${x[1]}${x[2]}` });
+  if (/^puma/.test(m) && (x = n.match(/^(\d{6})(\d{2})?$/))) return t(x[1] + (x[2] ? `-${x[2]}` : ""), [`https://us.puma.com/us/en/pd/x/${x[1]}${x[2] ? `?swatch=${x[2]}` : ""}`]);
+  if (/^columbia/.test(m) && (x = n.match(/^(\d{7})(\d{3})?$/))) return t(x[1] + (x[2] ? `-${x[2]}` : ""), [`https://www.columbia.com/p/x-${x[1]}.html${x[2] ? `?color=${x[2]}` : ""}`]);
+  if (/^uniqlo/.test(m) && (x = n.match(/^(\d{6})(\d{2})?$/))) return t(x[1] + (x[2] ? `-${x[2]}` : ""), [`https://www.uniqlo.com/us/en/products/E${x[1]}-000/00`]);
+  if (/^crocs/.test(m) && (x = n.match(/^(\d{5,6})([0-9A-Z]{3})?$/))) return t(x[1] + (x[2] ? `-${x[2]}` : ""), [`https://www.crocs.com/p/x/${x[1]}.html`], x[2] ? [`https://media.crocs.com/images/t_standard/products/${x[1]}_${x[2]}_ALT140/crocs`] : []);
+  return null;
+}
+
+// ---- Lo que dice la página de un producto: sus colores, con sus fotos ----
+const urlFoto = (u, base) => { try { const x = new URL(String(u).replace(/&amp;/g, "&").trim(), base); if (x.protocol === "http:") x.protocol = "https:"; return x.protocol === "https:" && x.href.length <= 900 ? x.href : ""; } catch (e) { return ""; } };
+const fotosDe = (v, base) => [...new Set([].concat(v || []).map(i => (typeof i === "string" ? i : obj(i).url || obj(i).contentUrl || "")).map(i => (typeof i === "string" && i ? urlFoto(i, base) : "")).filter(Boolean))];
+const parametro = (u, base, nombres) => { try { const q = new URL(u, base).searchParams; return nombres.map(n => q.get(n)).find(Boolean) || ""; } catch (e) { return ""; } };
+const ENTIDAD = { amp: "&", quot: "\"", apos: "'", lt: "<", gt: ">", nbsp: " ", reg: "", trade: "" };
+const sinEntidades = t => corto(String(t || "").replace(/&#(x?)([0-9a-f]+);/gi, (_, h, n) => String.fromCodePoint(parseInt(n, h ? 16 : 10) || 32)).replace(/&([a-z]+);/gi, (e, n) => (n.toLowerCase() in ENTIDAD ? ENTIDAD[n.toLowerCase()] : e)).replace(/[®™]/g, ""), 120);
+// Sus datos para buscadores (JSON-LD): los Product y ProductGroup.
+function productosDe(t) {
+  const out = [];
+  const ver = v => {
+    if (Array.isArray(v)) { v.forEach(ver); return; }
     const n = obj(v);
-    if (/^Product(Group)?$/.test([].concat(n["@type"] || "")[0])) {
-      const suya = w => { const c = claveCodigo(obj(w).sku || obj(w).mpn || ""), u = obj(w).url || obj(obj(w).offers).url || ""; return (c.length >= 5 && claveCodigo(base).includes(c)) || (u && clavePagina(new URL(u, base).href) === clavePagina(base)) ? 0 : 1; };
-      const variantes = [].concat(n.hasVariant || []).slice(0, 60).map(w => { try { return [suya(w), w]; } catch (e) { return [1, w]; } }).sort((a, b) => a[0] - b[0]).map(w => w[1]);
-      if (variantes.length) fotos(obj(variantes[0]).image).forEach(poner);
-      fotos(n.image).forEach(poner);
-    } else ["@graph", "mainEntity"].forEach(k => { if (n[k]) deNodo(n[k]); });
+    if (/^Product(Group)?$/.test([].concat(n["@type"] || "")[0])) out.push(n);
+    else ["@graph", "mainEntity"].forEach(k => { if (n[k]) ver(n[k]); });
   };
-  for (let i = 0, k = 0; k < 8; k++) {
+  for (let i = 0, k = 0; k < 12; k++) {
     const a = t.indexOf("application/ld+json", i);
     if (a < 0) break;
     const d = t.indexOf(">", a), f = d < 0 ? -1 : t.indexOf("</script", d);
     if (f < 0) break;
-    try { deNodo(JSON.parse(t.slice(d + 1, f).trim())); } catch (e) { /* uno roto: sigue */ }
-    i = f;
+    if (/^\s*[[{]/.test(t.slice(d + 1, d + 40))) { try { ver(JSON.parse(t.slice(d + 1, f).trim())); } catch (e) { /* uno roto: sigue */ } }
+    i = t.charCodeAt(a - 1) === 92 ? a + 19 : f;   // una mención dentro de otro texto
   }
-  const og = imagenDePagina(t.slice(0, 300000), base);
-  if (og) poner(og);
-  return out.slice(0, 6);
+  return out;
 }
+// Las tiendas de Gap: todos los colores del modelo están en la página, cada uno
+// con sus fotos. La última es la de la prenda sola.
+function coloresGap(t, base) {
+  const desde = t.search(/\\"\d{9}_main\\":\{/), out = [];
+  if (desde < 0) return out;
+  const nombres = new Map([...t.slice(0, desde).matchAll(/<div id="(\d{9})" class="pdp-color-picker[\s\S]{0,700}?aria-label="color ([^"]{1,60})"/g)].map(m => [m[1], sinEntidades(m[2]).replace(/,\s*(?:out of|low) stock$/i, "")])), fotos = new Map();
+  for (const m of t.slice(desde).matchAll(/\\"(\d{9})_(?:main|AV\d{1,2})\\":\{([^}]{1,900})\}/g)) {
+    const de = k => (m[2].match(new RegExp(`\\\\"${k}\\\\":\\\\"([^"\\\\]+)`)) || [])[1], ver = urlFoto(de("large") || "", base), grande = urlFoto(de("xlarge") || "", base);
+    if (ver) fotos.set(m[1], (fotos.get(m[1]) || []).concat({ url: grande || ver, ver }));
+  }
+  fotos.forEach((fs, id) => { if (nombres.has(id)) out.push({ color: nombres.get(id), codigo: id, url: `${new URL(base).origin}/browse/product.do?pid=${id}`, fotos: fs.length > 3 ? [fs[fs.length - 1]].concat(fs.slice(0, -1)) : fs }); });
+  return out;
+}
+// Uniqlo: una foto por color, con el número del color en la dirección.
+function coloresUniqlo(t, base) {
+  const id = (base.match(/\/products\/E?(\d{6})/i) || [])[1], out = new Map();
+  if (!id) return [];
+  const nombres = new Map([...t.matchAll(/"displayCode":"(\d\d)","name":"([^"]{1,30})"/g)].map(m => [m[1], m[2]]));
+  for (const m of t.matchAll(new RegExp(`https://image\\.uniqlo\\.com/[\\w/-]+/item/[a-z]*goods_(\\d\\d)_${id}\\w*\\.jpg`, "g"))) if (!out.has(m[1])) out.set(m[1], { color: nombres.get(m[1]) || "", codigo: `${id}-${m[1]}`, url: base, fotos: [{ url: m[0], ver: m[0] }] });
+  return [...out.values()];
+}
+// → { nombre, colores: [{ color, codigo, url, fotos: [{ url, ver }] }] }, el de
+// esa página primero. ver: la misma foto, más chica, si hay.
+export function leerProducto(html, base) {
+  const t = String(html || ""), datos = productosDe(t), por = new Map(), de = f => ({ url: f, ver: f });
+  const poner = (color, codigo, url, fotos) => {
+    const k = plano(color) || codigo || "uno", ya = por.get(k);
+    if (!fotos.length) return;
+    if (!ya) { por.set(k, { color, codigo, url, fotos }); return; }
+    if (codigo.length > ya.codigo.length && mismoCodigo(codigo, ya.codigo)) { ya.codigo = codigo; ya.url = url; }
+    fotos.forEach(f => { if (!ya.fotos.some(y => y.url === f.url)) ya.fotos.push(f); });
+  };
+  // El de la página; después, los otros colores.
+  datos.filter(n => n.image && !n.hasVariant).forEach(n => poner(sinEntidades(n.color), corto([n.productID, n.mpn, n.model, n.sku].find(x => typeof x === "string" && /\d/.test(x)), 40), base, fotosDe(n.image, base).map(de)));
+  datos.forEach(n => [].concat(n.hasVariant || []).slice(0, 400).forEach(v => {
+    const w = obj(v), u = w.url || obj([].concat(w.offers || [])[0]).url || "", estilo = corto(w.mpn || n.productGroupID || w.sku, 40), c = parametro(u, base, ["swatch", "color", "colorCode"]);
+    poner(sinEntidades(w.color), /^[0-9a-z]{2,4}$/i.test(c) && !estilo.endsWith(c) ? `${estilo}-${c}` : estilo, urlFoto(u, base) || base, fotosDe(w.image, base).map(de));
+  }));
+  let colores = [...por.values()];
+  const h = dominio(base), propios = /(^|\.)gap(factory)?\.com$/.test(h) ? coloresGap(t, base) : /(^|\.)uniqlo\.com$/.test(h) ? coloresUniqlo(t, base) : [];
+  if (propios.length) { const p = colores[0]; colores = propios.sort((a, b) => (b.codigo === (p && p.codigo) ? 1 : 0) - (a.codigo === (p && p.codigo) ? 1 : 0)); }
+  const og = colores.length ? "" : imagenDePagina(t.slice(0, 450000), base);
+  if (og) colores = [{ color: "", codigo: "", url: base, fotos: [de(og)] }];
+  // La de la dirección (…/CW2288-111, …-1577671.html?color=102), primero.
+  let donde = "";
+  try { const x = new URL(base); donde = claveCodigo(x.pathname.replace(/\.html?$/, "") + [...x.searchParams.values()].join("")); } catch (e) { /* sin dirección */ }
+  const suya = c => (claveCodigo(c.codigo).length >= 5 && donde.includes(claveCodigo(c.codigo)) ? 1 : 0);
+  return { nombre: sinEntidades((datos.find(n => n.name) || {}).name || (t.slice(0, 450000).match(/<title[^>]*>([^<]{2,200})/i) || [])[1]), colores: colores.sort((a, b) => suya(b) - suya(a)) };
+}
+// Los colores que son los del código (todos si el código no dice el color); si
+// ninguno, la página no es de ese producto.
+export const delCodigo = (colores, codigo) => { const k = claveCodigo(codigo); return colores.filter(c => { const s = claveCodigo(c.codigo); return s.length >= 5 && (s.startsWith(k) || k.startsWith(s)); }); };
+// Dos opciones que son el mismo modelo en otro color: queda una, con ese color
+// también entre los primeros.
+export function juntarRepetidas(ops) {
+  const out = [];
+  ops.forEach(o => {
+    const k = o.colores.length ? o.colores[0].codigo : "", ya = k ? out.find(x => x.colores.some(c => c.codigo === k)) : null;
+    if (!ya) { out.push(o); return; }
+    const i = ya.colores.findIndex(c => c.codigo === k);
+    if (i > 1) ya.colores.splice(1, 0, ya.colores.splice(i, 1)[0]);
+  });
+  return out;
+}
+// El nombre como para el ropero: sin la marca ni lo que la tienda le agrega
+// ("Nike Air Force 1 '07 Men's Shoes" → "Air Force 1 '07").
+export function nombreModelo(nombre, marca) {
+  let t = corto(nombre, 120).split(/\s+[|–—]\s+/)[0];
+  if (marca && plano(t).startsWith(`${plano(marca)} `)) t = t.slice(marca.length + 1);
+  const corta = t.replace(/^(?:(?:men|women|kid|boy|girl|toddler|unisex|baby)(?:['’]?s)?\s+)+/i, "").replace(/\s+(?:for\s+)?(?:big\s+kids?|little\s+kids?|kids?|men|women|boys?|girls?|unisex)['’]?s?['’]?(?:\s+(?:shoes?|sneakers?|clogs?|sandals?))?$/i, "").trim();
+  return corto(corta.length >= 3 ? corta : t, 80);
+}
+// Los colores de tu ropa, como los suele escribir una tienda (en inglés).
+const EN_INGLES = {
+  negro: /black|onyx/, "gris-oscuro": /charcoal|gr[ae]y/, gris: /gr[ae]y|heather/, "gris-claro": /gr[ae]y|silver/, blanco: /white/, crema: /cream|ivory|off.?white|natural/, beige: /beige|khaki|tan\b|sand|stone/, camel: /camel|tan\b|khaki/,
+  cafe: /brown|mocha|chocolate/, "cafe-oscuro": /brown|espresso|chocolate/, "azul-marino": /navy|midnight/, azul: /blue|navy/, "azul-jean": /blue|wash|indigo|rinse|denim|tint|worn/, celeste: /blue|sky/, turquesa: /turquoise|teal|aqua/, verde: /green/, "verde-oscuro": /green|forest|pine/, "verde-oliva": /olive|army|green/,
+  amarillo: /yellow/, mostaza: /mustard|gold|yellow/, naranja: /orange/, rojo: /\bred\b/, bordo: /burgundy|wine|maroon|\bred\b/, rosado: /pink|rose/, fucsia: /fuchsia|magenta|pink/, lila: /lilac|lavender|purple/, morado: /purple|plum/, dorado: /gold/, plateado: /silver/
+};
+// Qué fotos se miran de una opción (hasta max): de un solo color, varias; de
+// varios, la mejor de cada uno (del primero, dos), y si no entran todos, antes
+// el que dijo la IA y los que pueden ser los de la prenda.
+// → [{ url, ver, c (su color) }]
+export function repartirFotos(colores, max, color, prenda) {
+  const k = plano(color), suyos = (prenda ? prenda.colores.slice(0, 1) : []).map(c => EN_INGLES[c]).filter(Boolean);
+  const v = c => { const n = plano(c.color); return k && n === k ? 0 : suyos.some(re => re.test(n)) ? 1 : n ? 2 : 3; };
+  const xs = colores.map((c, i) => [colores.length > max || k ? v(c) : 0, i, c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+  if (xs.length === 1) return xs[0].fotos.slice(0, max).map(f => Object.assign({}, f, { c: xs[0] }));
+  return xs.flatMap((c, i) => c.fotos.slice(0, i || max < 3 ? 1 : 2).map(f => Object.assign({}, f, { c }))).slice(0, max);
+}
+
 // ---- La IA mira las fotos (contra la de la prenda) antes de ofrecerlas ----
-const LETRA = "abcdef";
+const LETRA = "abcdefghijklmn";
+export const MAX_FOTOS_CATALOGO = LETRA.length;
 export const ESQUEMA_COMPARAR = {
   type: "object",
   additionalProperties: false,
@@ -691,46 +835,48 @@ export const ESQUEMA_COMPARAR = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["n", "es", "foto", "sola", "porque"],
+        required: ["n", "es", "foto", "sola", "modelo", "porque"],
         properties: {
           n: { type: "integer", description: "El número de la opción" },
           es: { type: "string", enum: ["misma", "parecida", "otra"] },
           foto: { type: "string", enum: ["", ...LETRA], description: "La letra de la foto que mejor sirve para un ropero; vacío si ninguna muestra la prenda" },
           sola: { type: "boolean", description: "true si en esa foto está la prenda sola: sin persona ni maniquí" },
+          modelo: { type: "string", description: "Solo si la opción dice \"sin nombre\": el nombre del modelo, corto y sin la marca, si lo sabes por su código (\"501 Original\"); si no lo sabes, qué es (\"Jean recto\"). Si ya tiene nombre, vacío" },
           porque: { type: "string", description: "En qué se parece o en qué cambia, en una frase corta" }
         }
       }
     }
   }
 };
-export const instruccionesComparar = () => `${QUIEN}. La persona busca una prenda suya en el catálogo de una tienda. Te muestro la foto de su prenda y las fotos de cada opción que se encontró (1a, 1b… son de la opción 1). Dices si es la misma y qué foto sirve para su ropero.
+export const instruccionesComparar = () => `${QUIEN}. La persona busca una prenda suya en el catálogo de una tienda. Te muestro la foto de su prenda y las fotos de cada opción que se encontró (1a, 1b… son de la opción 1; si la opción viene en varios colores, al lado dice cuál es cada uno). Dices si es la misma y qué foto sirve para su ropero.
 
 Reglas:
+- Si hay varios colores, elige primero el que más se parece al de la persona, y compara con ese.
 - Compara qué es, el color y el lavado, el corte, los bolsillos, las costuras, los botones, el logo y el dibujo. La foto de la persona puede estar arrugada, torcida o con luz amarilla: eso no cuenta como diferencia.
 - es: "misma" solo si todo lo que se ve calza; "parecida" si es del mismo tipo y color pero algo cambia o no se puede saber; "otra" si es otra prenda, otro color u otro corte. Si dudas, "parecida".
-- foto: la que muestre la prenda sola, entera y de frente; si no hay, la que mejor la muestre aunque alguien la lleve puesta. Nunca una de un detalle, de la espalda o de otra prenda.
-- porque: una frase corta en español simple de Bolivia, sobre la ropa ("Mismo corte y costuras, un poco más oscuro"). No digas nada de las personas de las fotos.
+- foto: de ese color, la que muestre la prenda sola, entera y de frente; si no hay, la que mejor la muestre aunque alguien la lleve puesta. Nunca una de un detalle, de la espalda o de otra prenda.
+- porque: una frase corta en español simple de Bolivia, sobre la ropa ("Mismo corte y costuras, un poco más oscuro"). No digas nada de las personas de las fotos, ni las letras.
 - Una fila por opción.`;
-export const textoOpcion = (o, i) => `Opción ${i + 1}: ${[o.nombre, o.color].filter(Boolean).join(", ")}.`;
-export const nombreFotoOpcion = (i, k) => `${i + 1}${LETRA[k]}`;
+export const textoOpcion = (o, i) => `Opción ${i + 1}: ${o.nombre ? [o.nombre, o.color].filter(Boolean).join(", ") : `sin nombre (${[o.marca, o.codigo].filter(Boolean).join(" ")})`}.`;
+export const nombreFotoOpcion = (i, k, color) => `${i + 1}${LETRA[k]}${color ? ` (${color})` : ""}`;
 export const textoComparar = e => (e.foto ? `La prenda de la persona es: ${prendaEnTexto(e.prenda)}. ¿Cuál es la misma, y qué foto sirve?` : `No hay foto de la persona; su prenda es: ${prendaEnTexto(e.prenda)}. Pon es = "parecida" (u "otra" si no puede ser) y di qué foto sirve.`);
-// → por opción: { es, foto (índice o -1), sola, porque }. cuantas: cuántas
+// → por opción: { es, foto (índice o -1), sola, modelo, porque }. cuantas: cuántas
 // fotos tenía cada una. Lo que no dijo: parecida, con su primera foto.
 export function limpiarComparar(x, cuantas) {
   const filas = Array.isArray(obj(x).opciones) ? obj(x).opciones.map(obj) : [];
   return cuantas.map((n, i) => {
     const f = filas.find(y => Number(y.n) === i + 1);
-    if (!f) return { es: "parecida", foto: n ? 0 : -1, sola: false, porque: "" };
+    if (!f) return { es: "parecida", foto: n ? 0 : -1, sola: false, modelo: "", porque: "" };
     const k = f.foto ? LETRA.indexOf(f.foto) : -1;
-    return { es: ["misma", "parecida", "otra"].includes(f.es) ? f.es : "parecida", foto: k >= 0 && k < n ? k : -1, sola: f.sola === true, porque: corto(f.porque, 160) };
+    return { es: ["misma", "parecida", "otra"].includes(f.es) ? f.es : "parecida", foto: k >= 0 && k < n ? k : -1, sola: f.sola === true, modelo: corto(f.modelo, 80), porque: corto(f.porque, 160) };
   });
 }
 // En qué orden se ofrecen: la del código, la misma, las parecidas; las que
 // quedaron sin foto, al final. "otra" no se ofrece (salvo la del código: puede
-// ser la luz; se dice que se ve distinta).
+// ser la luz; se dice que se ve distinta), ni dos veces la misma página.
 export function ordenarCatalogo(opciones) {
   const v = o => (o.exacta && o.es !== "otra" ? 0 : o.exacta ? 1 : o.es === "misma" ? 2 : 3) + (o.foto ? 0 : 4);
-  return opciones.filter(o => o.exacta || o.es !== "otra").map((o, i) => [v(o), i, o]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+  return opciones.filter(o => o.exacta || o.es !== "otra").map((o, i) => [v(o), i, o]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).filter((o, i, a) => !o.url || a.findIndex(y => y.url === o.url) === i);
 }
 
 // ======== Personas que inspiran (D-182, versión 14) ========
@@ -1533,6 +1679,9 @@ const dominio = u => { try { return new URL(u).hostname.replace(/^www\./, ""); }
 // parecidos, una noticia, una nota): las fuentes y la foto salen solo de las
 // páginas que son de este perfume (la marca y cada palabra del nombre en la
 // dirección).
+export const tiendaDe = dominio;
+// ¿Esa página es de la tienda oficial de la marca (de las que dejan)?
+export const esOficial = (marca, url) => { const h = dominio(url); return (OFICIAL[plano(marca).trim()] || []).some(d => { const x = d.replace(/^www\./, ""); return h === x || h.endsWith(`.${x}`); }); };
 const plano = s => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const palabrasDe = s => plano(s).split(/[^a-z0-9]+/).filter(Boolean);
 const letrasDe = s => plano(s).replace(/[^a-z0-9]/g, "");

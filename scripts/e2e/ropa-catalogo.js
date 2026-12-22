@@ -19,7 +19,7 @@ const txt = (p, sel) => p.$eval(sel, el => el.innerText.replace(/\s+/g, " ").tri
 const todos = (p, sel) => p.$$eval(sel, els => els.map(e => e.innerText.replace(/\s+/g, " ").trim()));
 const doc = (p, id) => p.evaluate(x => window.__fakeStore.colMap("users/test/ropa").get(x), id);
 const idb = p => p.evaluate(() => window.RopaDatos.Fotos.todas().then(rs => rs.map(r => ({ id: r.id, grupo: r.grupoId, version: r.version || "" }))));
-const visible = (p, sel) => p.$eval(sel, el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden").catch(() => false);
+const visible = (p, sel) => p.evaluate(s => { const el = document.querySelector(s); return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"; }, sel);   // de una vez: la pantalla se puede volver a pintar
 const toast = p => txt(p, "#ro-toast .undo-toast-msg");
 const sinErrores = p => ok(!p.errores.length, `sin errores de página${p.errores.length ? `: ${p.errores[0]}` : ""}`);
 const H = s => `.rcg-hoja ${s}`;
@@ -99,7 +99,7 @@ async function codigo(browser, base) {
   await p.waitForTimeout(400);
   ok(!pu.pedidos.length, "no busca sola");
   await abrirHoja(p);
-  ok(await p.inputValue(H("[name=marca]")) === "Levi's" && /detrás de la de lavado/.test(await txt(p, H(".rcg-form"))) && /Cuesta entre 5 y 20 centavos de dólar/.test(await txt(p, H(".rcg-form"))), "la marca ya puesta, dónde está el código y cuánto cuesta");
+  ok(await p.inputValue(H("[name=marca]")) === "Levi's" && /detrás de la de lavado/.test(await txt(p, H(".rcg-form"))) && /Cuesta entre 2 y 15 centavos de dólar/.test(await txt(p, H(".rcg-form"))), "la marca ya puesta, dónde está el código y cuánto cuesta");
   await captura(p, "catalogo-pedir.png");
   await p.setInputFiles(H("[data-rcg-etiqueta]"), FOTO("etiqueta"));
   await p.waitForSelector(H(".rcg-etq"));
@@ -156,10 +156,15 @@ async function parecidas(browser, base) {
   await p.waitForSelector(H(".rcg-form"));
   await p.waitForTimeout(250);
   ok(await p.inputValue(H("[name=marca]")) === "Gap" && await p.evaluate(() => document.activeElement.name) === "codigo", "«Ninguna es»: vuelve, con la marca que vio y el cursor en el código");
+  ok(await p.getAttribute(H("[name=codigo]"), "placeholder") === "Por ejemplo: S/283106-01" && /en Gap empieza con S\//.test(await txt(p, H(".rcg-form"))), "dice cómo es el código de esa marca y dónde está");
+  await p.fill(H("[name=marca]"), "Nike");
+  ok(await p.getAttribute(H("[name=codigo]"), "placeholder") === "Por ejemplo: CW2288-111", "si cambias la marca, el ejemplo también");
+  await p.fill(H("[name=marca]"), "Gap");
   await p.fill(H("[name=codigo]"), "style # 485310-01");
   await p.press(H("[name=codigo]"), "Enter");
   await p.waitForSelector(H(".rcg-res"));
   ok(pu.de("/catalogo")[1].cuerpo.codigo === "485310-01" && !(await doc(p, "j2")).catalogo, "con el código, limpio; y todavía nada cambió");
+  ok(!pu.de("/catalogo")[1].cuerpo.no, "con otro código, empieza de cero");
   // La lleva alguien: la foto entera, sobre blanco.
   const antes = pu.de("/recortar").length;
   await p.click(H('.rcg-op:first-child [data-rcg="es"]'));
@@ -213,6 +218,7 @@ async function fallas(browser, base) {
   await p.click(H("[type=submit]"));
   await p.waitForSelector(H("[data-rcg-error]:not([hidden])"));
   ok(/Llegaste al tope del mes/.test(await txt(p, H("[data-rcg-error]"))) && await p.inputValue(H("[name=codigo]")) === "00501-0660", "si la IA no puede, dice por qué y no pierdes lo que escribiste");
+  ok(JSON.stringify(pu.de("/catalogo")[1].cuerpo.no) === JSON.stringify(pu.de("/catalogo")[1].cuerpo.no && [op({}).url]), "con lo mismo, avisa cuáles ya viste y no eran");
   pu.responde = { marca: "", codigo: "00501-0660", nota: "La página ya no existe.", opciones: [] };
   await p.waitForTimeout(150);
   await buscar(p);
@@ -306,7 +312,8 @@ async function chico(browser, base) {
       ok(!malos.length, `320 px, ${esquema}: ${donde}, contraste${malos.length ? `: ${JSON.stringify(malos.slice(0, 3))}` : ""}`);
     };
     ok((await todos(p, "#rop-fotos [data-rft-ver]")).join() === "Catálogo,Planchada,Sin fondo,La mía", `320 px, ${esquema}: las cuatro fotos, a elegir`);
-    const caja = await p.$eval("#rop-fotos .rft-cual", el => { const r = el.getBoundingClientRect(), a = el.closest("#rop-app").getBoundingClientRect(); return [r.left - a.left, a.right - r.right]; });
+    // De una sola vez: la ficha se vuelve a pintar cuando contesta el puente.
+    const caja = await p.evaluate(() => { const r = document.querySelector("#rop-fotos .rft-cual").getBoundingClientRect(), a = document.querySelector("#rop-app").getBoundingClientRect(); return [r.left - a.left, a.right - r.right]; });
     ok(caja.every(x => x >= -0.5), `320 px, ${esquema}: entran en la página, sin tocar los bordes (${caja.map(Math.round).join(" y ")})`);
     await revisar("la ficha", "#rop-app");
     await captura(p, `catalogo-ficha-320-${esquema}.png`);

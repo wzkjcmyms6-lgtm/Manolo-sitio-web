@@ -1,6 +1,17 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-22 (con el código, directo a la tienda, D-185): `npm test` → **993**
+  (`puente-logica` 44: los códigos de cada tienda, lo que dice la página de un
+  producto con todos sus colores, qué fotos se miran, la misma dos veces). El
+  Worker del puente, **29** (con la etiqueta de Gap, con el código de Levi's,
+  buscando, y con la foto de la tienda oficial cuando las otras no dejan). E2E
+  `ropa-catalogo` **78**, y todas las de Ropa en verde. Unas pruebas miraban la
+  pantalla en dos pasos y a veces la agarraban a medio pintar: ahora miran de
+  una sola vez (`visible`, en 8 suites). Puente versión 15, **instalado y
+  probado de verdad** desde Cloudflare: 6 búsquedas con ropa de ejemplo (US$
+  0,46), unas 70 páginas de tiendas y, desde Estados Unidos, la lista y una foto
+  de Pinterest.
 - 2026-12-22 ("Buscarla en la tienda", D-184): `npm test` → **991**
   (`ropa-catalogo-motor` 7, nuevas: el código sin lo que va delante, lo que va
   al puente —ni notas ni precio—, lo que contesta, cómo se dice, qué se guarda
@@ -12,8 +23,7 @@
   (nueva): con la foto de la etiqueta, "Es esta" y Deshacer, las parecidas,
   subir la foto a mano, cerrar mientras busca, sin tope, no encontrada, una
   prenda sin foto, cuándo se ofrece, la copia de seguridad, 320 px. Las 64
-  suites en verde. **Falta probarlo de verdad**: con tiendas y con la IA, desde
-  el puente (las tiendas no se alcanzan desde las sesiones).
+  suites en verde. La prueba de verdad, arriba (D-185).
 - 2026-12-22 (los nombres de las prendas, D-181, "Personas que me inspiran",
   D-182, y las que quedaban sin planchar, D-183): `npm test` → **979**
   (`ropa-motor` +4: las marcas bien escritas, "Jean Azul Gap", ningún nombre
@@ -1010,15 +1020,16 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
 
-**Buscarla en la tienda (2026-12-22, D-184)** (cuando el puente tenga la versión 15)
+**Buscarla en la tienda (2026-12-22, D-184, D-185)**
 - [ ] Ropa › una prenda con marca › **Buscarla en la tienda**: toca "O sácale
   foto a la etiqueta" y sácale a la chiquita de adentro, la que va detrás de la
-  de lavado. **Buscar**: ¿en un minuto sale esa prenda, al lado de tu foto?
-  (Son entre 5 y 20 centavos; al final dice cuánto costó.)
+  de lavado (en Gap, el código empieza con S/). **Buscar**: ¿en unos 15
+  segundos sale esa prenda, al lado de tu foto? (Con el código de Gap o Levi's
+  son unos 2 centavos; al final dice cuánto costó.)
 - [ ] **Es esta**: ¿queda la foto de la tienda y "Es Gap …" con su link? Toca
   "La mía": ¿vuelve tu foto? Si te equivocaste, "Deshacer" en el aviso.
-- [ ] Otra prenda, sin código, solo con la marca: ¿te muestra parecidas? Si
-  ninguna es, no toques nada: tu prenda queda igual.
+- [ ] Otra prenda, sin código, solo con la marca (unos 15 centavos): ¿te
+  muestra parecidas? Si ninguna es, no toques nada: tu prenda queda igual.
 - [ ] Si una dice "Esta tienda no deja traer su foto": toca "Ver en la tienda",
   deja apretada la foto, "Guardar en Fotos", vuelve y "Subir su foto".
 

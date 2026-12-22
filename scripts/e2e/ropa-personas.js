@@ -22,7 +22,7 @@ const txt = (p, sel) => p.$eval(sel, el => el.innerText.replace(/\s+/g, " ").tri
 const todos = (p, sel) => p.$$eval(sel, els => els.map(e => e.innerText.replace(/\s+/g, " ").trim()));
 const col = (p, c) => p.evaluate(x => Object.fromEntries(window.__fakeStore.colMap(`users/test/${x}`)), c);
 const idb = p => p.evaluate(() => window.RopaDatos.Fotos.todas().then(rs => rs.filter(r => r.clase === "persona").map(r => ({ id: r.id, grupo: r.grupoId }))));
-const visible = (p, sel) => p.$eval(sel, el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden").catch(() => false);
+const visible = (p, sel) => p.evaluate(s => { const el = document.querySelector(s); return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"; }, sel);   // de una vez: la pantalla se puede volver a pintar
 const toast = p => txt(p, "#ro-toast .undo-toast-msg");
 const sinErrores = p => ok(!p.errores.length, `sin errores de página${p.errores.length ? `: ${p.errores[0]}` : ""}`);
 const ir = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(350); };

@@ -2,15 +2,17 @@
 
 Actualizado: 2026-12-22 (los nombres de las prendas, "Personas que me
 inspiran", las que quedaban sin planchar y "Buscarla en la tienda", D-181 a
-D-184).
+D-185).
 
 - **"Buscarla en la tienda" (2026-12-22)**: en cada prenda, con el código de la
   etiqueta (escrito o con una foto) o solo con la marca, la IA la busca en el
   catálogo de su tienda y muestra lo que encontró al lado de su foto; nada
   cambia hasta "Es esta" (queda la foto del catálogo, el modelo y su link; la
   suya sigue). `js/ropa-catalogo*.js`, puente versión 15 (`/catalogo`),
-  `docs/ROPA.md` (D-184). Falta instalar el puente en su Cloudflare y probar con
-  tiendas de verdad (la app no lo muestra hasta entonces).
+  `docs/ROPA.md` (D-184, D-185). Instalado y probado con tiendas de verdad: con
+  el código, en Gap, Levi's, Nike y otras, sale directo en segundos y por unos
+  2 centavos; Zara, H&M, Adidas y otras no dejan traer su foto (va el link). El
+  puente corre cerca de Estados Unidos. Falta que el dueño lo pruebe.
 
 - **Tus prendas con su nombre y personas que te inspiran (2026-12-22)**: cada
   prenda se llama por lo que es, su color y su marca ("Jean Azul Gap"), sin

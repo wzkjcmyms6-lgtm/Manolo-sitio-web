@@ -207,8 +207,9 @@ permitidos):
   varios pines seguidos, menos: tu ropero queda unos minutos en caché). Sin la
   IA (por reglas) no cuesta nada. "Mi estilo": 1 a 2 centavos.
 - "¿Qué llevo puesto?": unos 3 a 5 centavos por foto (D-180).
-- "Buscarla en la tienda": calculado entre 5 y 20 centavos por prenda (D-184;
-  la app dice cuánto costó cada una).
+- "Buscarla en la tienda" (medido, D-185): con el código, unos 2 centavos en
+  Gap, Old Navy, Banana Republic, Levi's, Nike, Uniqlo, Puma, Crocs y Columbia;
+  sin código, o en las otras, unos 15. La app dice cuánto costó cada una.
 - "Personas que me inspiran": de 2 a 6 centavos al agregar (o corregir) a cada
   una; los outfits con su estilo cuestan casi lo mismo (D-182).
 - Las fotos sin fondo y de tienda: gratis, con el cupo de Cloudflare (D-179).
@@ -598,8 +599,13 @@ se ve en el catálogo de esa tienda."
   alguien la lleva puesta, entera sobre blanco) queda como la que se ve, con
   `catalogo` (modelo, código, link). Deshacer lo deja como estaba. En la ficha
   se elige entre Catálogo, Planchada, Sin fondo y La mía.
-- **Si una tienda no deja traer su foto**: la opción va con su link; se guarda
-  la foto desde la tienda y se sube ahí mismo.
+- **Si una tienda no deja traer su foto** (Zara, H&M, Adidas, Tommy, Ralph
+  Lauren, Lacoste y otras, D-185): la opción va con su link; se guarda la foto
+  desde la tienda y se sube ahí mismo.
+- **Directo con el código** (D-185): en Gap, Old Navy, Banana Republic,
+  Levi's, Nike, Uniqlo, Puma, Crocs y Columbia no hace falta buscar: se abre el
+  producto con el código y la IA elige el color que más se parece al tuyo.
+- **"Ninguna es"**: busca de nuevo sin traer las que ya viste.
 - Una prenda sin foto también sirve: con el código, queda con la del catálogo.
 
 ## Nivel 2: tu estilista con IA

@@ -822,47 +822,96 @@ const conFicha = (us, ficha) => ({ content: busquedaDe(...us).concat([{ type: "t
 const comparado = (...filas) => ({ datos: { opciones: filas.map(f => Object.assign({ es: "misma", foto: "a", sola: true, porque: "Mismo corte." }, f)) }, usage: { input_tokens: 3000, output_tokens: 100 } });
 const JEAN_C = { grupo: "abajo", tipo: "Jean", colores: ["negro"], corte: "recto" };
 
-test("catálogo (D-184): con el código de la etiqueta, la página exacta; trae sus fotos y la IA las compara con la tuya", async () => {
+// La página de Gap: los colores y sus fotos van sueltos (la última, la prenda sola).
+const gapFotos = (id, ...ns) => ns.map((n, i) => `\\"${id}_${i ? `AV${i}` : "main"}\\":{\\"large\\":\\"/webcontent/00/cn${n}.jpg\\",\\"xlarge\\":\\"/webcontent/00/cn${n}0.jpg\\"}`).join(",");
+const gapPagina = () => new Response(`<script type="application/ld+json">${JSON.stringify({ "@type": "Product", name: "Straight Jeans", productID: "709193002", color: "Medium wash", image: ["/webcontent/00/cn1.jpg"] })}</script><div id="709193002" class="pdp-color-picker-x"><input aria-label="color Medium wash"/></div><div id="786895002" class="pdp-color-picker-x"><input aria-label="color Worn dark"/></div><script>self.x="${gapFotos("709193002", 1, 2, 3, 4)},${gapFotos("786895002", 5, 6, 7, 8)}"</script>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+const leida = d => ({ datos: d, usage: { input_tokens: 1000, output_tokens: 30 } });
+const ETIQUETA = { tipo: "image/jpeg", imagen: "B".repeat(3000) };
+
+test("catálogo (D-184): con la foto de la etiqueta de Gap, directo a su página (sin buscar): el modelo y su color", async () => {
   pedidos = [];
   const imgs = achicadora(), env = entorno({ IMAGES: imgs });
-  tiendas = u => (u === LEVI ? paginaTienda("https://lsco.scene7.com/a.jpg", "https://lsco.scene7.com/b.jpg", "https://lsco.scene7.com/no.jpg") : /scene7\.com\/[ab]\.jpg/.test(u) ? fotoTienda() : /no\.jpg/.test(u) ? new Response("no", { status: 403 }) : null);
-  respuestaIA = [conFicha([LEVI], { codigo: "00501-0660", opciones: [opcion()] }), comparado({ n: 1, foto: "b" })];
-  const etiqueta = { tipo: "image/jpeg", imagen: "B".repeat(3000) };
-  const r = await pedir(env, "/catalogo", { marca: "Levi's", codigo: "", foto: FOTO, etiqueta, prenda: JEAN_C });
-  tiendas = null;
+  tiendas = u => (/gap\.com\/browse\/product\.do\?pid=786895002$/.test(u) ? gapPagina() : /gap\.com\/webcontent/.test(u) ? fotoTienda() : /gap\.com/.test(u) ? new Response("<title>No Results</title>", { headers: { "Content-Type": "text/html" } }) : null);
+  respuestaIA = [leida({ marca: "Gap", codigo: "S/786895-00" }), comparado({ n: 1, foto: "a" })];
+  const r = await pedir(env, "/catalogo", { marca: "", codigo: "", foto: FOTO, etiqueta: ETIQUETA, prenda: JEAN_C });
   assert.equal(r.status, 200);
-  assert.deepEqual([r.json.marca, r.json.codigo, r.json.opciones.length], ["Levi's", "00501-0660", 1]);
+  assert.deepEqual([r.json.marca, r.json.codigo, r.json.opciones.length], ["Gap", "786895-00", 1]);
   const o = r.json.opciones[0];
-  assert.deepEqual([o.nombre, o.tienda, o.url, o.exacta, o.es, o.sola, o.porque], ["501 Original", "levi.com", LEVI, true, "misma", true, "Mismo corte."]);
+  assert.deepEqual([o.nombre, o.color, o.codigo, o.tienda, o.url, o.exacta, o.es, o.sola, o.porque], ["Straight Jeans", "Worn dark", "786895-00", "gap.com", "https://www.gap.com/browse/product.do?pid=786895002", true, "misma", true, "Mismo corte."]);
   assert.deepEqual(o.foto, { tipo: "image/jpeg", imagen: Buffer.from(CHICA).toString("base64") });
-  // 10.000 × 4 + 500 × 20 por millón, 1 búsqueda, y comparar (3.000 × 4 + 100 × 20).
-  assert.equal(r.json.costo, 0.074);
-  assert.deepEqual([r.json.gasto.usd, r.json.gasto.veces], [0.074, 1], "una sola vez en la cuenta del mes");
-  // Lo que se le pidió a la IA: tu prenda, la etiqueta y los datos.
+  // Leer la etiqueta (1.000 × 4 + 30 × 20 por millón) y comparar (3.000 × 4 + 100 × 20): nada de búsquedas.
+  assert.equal(r.json.costo, 0.0186);
+  assert.deepEqual([r.json.gasto.usd, r.json.gasto.veces], [0.0186, 1], "una sola vez en la cuenta del mes");
   const [c1, c2] = deIA().map(cuerpoIA);
-  assert.deepEqual(c1.messages[0].content.map(b => b.type), ["image", "image", "text"]);
-  assert.equal(c1.messages[0].content[1].source.data, etiqueta.imagen);
-  assert.match(c1.messages[0].content[2].text, /Prenda: Jean, negro, corte recto\.\nMarca: Levi's\.\nEn las fotos: la prenda y su etiqueta de adentro\./);
-  assert.deepEqual(c1.tools.map(t => t.type || t.name), ["web_search_20260209", "web_fetch_20260209", "guardar_catalogo"]);
-  assert.ok(c1.tools[0].blocked_domains.length && c1.output_config.effort === "low" && c1.fallbacks === "default");
-  // Al comparar: la tuya primero, y las que se pudieron traer, chicas.
+  assert.ok(!c1.tools && !c2.tools, "sin herramientas de búsqueda");
+  assert.deepEqual(c1.messages[0].content.map(b => b.type), ["image", "text"], "para leerla, solo la etiqueta");
+  assert.equal(c1.messages[0].content[0].source.data, ETIQUETA.imagen);
+  assert.deepEqual(c1.output_config, { effort: "low", format: { type: "json_schema", schema: L.ESQUEMA_ETIQUETA } });
+  // Al comparar: la tuya primero, y las de ese color, chicas (la de la prenda sola, antes).
   const cont = c2.messages[0].content;
   assert.equal(cont[1].source.data, FOTO.imagen);
-  assert.deepEqual(cont.filter(b => b.type === "text").map(b => b.text), ["La prenda de la persona:", "Opción 1: 501 Original, Black.", "1a:", "1b:", "La prenda de la persona es: Jean, negro, corte recto. ¿Cuál es la misma, y qué foto sirve?"]);
+  assert.deepEqual(cont.filter(b => b.type === "text").map(b => b.text), ["La prenda de la persona:", "Opción 1: Straight Jeans.", "1a:", "1b:", "1c:", "1d:", "La prenda de la persona es: Jean, negro, corte recto. ¿Cuál es la misma, y qué foto sirve?"]);
   assert.deepEqual(c2.output_config, { effort: "low", format: { type: "json_schema", schema: L.ESQUEMA_COMPARAR } });
-  assert.deepEqual(imgs.lados, [[512, "scale-down", "image/jpeg"], [512, "scale-down", "image/jpeg"], [1000, "scale-down", "image/jpeg"]], "dos chicas para mirar y una buena");
+  assert.deepEqual(pedidos.filter(x => /webcontent/.test(x.url)).map(x => x.url.replace(/.*cn/, "")).sort(), ["5.jpg", "6.jpg", "7.jpg", "8.jpg", "80.jpg"], "la elegida, además en grande");
+  assert.deepEqual(imgs.lados.map(l => l[0]), [512, 512, 512, 512, 1000], "chicas para mirar y una buena");
   assert.ok(!/Manolo|dueno123/.test(JSON.stringify(c1) + JSON.stringify(c2)), "sin el nombre de la app ni el usuario");
-  const f = pedidos.find(x => /a\.jpg/.test(x.url));
+  const f = pedidos.find(x => /cn8\.jpg/.test(x.url));
   assert.match(encabezado(f, "user-agent"), /Mozilla/);
-  assert.equal(encabezado(f, "referer"), "https://www.levi.com/");
+  assert.equal(encabezado(f, "referer"), "https://www.gap.com/");
+  // Con las 6 cifras (sin el color): se miran todos, cada uno con su nombre.
+  pedidos = [];
+  tiendas = u => (/pid=786895$/.test(u) ? gapPagina() : /webcontent/.test(u) ? fotoTienda() : null);
+  respuestaIA = [comparado({ n: 1, foto: "a" })];
+  const solo = await pedir(env, "/catalogo", { marca: "Gap", codigo: "786895", foto: FOTO, prenda: JEAN_C });
+  assert.deepEqual([solo.json.opciones[0].color, deIA().length], ["Worn dark", 1], "los de ese modelo");
+  // Si ese modelo ya no está entre los colores, pero la tienda abre con el código: todos.
+  pedidos = [];
+  tiendas = u => (/pid=111111$/.test(u) ? gapPagina() : /webcontent/.test(u) ? fotoTienda() : null);
+  respuestaIA = [comparado({ n: 1, foto: "c" })];
+  const otros = await pedir(env, "/catalogo", { marca: "Gap", codigo: "111111", foto: FOTO, prenda: JEAN_C });
+  assert.deepEqual(cuerpoIA(deIA()[0]).messages[0].content.filter(b => /^1[a-z]/.test(b.text || "")).map(b => b.text), ["1a (Medium wash):", "1b (Medium wash):", "1c (Worn dark):"]);
+  assert.deepEqual([otros.json.opciones[0].color, otros.json.opciones[0].url], ["Worn dark", "https://www.gap.com/browse/product.do?pid=786895002"], "el color de la foto que eligió");
+  tiendas = null;
+});
+
+test("catálogo (D-184): Levi's: sus fotos salen con el código (sin abrir su página); el nombre lo dice la IA", async () => {
+  pedidos = [];
+  tiendas = u => (/lscoglobal.*MB_00501-0660/.test(u) || /front-pdp/.test(u) ? fotoTienda() : /scene7/.test(u) ? new Response("Unable to find", { status: 403 }) : null);
+  respuestaIA = [comparado({ n: 1, foto: "a", modelo: "501 Original" })];
+  const r = await pedir(entorno({ IMAGES: achicadora() }), "/catalogo", { marca: "Levi's", codigo: "005010660", foto: FOTO, prenda: JEAN_C });
+  tiendas = null;
+  const o = r.json.opciones[0];
+  assert.deepEqual([o.nombre, o.codigo, o.tienda, o.url, o.exacta, !!o.foto, deIA().length], ["501 Original", "005010660", "levi.com", LEVI, true, true, 1]);
+  assert.ok(!pedidos.some(x => /levi\.com/.test(x.url)), "su página no se deja leer: no se intenta");
+  assert.ok(cuerpoIA(deIA()[0]).messages[0].content.some(b => b.text === "Opción 1: sin nombre (Levi's 00501-0660)."));
+});
+
+test("catálogo (D-184): si no sale directo, la busca con el código; trae sus fotos y la IA las compara con la tuya", async () => {
+  pedidos = [];
+  const PAG = "https://www.tienda.com/p/jean-5585377.html", env = entorno({ IMAGES: achicadora() });
+  tiendas = u => (u === PAG ? paginaTienda("https://img.tienda.com/a.jpg", "https://img.tienda.com/b.jpg", "https://img.tienda.com/no.jpg") : /tienda\.com\/[ab]\.jpg/.test(u) ? fotoTienda() : /no\.jpg/.test(u) ? new Response("no", { status: 403 }) : null);
+  respuestaIA = [leida({ marca: "ZARA", codigo: "5585/377/427" }), conFicha([PAG], { marca: "Zara", codigo: "5585/377/427", opciones: [opcion({ nombre: "Jean Recto", url: PAG, codigo: "5585/377" })] }), comparado({ n: 1, foto: "b" })];
+  const r = await pedir(env, "/catalogo", { marca: "Zara", codigo: "", foto: FOTO, etiqueta: ETIQUETA, prenda: JEAN_C });
+  tiendas = null;
+  const o = r.json.opciones[0];
+  assert.deepEqual([r.json.marca, r.json.codigo, o.nombre, o.tienda, o.exacta, o.es], ["Zara", "5585/377/427", "Jean Recto", "tienda.com", true, "misma"]);
+  // La etiqueta (0,0046), buscar (10.000 × 4 + 500 × 20 y 1 búsqueda) y comparar (0,014).
+  assert.deepEqual([r.json.costo, r.json.gasto.usd, r.json.gasto.veces], [0.0786, 0.0786, 1]);
+  const c1 = cuerpoIA(deIA()[1]);
+  assert.deepEqual(c1.messages[0].content.map(b => b.type), ["image", "text"], "la prenda y los datos (la etiqueta ya se leyó)");
+  assert.equal(c1.messages[0].content[0].source.data, FOTO.imagen);
+  assert.match(c1.messages[0].content[1].text, /Prenda: Jean, negro, corte recto\.\nMarca: Zara\.\nCódigo de la etiqueta: 5585\/377\/427\./);
+  assert.deepEqual(c1.tools.map(t => t.type || t.name), ["web_search_20250305", "guardar_catalogo"], "la búsqueda simple: gasta menos");
+  assert.ok(c1.tools[0].blocked_domains.length && c1.output_config.effort === "low" && c1.fallbacks === "default");
+  assert.deepEqual(cuerpoIA(deIA()[2]).messages[0].content.filter(b => b.type === "text").map(b => b.text).slice(1, 4), ["Opción 1: Jean Recto, Black.", "1a:", "1b:"], "la que no se pudo traer no se muestra");
 });
 
 test("catálogo (D-184): sin código, las parecidas; si una tienda no deja, otra que la venda; sin foto, con su link; otra prenda, no", async () => {
   pedidos = [];
   const env = entorno({ IMAGES: achicadora() });
-  const [Z, G, S, X] = ["https://www.zara.com/us/en/jeans-p05585377.html", "https://www.gap.com/browse/product.do?pid=786895", "https://www.sinfoto.com/p/1", "https://www.otra.com/p/9"];
+  const [Z, G, S, X] = ["https://www.zara.com/us/en/jeans-p05585377.html", "https://www.tienda.com/p/786895", "https://www.sinfoto.com/p/1", "https://www.otra.com/p/9"];
   tiendas = u => (u === Z || u === S ? new Response("Access Denied", { status: 403, headers: { "Content-Type": "text/html" } })
-    : u === "https://www.revende.com/zara-jeans" ? paginaTienda("https://img.revende.com/z.jpg") : u === G ? paginaTienda("https://www.gap.com/g.jpg") : u === X ? paginaTienda("https://www.otra.com/x.jpg") : /\.jpg$/.test(u) ? fotoTienda() : null);
+    : u === "https://www.revende.com/zara-jeans" ? paginaTienda("https://img.revende.com/z.jpg") : u === G ? paginaTienda("https://www.tienda.com/g.jpg") : u === X ? paginaTienda("https://www.otra.com/x.jpg") : /\.jpg$/.test(u) ? fotoTienda() : null);
   respuestaIA = [conFicha([Z, G, S, X, "https://www.revende.com/zara-jeans"], { opciones: [
     opcion({ nombre: "Sin foto", url: S, codigo: "" }), opcion({ nombre: "Straight", url: Z, otras: ["https://www.revende.com/zara-jeans"], codigo: "" }), opcion({ nombre: "Otra cosa", url: X, codigo: "" }), opcion({ nombre: "Gap Straight", url: G, codigo: "" })
   ] }), comparado({ n: 2, es: "parecida", sola: false, porque: "Un poco más claro." }, { n: 3, es: "otra", foto: "" }, { n: 4, es: "misma" })];
@@ -874,13 +923,37 @@ test("catálogo (D-184): sin código, las parecidas; si una tienda no deja, otra
   assert.ok(!textos.some(t => /Sin foto/.test(t)) && textos.includes("4a:"), "a la IA solo le llegan las que tienen foto, con su número");
 });
 
+test("catálogo (D-185): se ve conocida y no tiene marca: si las tiendas no dejan, la foto sale de la oficial con el código que encontró", async () => {
+  pedidos = [];
+  const OTRA = "https://www.shopwss.com/products/206991_100", OF = "https://media.crocs.com/images/t_standard/products/206991_100_ALT140/crocs";
+  tiendas = u => (u === OTRA ? new Response("Verifying your connection...", { status: 429, headers: { "Content-Type": "text/html" } }) : u === OF ? fotoTienda() : /crocs\.com\/p\/x\/206991/.test(u) ? paginaTienda("https://media.crocs.com/images/t_standard/products/206991_001_ALT140/crocs") : null);
+  const deCrocs = o => conFicha([OTRA], { marca: "Crocs", opciones: [opcion(Object.assign({ nombre: "Kids' Classic Clog", color: "White", url: OTRA, codigo: "206991-100" }, o))] });
+  respuestaIA = [deCrocs(), comparado({ n: 1, es: "parecida" })];
+  const r = await pedir(entorno({ IMAGES: achicadora() }), "/catalogo", { marca: "", codigo: "", foto: FOTO, prenda: { grupo: "zapatos", tipo: "Zuecos", colores: ["blanco"] } });
+  const o = r.json.opciones[0];
+  assert.deepEqual([r.json.marca, o.nombre, o.color, o.codigo, o.tienda, o.url, o.exacta, !!o.foto], ["Crocs", "Kids' Classic Clog", "White", "206991-100", "crocs.com", "https://www.crocs.com/p/x/206991.html", false, true]);
+  assert.ok(!pedidos.some(x => x.url === OTRA), "ya salió de la oficial: la otra ni se abre");
+  assert.equal(pedidos.filter(x => x.url === OF).length, 1, "la foto, una sola vez");
+  // Un código que la oficial no conoce: no pone otro producto de esa página.
+  tiendas = u => (u === OTRA ? new Response("no", { status: 429 }) : /crocs\.com\/p\/x/.test(u) ? paginaTienda("https://media.crocs.com/otra.jpg") : /otra\.jpg/.test(u) ? fotoTienda() : null);
+  respuestaIA = [deCrocs({ codigo: "999999" })];
+  const no = await pedir(entorno({ IMAGES: achicadora() }), "/catalogo", { foto: FOTO, prenda: { grupo: "zapatos", tipo: "Zuecos", colores: ["blanco"] } });
+  assert.deepEqual([no.json.opciones[0].tienda, no.json.opciones[0].foto], ["shopwss.com", null], "sin foto, con el link de la que encontró");
+  // Con el código directo, si ninguna foto muestra la prenda, va igual con su link.
+  tiendas = u => (/MB_00501-0660/.test(u) ? fotoTienda() : /scene7/.test(u) ? new Response("no", { status: 403 }) : null);
+  respuestaIA = [comparado({ n: 1, foto: "", modelo: "501 Original" })];
+  const sin = await pedir(entorno({ IMAGES: achicadora() }), "/catalogo", { marca: "Levi's", codigo: "00501-0660", foto: FOTO, prenda: JEAN_C });
+  assert.deepEqual([sin.json.opciones[0].url, sin.json.opciones[0].foto], [LEVI, null]);
+  tiendas = null;
+});
+
 test("catálogo (D-184): si no la encuentra, lo dice; si la IA no puede comparar, igual se ofrecen; y lo que falta", async () => {
   const env = entorno({ IMAGES: achicadora() });
   pedidos = [];
   respuestaIA = [conFicha([LEVI], { opciones: [opcion({ url: "https://inventada.com/x" })], nota: "Es de otra temporada." })];
   const no = await pedir(env, "/catalogo", { codigo: "485310-01", foto: FOTO, prenda: JEAN_C });
   assert.deepEqual([no.status, no.json.opciones.length, no.json.nota, no.json.codigo, deIA().length], [200, 0, "Es de otra temporada.", "485310-01", 1], "una página que no salió en la búsqueda no vale, y no se gasta en comparar");
-  tiendas = u => (u === LEVI ? paginaTienda("https://lsco.scene7.com/a.jpg") : /a\.jpg$/.test(u) ? fotoTienda() : null);
+  tiendas = u => (u === LEVI ? paginaTienda("https://img.tienda.com/a.jpg") : /a\.jpg$/.test(u) ? fotoTienda() : /scene7/.test(u) ? new Response("no", { status: 403 }) : null);
   respuestaIA = [conFicha([LEVI], { opciones: [opcion()] }), { status: 400, mensaje: "no" }];
   const igual = await pedir(env, "/catalogo", { codigo: "00501-0660", foto: FOTO, prenda: JEAN_C });
   assert.deepEqual(igual.json.opciones.map(o => [o.es, o.exacta, !!o.foto]), [["parecida", true, true]]);
@@ -890,6 +963,15 @@ test("catálogo (D-184): si no la encuentra, lo dice; si la IA no puede comparar
   assert.equal(cruda.json.opciones[0].foto.imagen, Buffer.from(GRANDE).toString("base64"));
   tiendas = null;
   assert.equal((await pedir(env, "/catalogo", { marca: "Gap", prenda: JEAN_C })).status, 400);
+  // "Ninguna es": no abre directo otra vez, busca (y le dice a la IA cuáles no son).
+  pedidos = [];
+  respuestaIA = [conFicha([LEVI, "https://www.gap.com/p/2"], { opciones: [opcion(), opcion({ nombre: "Otro", url: "https://www.gap.com/p/2" })] })];
+  const nueva = await pedir(env, "/catalogo", { marca: "Levi's", codigo: "00501-0660", no: [LEVI], foto: FOTO, prenda: JEAN_C });
+  assert.deepEqual(nueva.json.opciones.map(o => [o.nombre, !!o.foto]), [["Otro", false]]);
+  assert.match(cuerpoIA(deIA()[0]).messages[0].content[1].text, /Ya vio estas páginas y no son: https:\/\/www\.levi\.com/);
+  // Si la IA no puede ni leer la etiqueta, se dice.
+  respuestaIA = { status: 400, mensaje: "no" };
+  assert.equal((await pedir(env, "/catalogo", { etiqueta: ETIQUETA, prenda: JEAN_C })).json.mensaje, "La IA no pudo leer la etiqueta. Intenta de nuevo.");
   respuestaIA = { content: [{ type: "text", text: "Es un jean." }], stop_reason: "end_turn" };
   const raro = await pedir(env, "/catalogo", { foto: FOTO, prenda: JEAN_C });
   assert.deepEqual([raro.status, raro.json.error], [502, "respuesta"]);

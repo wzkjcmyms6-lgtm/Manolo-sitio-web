@@ -74,11 +74,13 @@ function errorIA(e, que) {
   return [500, "ia", `La IA no pudo ${que}. Intenta de nuevo.`];
 }
 
+// Llegaste al tope del mes → { status, cuerpo }; si no, null.
+const topado = g => (g.usd >= g.tope ? { status: 402, cuerpo: { error: "tope", mensaje: `Llegaste al tope del mes (US$ ${g.tope}). La IA vuelve el mes que viene, o sube el tope en Ajustes de Ropa.`, gasto: g } } : null);
 // Una pregunta a la IA con respuesta de esquema fijo: revisa el tope, suma el
 // gasto y devuelve { datos, gasto, costo } o { status, cuerpo } si no se pudo.
 async function preguntar(env, { system, contenido, esquema, esfuerzo, que }) {
-  const g = await estadoGasto(env);
-  if (g.usd >= g.tope) return { status: 402, cuerpo: { error: "tope", mensaje: `Llegaste al tope del mes (US$ ${g.tope}). La IA vuelve el mes que viene, o sube el tope en Ajustes de Ropa.`, gasto: g } };
+  const tope = topado(await estadoGasto(env));
+  if (tope) return tope;
   const ia = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   let r;
   try {
@@ -107,6 +109,28 @@ async function preguntar(env, { system, contenido, esquema, esfuerzo, que }) {
   return { datos, gasto, costo: L.redondo(costo) };
 }
 const imagen = foto => ({ type: "image", source: { type: "base64", media_type: foto.tipo, data: foto.imagen } });
+// Una mirada corta, con respuesta de esquema fijo, en medio de otra cosa: el
+// gasto lo suma quien llama. Nunca tira → { datos (o null), usd, fallo }.
+async function mirar(env, ia, { system, esquema, contenido, que }) {
+  try {
+    const r = await ia.beta.messages.create({
+      model: env.MODELO,
+      max_tokens: 4000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system,
+      output_config: { effort: "low", format: { type: "json_schema", schema: esquema } },
+      messages: [{ role: "user", content: contenido }]
+    });
+    const textos = (r.content || []).filter(b => b.type === "text");
+    let datos = null;
+    try { datos = r.stop_reason === "refusal" ? null : JSON.parse(textos.length ? textos[textos.length - 1].text : ""); } catch (e) { datos = null; }
+    return { datos, usd: L.costo(r.usage), fallo: null };
+  } catch (e) {
+    console.log(`IA (${que}):`, e && e.status, e && e.message);
+    return { datos: null, usd: 0, fallo: e || new Error("ia") };
+  }
+}
 
 // "Tu año como un libro" (D-174): con las cifras del año (nada más), el
 // título, un capítulo por etapa y el cierre.
@@ -314,12 +338,13 @@ async function opinion(env, cuerpo) {
 // guardar_catalogo; estricta: siempre con el esquema). Si el servidor pausa la búsqueda (pause_turn), se
 // le devuelve tal cual para que siga. → { ficha, contenido, usd, ia } (lo que
 // costó, palabras y búsquedas, todavía sin sumar al mes) o { status, cuerpo }.
-async function buscar(env, { system, texto, busquedas, herramienta, que, sinFicha }) {
-  const g = await estadoGasto(env);
-  if (g.usd >= g.tope) return { status: 402, cuerpo: { error: "tope", mensaje: `Llegaste al tope del mes (US$ ${g.tope}). La IA vuelve el mes que viene, o sube el tope en Ajustes de Ropa.`, gasto: g } };
+// simple: con las búsquedas de antes (sin programitas que las filtren).
+async function buscar(env, { system, texto, busquedas, herramienta, que, sinFicha, simple }) {
+  const tope = topado(await estadoGasto(env));
+  if (tope) return tope;
   const ia = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   const messages = [{ role: "user", content: texto }];
-  let usd = 0, r = null, ficha = null, contenido = [], basica = false;
+  let usd = 0, r = null, ficha = null, contenido = [], basica = !!simple;
   const crear = () => ia.beta.messages.create({
     model: env.MODELO,
     max_tokens: 16000,
@@ -420,24 +445,11 @@ async function imagenDe(url) {
 }
 // ¿Es el frasco de este perfume? → { es, usd, fallo }
 async function esElFrasco(env, ia, foto, p) {
-  try {
-    const r = await ia.beta.messages.create({
-      model: env.MODELO,
-      max_tokens: 2000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: L.instruccionesFoto(),
-      output_config: { effort: "low", format: { type: "json_schema", schema: L.ESQUEMA_FOTO } },
-      messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: foto.tipo, data: foto.datos } }, { type: "text", text: L.textoFoto(p) }] }]
-    });
-    const textos = (r.content || []).filter(b => b.type === "text");
-    let d = null;
-    try { d = JSON.parse(textos.length ? textos[textos.length - 1].text : ""); } catch (e) { d = null; }
-    return { es: !!(d && d.es === true && r.stop_reason !== "refusal"), usd: L.costo(r.usage) };
-  } catch (e) {
-    console.log("IA (foto):", e && e.status, e && e.message);
-    return { es: false, usd: 0, fallo: true };
-  }
+  const r = await mirar(env, ia, {
+    system: L.instruccionesFoto(), esquema: L.ESQUEMA_FOTO, que: "foto",
+    contenido: [imagen({ tipo: foto.tipo, imagen: foto.datos }), { type: "text", text: L.textoFoto(p) }]
+  });
+  return { es: !!(r.datos && r.datos.es === true), usd: r.usd, fallo: !!r.fallo };
 }
 // → { foto ({ tipo, datos, url }) o null, usd (lo que costó revisarlas) }
 async function fotoPerfume(env, ia, p, urls) {
@@ -478,15 +490,17 @@ async function perfume(env, cuerpo) {
 }
 
 // ---- Una prenda en el catálogo de su tienda (D-184) ----
-// La IA busca qué producto es (por el código de la etiqueta o por lo que se
-// ve); el puente trae las fotos de su página; y la IA las compara con la de la
-// prenda y dice cuál sirve para el ropero. Solo se ofrece lo que salió en la
-// búsqueda y ella miró. Si una tienda no deja leer su página, esa opción va sin
-// foto, con su link. Nada se guarda aquí.
-const MAX_PAGINA = 1.5e6, MAX_FOTO_TIENDA = 5e6, LADO_MIRAR = 512, LADO_CATALOGO = 1000;
+// 1. Si viene la foto de la etiqueta, la IA lee su marca y su código.
+// 2. Con eso, varias tiendas se abren directo (L.tiendaDirecta), sin buscar.
+// 3. Si no salió, la IA la busca en internet: por el código o por lo que se ve.
+// 4. El puente trae las fotos de la página (todos los colores que tenga) y la
+//    IA las compara con la de la prenda: cuál es y qué foto sirve.
+// Solo se ofrece lo que ella miró. Si una tienda no deja leer su página, esa
+// opción va sin foto, con su link. Nada se guarda aquí.
+const MAX_PAGINA = 2.6e6, MAX_FOTO_TIENDA = 5e6, LADO_CATALOGO = 1000;
 // Lo que no se va a leer se suelta (cada respuesta abierta ocupa una conexión).
 const soltar = r => { if (r && r.body) r.body.cancel().catch(() => {}); return null; };
-// El comienzo de una página (alcanza: los datos del producto van arriba).
+// El comienzo de una página (hasta max).
 async function leerHasta(r, max) {
   if (!r.body) return "";
   const lector = r.body.getReader(), d = new TextDecoder();
@@ -521,73 +535,122 @@ async function fotoDeTienda(url, de) {
   const bytes = await r.arrayBuffer().catch(() => null);
   return bytes && bytes.byteLength > 1500 && bytes.byteLength <= MAX_FOTO_TIENDA ? { tipo, bytes } : null;
 }
-// Las fotos de una opción: de su página (o de otra tienda que la vende) y, si
-// no hay, la que vio la IA. Hasta max.
-async function fotosDeOpcion(o, max) {
-  const traer = async (urls, de) => (await Promise.all(urls.slice(0, max).map(u => fotoDeTienda(u, de)))).filter(Boolean);
-  for (const pag of o.paginas) {
-    const r = await bajar(pag, "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5", 9000);
-    if (!r || !r.ok || !/html/i.test(r.headers.get("Content-Type") || "")) { soltar(r); continue; }
-    const fotos = await traer(L.fotosDePagina(await leerHasta(r, MAX_PAGINA), pag), `${new URL(pag).origin}/`);
-    if (fotos.length) return fotos;
+// La página de un producto → { nombre, colores } (L.leerProducto) o null.
+async function leerPagina(pag) {
+  const r = await bajar(pag, "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5", 9000);
+  if (!r || !r.ok || !/html/i.test(r.headers.get("Content-Type") || "")) return soltar(r);
+  try {
+    const p = L.leerProducto(await leerHasta(r, MAX_PAGINA), r.url || pag);
+    return p.colores.length ? p : null;
+  } catch (e) { console.log("Catálogo (página):", e && e.message); return null; }
+}
+// La primera que se deje leer.
+async function primeraPagina(paginas) {
+  for (const pag of paginas) { const p = await leerPagina(pag); if (p) return p; }
+  return null;
+}
+// Con la marca y el código, sin buscar: la página de su tienda o las fotos que
+// salen solo con el código → { nombre, colores, suyo (están los de ese código) }
+// o null.
+async function deCodigo(marca, codigo, grupo) {
+  const d = L.tiendaDirecta(marca, codigo, grupo);
+  if (!d) return null;
+  const [p, xs] = await Promise.all([primeraPagina(d.paginas), Promise.all(d.fotos.map(async u => { const x = await fotoDeTienda(u); return x ? { url: u, ver: u, x } : null; }))]);
+  const fotos = xs.filter(Boolean), suyos = p ? L.delCodigo(p.colores, d.codigo) : [];
+  const colores = fotos.length ? [{ color: "", codigo: d.codigo, url: d.url, fotos }] : suyos.length ? suyos : p ? p.colores : [];
+  return colores.length ? { nombre: p ? L.nombreModelo(p.nombre, marca) : "", colores, suyo: !!(fotos.length || suyos.length) } : null;
+}
+async function directo(e) {
+  const x = e.no.length ? null : await deCodigo(e.marca, e.codigo, e.prenda.grupo);
+  return x ? [{ nombre: x.nombre, marca: e.marca, color: "", codigo: x.colores[0].codigo, tela: "", url: x.colores[0].url, exacta: true, colores: x.colores }] : [];
+}
+// Una opción de la búsqueda, con lo que dice su página. Si es de otra tienda (o
+// la suya no deja), con su código en la oficial; si no, en otra que la venda; y
+// si ninguna, con la foto que vio la IA.
+async function conPagina(o, marca, grupo) {
+  const propia = !!L.tiendaDirecta(marca, o.codigo) && L.esOficial(marca, o.url);
+  let p = propia ? await leerPagina(o.paginas[0]) : null;
+  if (!p) {
+    const x = await deCodigo(marca, o.codigo, grupo);
+    if (x && x.suyo) return Object.assign(o, { colores: x.colores });
+    p = await primeraPagina(o.paginas.slice(propia ? 1 : 0));
   }
-  return o.imagenUrl ? traer([o.imagenUrl], `${new URL(o.url).origin}/`) : [];
+  if (!p) return Object.assign(o, { colores: o.imagenUrl ? [{ color: o.color, codigo: o.codigo, url: o.url, fotos: [{ url: o.imagenUrl, ver: o.imagenUrl }] }] : [] });
+  const suyos = o.exacta ? L.delCodigo(p.colores, o.codigo) : [];
+  return Object.assign(o, { colores: suyos.length ? suyos : p.colores });
+}
+// Las fotos que se van a mirar de cada una, achicadas: las que no se pudieron
+// traer no se le muestran a la IA (ni se ofrecen) → por opción, [{ bytes, tipo,
+// url, ver, c, chica }].
+async function fotosDe(env, ops, e) {
+  const max = ops.length === 1 ? (ops[0].colores.length > 1 ? 12 : 6) : ops.length === 2 ? 6 : 4, van = ops.map(o => L.repartirFotos(o.colores, max, o.color, e.prenda)), lado = van.flat().length > 8 ? 384 : 512;
+  return Promise.all(van.map(async fs => (await Promise.all(fs.map(async f => {
+    const x = f.x || await fotoDeTienda(f.ver, `${new URL(f.c.url).origin}/`), chica = x ? await achicar(env, x, lado) : null;
+    return chica ? Object.assign({ chica }, f, x) : null;
+  }))).filter(Boolean)));
 }
 // ¿Cuál es la misma, y qué foto sirve? → { datos (o null), usd }
-async function comparar(env, ia, e, opciones, chicas) {
+async function comparar(env, ia, e, ops, fotos) {
   const contenido = e.foto ? [{ type: "text", text: "La prenda de la persona:" }, imagen(e.foto)] : [];
-  opciones.forEach((o, i) => {
-    if (!chicas[i].length) return;
+  ops.forEach((o, i) => {
+    if (!fotos[i].length) return;
+    const varios = new Set(fotos[i].map(f => f.c)).size > 1;
     contenido.push({ type: "text", text: L.textoOpcion(o, i) });
-    chicas[i].forEach((f, k) => contenido.push({ type: "text", text: `${L.nombreFotoOpcion(i, k)}:` }, imagen(f)));
+    fotos[i].forEach((f, k) => contenido.push({ type: "text", text: `${L.nombreFotoOpcion(i, k, varios ? f.c.color : "")}:` }, imagen(f.chica)));
   });
   contenido.push({ type: "text", text: L.textoComparar(e) });
-  try {
-    const r = await ia.beta.messages.create({
-      model: env.MODELO,
-      max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: L.instruccionesComparar(),
-      output_config: { effort: "low", format: { type: "json_schema", schema: L.ESQUEMA_COMPARAR } },
-      messages: [{ role: "user", content: contenido }]
-    });
-    const textos = (r.content || []).filter(b => b.type === "text");
-    let datos = null;
-    try { datos = r.stop_reason === "refusal" ? null : JSON.parse(textos.length ? textos[textos.length - 1].text : ""); } catch (x) { datos = null; }
-    return { datos, usd: L.costo(r.usage) };
-  } catch (x) {
-    console.log("IA (catálogo):", x && x.status, x && x.message);
-    return { datos: null, usd: 0 };
-  }
+  return mirar(env, ia, { system: L.instruccionesComparar(), esquema: L.ESQUEMA_COMPARAR, contenido, que: "catálogo" });
+}
+// La foto elegida, en grande (la tienda puede tener una mejor que la que se miró).
+async function enGrande(env, f) {
+  const g = f.url !== f.ver ? await fotoDeTienda(f.url, `${new URL(f.c.url).origin}/`) : null;
+  return achicar(env, g || f, LADO_CATALOGO);
 }
 async function catalogo(env, cuerpo) {
   const e = L.entradaCatalogo(cuerpo);
   if (!e) return [400, { error: "datos", mensaje: "Hace falta la foto de la prenda o el código de su etiqueta." }];
-  const r = await buscar(env, {
-    system: L.instruccionesCatalogo(), texto: [e.foto, e.etiqueta].filter(Boolean).map(imagen).concat([{ type: "text", text: L.textoCatalogo(e) }]),
-    busquedas: L.herramientasCatalogo, herramienta: L.herramientaCatalogo(), que: "buscar esa prenda", sinFicha: "La IA no pudo terminar la búsqueda. Intenta de nuevo."
-  });
-  if (r.cuerpo) return [r.status, r.cuerpo];
-  const c = L.limpiarCatalogo(r.ficha, L.urlsDe(r.contenido), e), n = c.opciones.length;
-  // Con pocas opciones, más fotos de cada una (así aparece la de la prenda sola).
-  const fotos = await Promise.all(c.opciones.map(o => fotosDeOpcion(o, n === 1 ? 6 : n === 2 ? 4 : 3).catch(() => [])));
-  const chicas = await Promise.all(fotos.map(fs => Promise.all(fs.map(f => achicar(env, f, LADO_MIRAR)))));
-  // Una que no se pudo achicar no se le muestra a la IA (ni se ofrece).
-  chicas.forEach((cs, i) => { fotos[i] = fotos[i].filter((f, k) => cs[k]); chicas[i] = cs.filter(Boolean); });
-  const cuantas = chicas.map(cs => cs.length);
-  let usd = r.usd, ve = null;
-  if (cuantas.some(Boolean)) {
-    const x = await comparar(env, r.ia, e, c.opciones, chicas);
-    usd += x.usd;
-    ve = x.datos;
+  const tope = topado(await estadoGasto(env));
+  if (tope) return [tope.status, tope.cuerpo];
+  const ia = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  let usd = 0, nota = "";
+  if (e.etiqueta && !e.codigo) {
+    const r = await mirar(env, ia, { system: L.instruccionesEtiqueta(), esquema: L.ESQUEMA_ETIQUETA, contenido: [imagen(e.etiqueta), { type: "text", text: "¿Qué marca y qué código dice?" }], que: "etiqueta" });
+    if (r.fallo) { const [status, error, mensaje] = errorIA(r.fallo, "leer la etiqueta"); return [status, { error, mensaje }]; }
+    const l = L.limpiarEtiqueta(r.datos);
+    usd += r.usd;
+    e.codigo = l.codigo;
+    e.marca = e.marca || l.marca;
   }
-  ve = L.limpiarComparar(ve, cuantas);
-  const opciones = await Promise.all(c.opciones.map(async (o, i) => {
-    const f = ve[i].es !== "otra" || o.exacta ? fotos[i][ve[i].foto] : null;
-    return { nombre: o.nombre, color: o.color, codigo: o.codigo, tela: o.tela, tienda: o.tienda, url: o.url, exacta: o.exacta, es: ve[i].es, porque: ve[i].porque, sola: ve[i].sola, foto: f ? await achicar(env, f, LADO_CATALOGO) : null };
+  let ops = await directo(e), fotos = ops.length ? await fotosDe(env, ops, e) : [];
+  if (!fotos.some(fs => fs.length)) {
+    const r = await buscar(env, {
+      system: L.instruccionesCatalogo(), texto: [e.foto].filter(Boolean).map(imagen).concat([{ type: "text", text: L.textoCatalogo(e) }]),
+      busquedas: basica => L.herramientasCatalogo(basica, e), herramienta: L.herramientaCatalogo(), simple: true, que: "buscar esa prenda", sinFicha: "La IA no pudo terminar la búsqueda. Intenta de nuevo."
+    });
+    if (r.cuerpo) return [r.status, usd > 0 ? Object.assign({}, r.cuerpo, { gasto: await sumarGasto(env, usd) }) : r.cuerpo];
+    usd += r.usd;
+    const x = L.limpiarCatalogo(r.ficha, L.urlsDe(r.contenido), e);
+    e.marca = x.marca;
+    e.codigo = x.codigo;
+    nota = x.nota;
+    ops = L.juntarRepetidas(await Promise.all(x.opciones.map(o => conPagina(o, x.marca, e.prenda.grupo))));
+    fotos = await fotosDe(env, ops, e);
+  }
+  let ve = null;
+  if (fotos.some(fs => fs.length)) {
+    const r = await comparar(env, ia, e, ops, fotos);
+    usd += r.usd;
+    ve = r.datos;
+  }
+  ve = L.limpiarComparar(ve, fotos.map(fs => fs.length));
+  const opciones = await Promise.all(ops.map(async (o, i) => {
+    const v = ve[i], f = v.es !== "otra" || o.exacta ? fotos[i][v.foto] : null, c = f ? f.c : { color: o.color, codigo: o.codigo, url: o.url };
+    return {
+      nombre: o.nombre || v.modelo || `${e.marca} ${o.codigo}`.trim(), color: c.color || o.color, codigo: o.exacta && e.codigo ? e.codigo : c.codigo || o.codigo, tela: o.tela, tienda: L.tiendaDe(c.url), url: c.url,
+      exacta: o.exacta, es: v.es, porque: v.porque, sola: v.sola, foto: f ? await enGrande(env, f) : null
+    };
   }));
-  return [200, { marca: c.marca, codigo: c.codigo, opciones: L.ordenarCatalogo(opciones), nota: c.nota, gasto: await sumarGasto(env, usd), costo: L.redondo(usd) }];
+  return [200, { marca: e.marca, codigo: e.codigo, opciones: L.ordenarCatalogo(opciones), nota, gasto: await sumarGasto(env, usd), costo: L.redondo(usd) }];
 }
 
 // ---- Latidos (D-162) ----

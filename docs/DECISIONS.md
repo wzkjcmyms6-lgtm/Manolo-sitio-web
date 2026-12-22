@@ -3657,3 +3657,32 @@ busca, sigue y avisa. **No se hizo**: buscar todas de una vez (gastaría de más
 y habría que revisarlas igual) ni saltarse los bloqueos de una tienda. Pruebas:
 `ropa-catalogo-motor` 7 (nuevas), `puente-logica` +5, puente +3, E2E
 `ropa-catalogo` (nueva).
+
+**D-185 (2026-12-22) · Ropa: con el código, directo a la tienda (sin buscar), y
+el puente desde Estados Unidos.** Sale de probar D-184 de verdad, desde su
+puente. (1) **Qué tiendas dejan traer la foto** (58 páginas probadas): Gap, Gap
+Factory, Old Navy, Banana Republic, Nike, Uniqlo, Puma, Crocs y Columbia sí;
+Levi's no deja leer su página, pero sus fotos salen con el código. No dejan
+Zara, H&M, Adidas, Tommy, Ralph Lauren, Lacoste, Under Armour, American Eagle,
+Converse, Mango, Pull&Bear, Bershka, Massimo Dutti, Wrangler ni varias que
+revenden: **se respeta**, no se busca cómo saltarlo; de ésas va el modelo con
+su link y el dueño sube la foto. (2) **Directo con el código**: buscar costaba
+15 centavos, 13 solo de la búsqueda. Como esas tiendas ponen el código en la
+dirección, con la marca y el código se abre el producto sin buscar
+(`tiendaDirecta`): **2 centavos y de 5 a 11 segundos**. Por eso la etiqueta se
+lee primero, aparte (medio centavo). El código de Gap está en la etiqueta
+chiquita y empieza con S/ ("S/283106-01": el modelo y el color). (3) **El color
+de la suya**: la página de Gap trae todos los lavados del modelo, cada uno con
+la foto del jean solo; si el código no dice el color, la IA elige el que más se
+parece (`leerProducto`, también con los datos de Nike, Puma, Columbia y
+Uniqlo). (4) **Sin código**: una búsqueda simple y solo en la tienda oficial,
+si es de las que dejan: unos 14 centavos y 26 segundos, con hasta 4 parecidas,
+sin repetir el modelo. Si no tiene marca pero se parece a un modelo muy
+conocido, lo busca y lo ofrece igual (él dice si es); si la tienda que salió no
+deja, la foto se pide a la oficial con el código encontrado. (5) **"Ninguna
+es"** no vuelve a traer las que ya vio.
+(6) **El puente corre cerca de Estados Unidos** (`placement`, gratis): Gap manda
+a otra página a quien entra desde otros países (pasó desde Londres); ahí están
+también la IA y las demás tiendas. Pinterest se comprobó desde ahí. Pruebas:
+`puente-logica` 44, puente 29, E2E `ropa-catalogo` 78; y de verdad, con ropa de
+ejemplo: `puente/README.md`.

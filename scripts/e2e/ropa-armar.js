@@ -27,7 +27,7 @@ const col = (p, c) => p.evaluate(x => Object.fromEntries(window.__fakeStore.colM
 const outfits = p => col(p, "users/test/ropa_outfits");
 const toast = p => txt(p, "#ro-toast .undo-toast-msg");
 const deshacer = async p => { await p.click("#ro-toast .undo-toast-btn"); await p.waitForTimeout(400); };
-const visible = (p, sel) => p.$eval(sel, el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden").catch(() => false);
+const visible = (p, sel) => p.evaluate(s => { const el = document.querySelector(s); return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"; }, sel);   // de una vez: la pantalla se puede volver a pintar
 const sinErrores = p => ok(!p.errores.length, `sin errores de página${p.errores.length ? `: ${p.errores[0]}` : ""}`);
 const clave = ids => [...ids].sort().join("|");
 

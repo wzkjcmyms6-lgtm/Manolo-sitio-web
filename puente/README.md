@@ -38,7 +38,7 @@ perfume y revisada, D-171; 11: los perfumes parecidos con una frase, D-172;
 12: tu año como un libro, D-174; 13: las fotos de la ropa, D-179, y qué llevas
 puesto, D-180; 14: el nombre de cada prenda, D-181, las personas que te
 inspiran, D-182, y la etiqueta tapada, D-183; 15: buscar una prenda en su
-tienda, D-184); la app usa lo nuevo solo si el puente lo tiene.
+tienda, D-184 y D-185); la app usa lo nuevo solo si el puente lo tiene.
 
 **Las fotos de la ropa (versión 13, D-179).** Con dos cosas de la cuenta de
 Cloudflare del dueño, en el plan gratis (al pasarse da error: nunca cobra).
@@ -78,20 +78,32 @@ a 5 centavos.
 
 **Una prenda en el catálogo de su tienda (versión 15, D-184).** `POST
 /catalogo` con `{ marca, codigo, prenda: { grupo, tipo, colores, estampado,
-tela, corte, manga }, foto, etiqueta }` (las fotos, `{ imagen, tipo }`; hace
-falta la foto, el código o la etiqueta). (1) La IA lee la etiqueta si va, busca
-con `web_search` (hasta 3; sin tiendas de imitaciones) y, si hace falta, abre
-una página con `web_fetch` (hasta 2), y llama a `guardar_catalogo` con hasta 4
-productos. (2) Solo quedan las páginas que salieron en la búsqueda
+tela, corte, manga }, foto, etiqueta, no }` (las fotos, `{ imagen, tipo }`; hace
+falta la foto, el código o la etiqueta; `no`: las páginas que ya vio y no eran).
+(1) Si va la etiqueta, la IA lee su marca y su código (`ESQUEMA_ETIQUETA`). (2)
+**Directo** (D-185): con la marca y el código, `tiendaDirecta` arma la página
+(Gap, Gap Factory, Old Navy, Banana Republic, Nike, Puma, Columbia, Uniqlo,
+Crocs) o las fotos (Levi's), sin buscar. (3) Si no salió, la IA la busca con
+`web_search` (hasta 3; sin código, solo en la tienda oficial si es de esas; si
+no, sin tiendas de imitaciones) y llama a `guardar_catalogo` con hasta 4
+productos: solo quedan las páginas que salieron en la búsqueda
 (`limpiarCatalogo`); `exacta` si el código es el de la etiqueta (`mismoCodigo`).
-(3) El puente abre esas páginas como un navegador (9 s como mucho; los primeros
-1,5 MB) y trae sus fotos (`fotosDePagina`: JSON-LD y og:image; de 3 a 6 por
-opción); si una tienda no deja, prueba otra página del mismo producto. (4) La IA
-las compara, chicas (512 px), con la foto de la prenda (`ESQUEMA_COMPARAR`):
-misma, parecida u otra, y cuál sirve para el ropero. Contesta `{ marca, codigo,
+(4) El puente lee la página (9 s como mucho; los primeros 2,6 MB) y saca sus
+colores con sus fotos (`leerProducto`: JSON-LD, lo propio de Gap y de Uniqlo, u
+og:image); si una tienda no deja, prueba en la oficial con el código que
+encontró la búsqueda y, si no, otra página del mismo producto. (5) La
+IA las compara, chicas (hasta 16), con la foto de la prenda
+(`ESQUEMA_COMPARAR`): misma, parecida u otra, en qué color y cuál foto sirve
+para el ropero. Contesta `{ marca, codigo,
 opciones: [{ nombre, color, codigo, tela, tienda, url, exacta, es, porque, sola,
 foto }], nota, gasto, costo }`: la del código primero, "otra" no va, y `foto`
 (1000 px) es null si ninguna tienda dejó. Nada se guarda aquí.
+**Medido** (2026-12-22, con ropa de ejemplo): la etiqueta de un jean Gap → su
+modelo y su lavado, con la foto del jean solo: 11 s y US$ 0,024; la de un
+Levi's: 5 s y US$ 0,019; solo "Gap" y la foto: 26 s y US$ 0,137 (parecidas);
+sin marca, unos zuecos que se ven como los de Crocs: 6 s y US$ 0,108.
+El puente corre cerca de Estados Unidos (`[placement]` en `wrangler.toml`): Gap
+manda a otra página a quien entra desde otros países.
 
 **Personas que me inspiran (versión 14, D-182).** `POST /persona` con una de
 tres cosas: `{ nombre }` (alguien conocido o un personaje: la IA usa lo que sabe

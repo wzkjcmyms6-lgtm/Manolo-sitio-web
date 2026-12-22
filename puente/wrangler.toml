@@ -5,6 +5,11 @@ main = "src/index.js"
 compatibility_date = "2026-11-01"
 keep_vars = true
 
+# Corre cerca de Estados Unidos (D-184): ahí están la IA y las tiendas, y Gap, por
+# ejemplo, manda a otra página a quien entra desde otros países.
+[placement]
+region = "aws:us-east-1"
+
 [vars]
 FIREBASE_PROJECT = "manolo-4c57b"
 ORIGENES = "https://wzkjcmyms6-lgtm.github.io"

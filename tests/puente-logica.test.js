@@ -922,24 +922,37 @@ test("catálogo (D-184): lo que entra, el pedido, las herramientas y las instruc
   const e = L.entradaCatalogo({ marca: " Levi's ", codigo: "  00501-0660<b> ", foto: FOTO_C, etiqueta: FOTO_C, nombre: "Juanito", notas: "secreta", prenda: { grupo: "abajo", tipo: "Jean", colores: ["negro", "raro"], corte: "recto", manga: "corta", estampado: "liso", tela: "Denim", precio: 300 } });
   assert.deepEqual([e.marca, e.codigo, e.foto.tipo, e.etiqueta.tipo], ["Levi's", "00501-0660b", "image/jpeg", "image/jpeg"], "solo letras, números y separadores");
   assert.deepEqual(e.prenda, { grupo: "abajo", tipo: "Jean", colores: ["negro"], estampado: "liso", tela: "Denim", corte: "recto", manga: "" });
-  assert.equal(L.textoCatalogo(e), "Prenda: Jean, negro, corte recto, Denim.\nMarca: Levi's.\nCódigo de la etiqueta: 00501-0660b.\nEn las fotos: la prenda y su etiqueta de adentro.\n\nBúscala en el catálogo de su marca y llama a guardar_catalogo.");
+  assert.equal(L.textoCatalogo(e), "Prenda: Jean, negro, corte recto, Denim.\nMarca: Levi's.\nCódigo de la etiqueta: 00501-0660b.\n\nBúscala en el catálogo de su marca y llama a guardar_catalogo.");
+  assert.equal(L.entradaCatalogo({ codigo: "S/283106-01", prenda: {} }).codigo, "283106-01", "el S/ de Gap no es del código");
+  const no = L.entradaCatalogo({ codigo: "1", no: ["https://www.gap.com/p/1", "http://mala.com", "x"], prenda: {} });
+  assert.deepEqual(no.no, ["https://www.gap.com/p/1"]);
+  assert.match(L.textoCatalogo(no), /\nYa vio estas páginas y no son: https:\/\/www\.gap\.com\/p\/1\n/);
   assert.ok(!/Juanito|secreta|300/.test(L.textoCatalogo(e)));
   assert.equal(L.entradaCatalogo({ marca: "Gap", prenda: { grupo: "abajo" } }), null, "sin foto, ni código, ni etiqueta: no se busca");
   assert.ok(L.entradaCatalogo({ codigo: "485310", prenda: {} }), "con el código alcanza");
   const solo = L.textoCatalogo(L.entradaCatalogo({ foto: FOTO_C, prenda: { grupo: "zapatos", tipo: "Zapatillas", colores: ["blanco"] } }));
-  assert.equal(solo, "Prenda: Zapatillas, blanco.\nEn la foto: la prenda.\n\nBúscala en el catálogo de su marca y llama a guardar_catalogo.");
-  const [b, f] = L.herramientasCatalogo(false);
-  assert.deepEqual([b.type, b.max_uses, f.type, f.max_uses], ["web_search_20260209", 3, "web_fetch_20260209", 2]);
-  assert.ok(b.blocked_domains.includes("aliexpress.com") && !f.blocked_domains, "sin imitaciones");
-  assert.equal(L.herramientasCatalogo(true)[0].type, "web_search_20250305");
+  assert.equal(solo, "Prenda: Zapatillas, blanco.\n\nBúscala en el catálogo de su marca y llama a guardar_catalogo.");
+  const hs = L.herramientasCatalogo(true, { marca: "Zara", codigo: "" });
+  assert.deepEqual([hs.length, hs[0].type, hs[0].max_uses], [1, "web_search_20250305", 3], "solo buscar: las páginas las abre el puente");
+  assert.ok(hs[0].blocked_domains.includes("aliexpress.com") && !hs[0].allowed_domains, "sin imitaciones");
+  const deGap = L.herramientasCatalogo(true, { marca: "GAP", codigo: "" })[0];
+  assert.deepEqual([deGap.allowed_domains, deGap.blocked_domains], [["www.gap.com", "www.gapfactory.com"], undefined], "sin código, en la tienda oficial, si deja traer sus fotos (las dos listas a la vez no se pueden)");
+  assert.ok(!L.herramientasCatalogo(true, { marca: "Gap", codigo: "1" })[0].allowed_domains, "con el código que no salió directo, en todo internet");
+  assert.equal(L.herramientasCatalogo(false)[0].type, "web_search_20260209");
   const h = L.herramientaCatalogo();
   assert.deepEqual([h.name, h.strict], ["guardar_catalogo", true]);
   const item = h.input_schema.properties.opciones.items;
   assert.deepEqual(item.required.slice().sort(), Object.keys(item.properties).sort(), "estricto: todo es obligatorio");
   const i = L.instruccionesCatalogo();
-  assert.match(i, /RN o CA \(es del fabricante\)/);
+  assert.match(i, /Estas no dejan leer su foto: zara\.com, hm\.com, adidas\.com/);
+  assert.match(L.instruccionesEtiqueta(), /RN, CA o WPL \(son del fabricante\)/);
+  assert.match(L.instruccionesEtiqueta(), /Lo que no se lee con claridad, vacío: no adivines/);
+  assert.deepEqual(L.limpiarEtiqueta({ marca: " Gap ", codigo: "S/ 709193-00" }), { marca: "Gap", codigo: "709193-00" });
+  assert.deepEqual(L.limpiarEtiqueta(null), { marca: "", codigo: "" });
+  assert.deepEqual(L.ESQUEMA_COMPARAR.properties.opciones.items.required.slice().sort(), Object.keys(L.ESQUEMA_COMPARAR.properties.opciones.items.properties).sort());
   assert.match(i, /No inventes nada: las direcciones, tal cual salieron en la búsqueda/);
-  assert.match(i, /Si no te dieron la marca, dila solo si se lee o si el modelo es inconfundible/);
+  assert.match(i, /Si no te dieron la marca: vale la que se lee en la foto, o la del modelo muy conocido al que se parece/);
+  assert.match(i, /Si es una prenda cualquiera, sin nada que la distinga, no adivines/);
   assert.ok(!/Manolo/.test(i + L.instruccionesComparar()));
   assert.match(L.instruccionesComparar(), /No digas nada de las personas de las fotos/);
 });
@@ -954,7 +967,7 @@ test("catálogo (D-184): solo páginas que salieron en la búsqueda; la del cód
   const L = await cargar();
   const urls = [{ url: "https://www.levi.com/US/en_US/p/005010660?srsltid=abc" }, { url: "https://www.langstons.com/levis-501-black.html" }, { url: "https://www.gap.com/browse/product.do?pid=786895" }, { url: "https://www.gap.com/browse/product.do?pid=819571" }];
   const op = o => Object.assign({ nombre: "501 Original", color: "Black", codigo: "", tela: "Algodón", url: "", otras: [], imagen_url: "" }, o);
-  const e = { marca: "Levi's", codigo: "00501-0660" };
+  const e = { marca: "Levi's", codigo: "00501-0660", no: [] };
   const c = L.limpiarCatalogo({ marca: "", codigo: "otro", nota: "", opciones: [
     op({ url: "https://levi.com/US/en_US/p/005010660/", otras: ["https://www.langstons.com/levis-501-black.html", "https://inventada.com/x"] }),
     op({ nombre: "505 Regular", url: "https://www.levi.com/US/en_US/p/005050260" }),
@@ -967,33 +980,87 @@ test("catálogo (D-184): solo páginas que salieron en la búsqueda; la del cód
   assert.deepEqual(c.opciones[0].paginas, ["https://www.levi.com/US/en_US/p/005010660?srsltid=abc", "https://www.langstons.com/levis-501-black.html"], "la dirección, como salió en la búsqueda");
   assert.equal(c.opciones[1].imagenUrl, "");
   // El código que leyó de la etiqueta también sirve; sin código, ninguna es exacta.
-  assert.equal(L.limpiarCatalogo({ codigo: "00501-0660", opciones: [op({ url: urls[0].url })] }, urls, { marca: "", codigo: "" }).opciones[0].exacta, true);
-  assert.equal(L.limpiarCatalogo({ codigo: "", opciones: [op({ url: urls[0].url, codigo: "00501-0660" })] }, urls, { marca: "", codigo: "" }).opciones[0].exacta, false);
+  assert.equal(L.limpiarCatalogo({ codigo: "00501-0660", opciones: [op({ url: urls[0].url })] }, urls, { marca: "", codigo: "", no: [] }).opciones[0].exacta, true);
+  assert.equal(L.limpiarCatalogo({ codigo: "", opciones: [op({ url: urls[0].url, codigo: "00501-0660" })] }, urls, { marca: "", codigo: "", no: [] }).opciones[0].exacta, false);
+  assert.deepEqual(L.limpiarCatalogo({ codigo: "", opciones: [op({ url: urls[0].url }), op({ url: urls[1].url })] }, urls, { marca: "", codigo: "", no: ["https://levi.com/US/en_US/p/005010660"] }).opciones.map(o => o.tienda), ["langstons.com"], "la que ya vio y no era, no vuelve");
   assert.deepEqual(L.limpiarCatalogo(null, urls, e).opciones, []);
 });
 
-test("catálogo (D-184): las fotos de la página de un producto", async () => {
+test("catálogo (D-184): con la marca y el código, varias tiendas se abren directo, sin buscar", async () => {
   const L = await cargar();
-  const ld = x => `<script type="application/ld+json">${JSON.stringify(x)}</script>`;
-  const og = '<meta property="og:image" content="https://img.tienda.com/og.jpg?a=1&amp;b=2">';
-  const base = "https://www.tienda.com/p/0685816002.html";
-  assert.deepEqual(L.fotosDePagina(`<head>${og}</head>${ld({ "@type": "Product", image: ["//img.tienda.com/1.jpg", { url: "http://img.tienda.com/2.jpg" }] })}`, base), ["https://img.tienda.com/1.jpg", "https://img.tienda.com/2.jpg", "https://img.tienda.com/og.jpg?a=1&b=2"]);
-  assert.deepEqual(L.fotosDePagina(og, base), ["https://img.tienda.com/og.jpg?a=1&b=2"], "sin datos del producto, la principal");
-  const grupo = { "@graph": [{ "@type": "BreadcrumbList" }, { "@type": "ProductGroup", image: "https://img.tienda.com/grupo.jpg", hasVariant: [{ "@type": "Product", sku: "0685816001", image: "https://img.tienda.com/blanca.jpg" }, { "@type": "Product", sku: "0685816002", image: "https://img.tienda.com/negra.jpg" }] }] };
-  assert.deepEqual(L.fotosDePagina(ld(grupo), base).slice(0, 2), ["https://img.tienda.com/negra.jpg", "https://img.tienda.com/grupo.jpg"], "la del color de esa página, primero");
-  assert.deepEqual(L.fotosDePagina('<script type="application/ld+json">{roto</script>' + ld({ "@type": "Product", image: "/f.png" }), base), ["https://www.tienda.com/f.png"], "uno roto no corta los demás");
-  assert.equal(L.fotosDePagina(ld({ "@type": "Product", image: Array.from({ length: 20 }, (x, i) => `https://img.tienda.com/${i}.jpg`) }), base).length, 6);
-  assert.deepEqual(L.fotosDePagina("", base), []);
+  const d = (m, c) => { const x = L.tiendaDirecta(m, c); return x && [x.codigo, x.paginas[0] || x.fotos[0]]; };
+  // Gap: 6 cifras y el color; en la página, un 2 al final (Gap Factory, un 1).
+  assert.deepEqual(L.tiendaDirecta("Gap", "S/283106-01").paginas, ["https://www.gap.com/browse/product.do?pid=283106012", "https://www.gap.com/browse/product.do?pid=283106", "https://www.gapfactory.com/browse/product.do?pid=283106011", "https://www.gapfactory.com/browse/product.do?pid=283106"]);
+  assert.deepEqual(d("GAP", "283106"), ["283106", "https://www.gap.com/browse/product.do?pid=283106"]);
+  assert.deepEqual(d("Old Navy", "742837-11-2"), ["74283711", "https://oldnavy.gap.com/browse/product.do?pid=742837112"]);
+  assert.deepEqual(d("Nike", "cw2288 111"), ["CW2288-111", "https://www.nike.com/t/x/CW2288-111"]);
+  assert.deepEqual(d("", "CW2288-111"), ["CW2288-111", "https://www.nike.com/t/x/CW2288-111"], "sin marca, solo si el código no se confunde con otro");
+  assert.deepEqual(d("Puma", "399781 03"), ["399781-03", "https://us.puma.com/us/en/pd/x/399781?swatch=03"]);
+  assert.deepEqual(d("Columbia", "1577671"), ["1577671", "https://www.columbia.com/p/x-1577671.html"]);
+  assert.deepEqual(d("Uniqlo", "422992"), ["422992", "https://www.uniqlo.com/us/en/products/E422992-000/00"]);
+  // Levi's: sus fotos salen con el código, y el link es para abrirla.
+  const l = L.tiendaDirecta("Levi’s", "00501-0193");
+  assert.deepEqual([l.codigo, l.url, l.paginas.length, l.fotos.length], ["00501-0193", "https://www.levi.com/US/en_US/p/005010193", 0, 5]);
+  assert.match(l.fotos[0], /MB_00501-0193_GLO_CL_FV/);
+  assert.deepEqual(L.tiendaDirecta("Levi's", "00501-0193", "abajo").fotos.map(u => (u.match(/(MB|WB|MT|WT|pdp)/) || [])[0]), ["MB", "WB", "pdp"], "un pantalón: solo las de abajo");
+  assert.match(L.tiendaDirecta("Crocs", "10001-100").fotos[0], /10001_100_/);
+  assert.deepEqual([["Gap", "https://www.gap.com/x"], ["Gap", "https://oldnavy.gap.com/x"], ["Crocs", "https://crocs.com/p"], ["Nike", "https://nonike.com/p"], ["", "https://www.gap.com/x"]].map(([m, u]) => L.esOficial(m, u)), [true, true, true, false, false]);
+  [["Zara", "5585/377/427"], ["Adidas", "IM9678"], ["", "283106"], ["Gap", "54023"], ["Gap", ""], ["Shein", "CW2288-111"]].forEach(([m, c]) => assert.equal(L.tiendaDirecta(m, c), null, `${m} ${c}`));
+});
+
+test("catálogo (D-184): lo que dice la página de un producto: sus colores, con sus fotos", async () => {
+  const L = await cargar();
+  const ld = x => `<script type="application/ld+json">${JSON.stringify(x)}</script>`, fotos = c => c.fotos.map(f => f.url);
+  const og = '<meta property="og:image" content="https://img.tienda.com/og.jpg?a=1&amp;b=2">', base = "https://www.tienda.com/p/0685816002.html";
+  // Un solo producto.
+  const uno = L.leerProducto(`<head>${og}</head>${ld({ "@type": "Product", name: "Remera &amp; más", color: "Black", mpn: "0685816002", image: ["//img.tienda.com/1.jpg", { url: "http://img.tienda.com/2.jpg" }, "//img.tienda.com/1.jpg"] })}`, base);
+  assert.deepEqual([uno.nombre, uno.colores.length, uno.colores[0].color, uno.colores[0].codigo, uno.colores[0].url], ["Remera & más", 1, "Black", "0685816002", base]);
+  assert.deepEqual(fotos(uno.colores[0]), ["https://img.tienda.com/1.jpg", "https://img.tienda.com/2.jpg"]);
+  assert.deepEqual(L.leerProducto(`${og}<title>Polera | Tienda</title>`, base), { nombre: "Polera | Tienda", colores: [{ color: "", codigo: "", url: base, fotos: [{ url: "https://img.tienda.com/og.jpg?a=1&b=2", ver: "https://img.tienda.com/og.jpg?a=1&b=2" }] }] }, "sin datos del producto, la foto principal");
+  // Con variantes: una fila por color (no por talla), la de esa página primero.
+  const v = (color, cod, foto, url) => ({ "@type": "Product", color, mpn: cod, image: foto, offers: { url } });
+  const grupo = L.leerProducto('<script type="application/ld+json">{roto</script>' + ld({ "@graph": [{ "@type": "BreadcrumbList" }, { "@type": "ProductGroup", name: "Zapa", productGroupID: "399781", hasVariant: [v("Blanco", undefined, "https://i.com/b.jpg", "https://www.tienda.com/x/399781?swatch=39"), v("Negro", undefined, "https://i.com/n.jpg", "/x/399781?swatch=03"), v("Negro", undefined, "https://i.com/n.jpg", "/x/399781?swatch=03&size=8")] }] }), "https://www.tienda.com/x/399781?swatch=03");
+  assert.deepEqual(grupo.colores.map(c => [c.color, c.codigo, c.fotos.length]), [["Negro", "399781-03", 1], ["Blanco", "399781-39", 1]]);
+  assert.deepEqual(L.delCodigo(grupo.colores, "399781-39").map(c => c.color), ["Blanco"]);
+  assert.equal(L.delCodigo(grupo.colores, "399781").length, 2, "sin el color, todos");
+  assert.deepEqual(L.delCodigo(grupo.colores, "111111-39"), [], "la página de otro producto");
+  // Gap: los colores y las fotos van sueltos en la página; la última es la de la prenda sola.
+  const f = (id, k, n) => `\\"${id}_${k}\\":{\\"large\\":\\"/webcontent/00/cn${n}.jpg\\",\\"small\\":\\"/webcontent/00/cn9.jpg\\",\\"xlarge\\":\\"/webcontent/00/cn${n}0.jpg\\"}`;
+  const color = (id, n) => `<div id="${id}" class="pdp-color-picker-swatch-container"><input aria-label="color ${n}"/></div>`;
+  const gap = L.leerProducto(ld({ "@type": "Product", name: "Straight Jeans", productID: "709193002", color: "Medium wash", image: "/webcontent/00/cn1.jpg" }) + color("709193002", "Medium wash") + color("786895002", "Worn dark, Out of Stock") + [f("786895002", "main", 11), f("786895002", "AV1", 12), f("786895002", "AV2", 13), f("786895002", "AV6", 14), f("709193002", "main", 1), f("598134002", "main", 5)].join(","), "https://www.gap.com/browse/product.do?pid=709193");
+  assert.deepEqual(gap.colores.map(c => [c.color, c.codigo, c.url]), [["Medium wash", "709193002", "https://www.gap.com/browse/product.do?pid=709193002"], ["Worn dark", "786895002", "https://www.gap.com/browse/product.do?pid=786895002"]], "ni los de otro modelo que recomienda");
+  assert.deepEqual(gap.colores[1].fotos[0], { url: "https://www.gap.com/webcontent/00/cn140.jpg", ver: "https://www.gap.com/webcontent/00/cn14.jpg" });
+  assert.deepEqual(L.delCodigo(gap.colores, "78689500").map(c => c.color), ["Worn dark"]);
+  const uq = L.leerProducto('<title>Tee</title>"displayCode":"09","name":"BLACK" https://image.uniqlo.com/UQ/ST3/us/imagesgoods/422992/item/usgoods_09_422992_3x4.jpg https://image.uniqlo.com/UQ/ST3/us/imagesgoods/111111/item/usgoods_01_111111_3x4.jpg', "https://www.uniqlo.com/us/en/products/E422992-000/00");
+  assert.deepEqual(uq.colores.map(c => [c.color, c.codigo]), [["BLACK", "422992-09"]]);
+  assert.deepEqual(L.leerProducto("", base), { nombre: "", colores: [] });
+});
+
+test("catálogo (D-184): el nombre para el ropero, y qué fotos se miran", async () => {
+  const L = await cargar();
+  [["Nike Air Force 1 '07 Men's Shoes", "Nike", "Air Force 1 '07"], ["Regular Jeans For Men", "Old Navy", "Regular Jeans"], ["Suede Classic Men's Sneakers", "Puma", "Suede Classic"], ["Unisex Crew Neck T-Shirt | UNIQLO US", "Uniqlo", "Crew Neck T-Shirt"], ["Men's Shoes", "Nike", "Shoes"], ["Straight Jeans", "", "Straight Jeans"]].forEach(([n, m, x]) => assert.equal(L.nombreModelo(n, m), x));
+  const col = (color, n) => ({ color, codigo: color, url: "https://t.com", fotos: Array.from({ length: n }, (x, i) => ({ url: `${color}${i}`, ver: `${color}${i}` })) });
+  const van = (cs, max, c, p) => L.repartirFotos(cs, max, c, p).map(f => f.url);
+  assert.deepEqual(van([col("Rinse", 6)], 4, ""), ["Rinse0", "Rinse1", "Rinse2", "Rinse3"], "un color: varias");
+  assert.deepEqual(van([col("Rinse", 6), col("Brown", 6)], 12, ""), ["Rinse0", "Rinse1", "Brown0"], "varios: la mejor de cada uno, y del primero dos");
+  assert.deepEqual(van([col("Rinse", 6), col("Brown", 6), col("Black", 1)], 2, "Black"), ["Black0", "Rinse0"], "el que dijo la IA, primero");
+  // El mismo modelo dos veces (otro color): una sola opción, con los dos colores adelante.
+  const m = (n, ...cs) => ({ nombre: n, colores: cs.map(x => col(x, 1)) }), junta = L.juntarRepetidas([m("A", "Rinse", "Brown", "Black"), m("A otra vez", "Black", "Rinse"), m("B", "Khaki"), { nombre: "sin página", colores: [] }]);
+  assert.deepEqual(junta.map(o => [o.nombre, o.colores.map(x => x.color).join()]), [["A", "Rinse,Black,Brown"], ["B", "Khaki"], ["sin página", ""]]);
+  assert.deepEqual(van([col("Brown", 1), col("", 1), col("PUMA Black", 1)], 2, "", { colores: ["negro"] }), ["PUMA Black0", "Brown0"], "si no entran todos, los que pueden ser");
 });
 
 test("catálogo (D-184): lo que vio la IA en las fotos, y en qué orden se ofrecen", async () => {
   const L = await cargar();
   const ve = L.limpiarComparar({ opciones: [{ n: 2, es: "misma", foto: "b", sola: true, porque: "Igual." }, { n: 1, es: "otra", foto: "", sola: false, porque: "Es azul." }, { n: 9, es: "misma", foto: "a", sola: true, porque: "" }] }, [3, 2, 1, 0]);
-  assert.deepEqual(ve.map(v => [v.es, v.foto, v.sola]), [["otra", -1, false], ["misma", 1, true], ["parecida", 0, false], ["parecida", -1, false]]);
+  assert.deepEqual(ve.map(v => [v.es, v.foto, v.sola, v.modelo]), [["otra", -1, false, ""], ["misma", 1, true, ""], ["parecida", 0, false, ""], ["parecida", -1, false, ""]]);
+  assert.equal(L.limpiarComparar({ opciones: [{ n: 1, es: "misma", foto: "a", modelo: " 501 Original " }] }, [2])[0].modelo, "501 Original");
+  assert.equal(L.textoOpcion({ nombre: "", marca: "Levi's", codigo: "00501-0193" }, 0), "Opción 1: sin nombre (Levi's 00501-0193).");
   assert.equal(L.limpiarComparar({ opciones: [{ n: 1, es: "misma", foto: "f" }] }, [2])[0].foto, -1, "una letra que no existe");
   const o = (id, x) => Object.assign({ id, exacta: false, es: "parecida", foto: {} }, x);
   const orden = L.ordenarCatalogo([o("parecida"), o("otra", { es: "otra" }), o("sinfoto", { foto: null }), o("misma", { es: "misma" }), o("codigo", { exacta: true, es: "misma" }), o("codigo-otra", { exacta: true, es: "otra" })]);
   assert.deepEqual(orden.map(x => x.id), ["codigo", "codigo-otra", "misma", "parecida", "sinfoto"], "la del código primero; otra, no se ofrece; sin foto, al final");
-  assert.equal(L.nombreFotoOpcion(1, 2), "2c");
+  assert.deepEqual(L.ordenarCatalogo([o("a", { url: "https://t.com/1" }), o("b", { url: "https://t.com/1", es: "misma" }), o("c", { url: "https://t.com/2" })]).map(x => x.id), ["b", "c"], "dos veces la misma página, una");
+  assert.deepEqual([L.nombreFotoOpcion(1, 2), L.nombreFotoOpcion(0, 11, "Rinse")], ["2c", "1l (Rinse)"]);
   assert.match(L.textoComparar({ foto: null, prenda: { grupo: "abajo", tipo: "Jean", colores: [] } }), /No hay foto de la persona/);
 });

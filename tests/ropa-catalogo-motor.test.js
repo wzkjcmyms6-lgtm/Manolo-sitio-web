@@ -11,14 +11,16 @@ const FOTO = { tipo: "image/jpeg", imagen: "A".repeat(300) };
 const op = x => Object.assign({ nombre: "501 original", color: "black", codigo: "00501-0660", tela: "algodón", tienda: "levi.com", url: "https://www.levi.com/US/en_US/p/005010660", exacta: true, es: "misma", porque: "mismo corte.", sola: true, foto: FOTO }, x);
 
 test("el código, sin lo que va delante", () => {
-  [["STYLE # 485310-01", "485310-01"], ["Ref. 5585/377/427", "5585/377/427"], ["pc9 00501-0660", "00501-0660"], [" cw2288-111 ", "CW2288-111"], ["Art: IM9678", "IM9678"], ["# 422992", "422992"], ["", ""], ["Nº 12345", "12345"]]
+  [["STYLE # 485310-01", "485310-01"], ["Ref. 5585/377/427", "5585/377/427"], ["pc9 00501-0660", "00501-0660"], [" cw2288-111 ", "CW2288-111"], ["Art: IM9678", "IM9678"], ["# 422992", "422992"], ["", ""], ["Nº 12345", "12345"], ["S/283106-01", "283106-01"], ["s / 283106", "283106"], ["S1234", "S1234"]]
     .forEach(([a, b]) => assert.equal(C.codigo(a), b, a));
+  assert.deepEqual(["Gap", "nike", "Otra", ""].map(C.ejemplo), ["S/283106-01", "CW2288-111", "00501-0660", "00501-0660"], "el ejemplo, de esa marca");
 });
 
 test("lo que va al puente: qué es y su marca; ni notas, ni precio, ni talla", () => {
   const x = C.pedido(JEAN, { marca: "levis", codigo: "style 00501-0660" });
   assert.deepEqual(x, { marca: "Levi's", codigo: "00501-0660", prenda: { grupo: "abajo", tipo: "Jean", colores: ["negro"], estampado: "liso", tela: "", corte: "recto", manga: "" } });
   assert.ok(!/secreta|300|32|MINI|j1/.test(JSON.stringify(x)));
+  assert.deepEqual(C.pedido(JEAN, { no: ["https://www.gap.com/p/1", "http://x.com", null] }).no, ["https://www.gap.com/p/1"], "las que ya vio y no eran");
 });
 
 test("lo que contesta, limpio: con nombre y link; hasta 4", () => {

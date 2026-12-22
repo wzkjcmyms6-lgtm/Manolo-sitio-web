@@ -3,11 +3,12 @@
 // la marca, que la IA busque cómo se ve en el catálogo de esa tienda". En la
 // ficha de cada prenda: su marca y el código de la etiqueta de adentro (lo
 // escribes o le sacas foto); la IA la busca y muestra lo que encontró al lado de
-// tu foto. Con el código sale la exacta; sin él, hasta 4 parecidas. Nada cambia
+// tu foto. Con el código sale la exacta (en Gap, Levi's, Nike y otras, directo y
+// casi gratis); sin él, hasta 4 parecidas. Nada cambia
 // hasta que tocas "Es esta" (con Deshacer): queda la foto del catálogo (la tuya
 // sigue guardada), el nombre del modelo y su link. Si una tienda no deja traer
 // su foto, se abre su página y la subes tú. Solo busca cuando lo pides (cuesta
-// unos centavos). Si cierras mientras busca, sigue y te avisa.
+// entre 2 y 15 centavos de dólar). Si cierras mientras busca, sigue y te avisa.
 // window.RopaCatalogo: disponible(), enFicha(p) (lo pinta js/ropa.js), abrir(
 // id, desde).
 // Lógica: js/ropa-catalogo-motor.js; la foto: js/ropa-foto.js (delCatalogo); la
@@ -26,7 +27,7 @@ const refrescar = () => { if (enPrenda()) A().renderFicha(); };
 const H = () => A().hoja("rcg-hoja");
 
 const trabajos = new Map();   // id de la prenda → { estado: "buscando" | "listo", pedido, res }
-let f = null;                 // lo que se está llenando: { id, marca, codigo, etiqueta (registro), error }
+let f = null;                 // lo que se está llenando: { id, marca, codigo, etiqueta (registro), error, antes (lo que ya viste y no era: { marca, codigo, no }) }
 let abierta = "";             // de qué prenda es la hoja
 const mirando = id => abierta === id && H().abierta();
 
@@ -73,18 +74,18 @@ function formulario(desde, foco) {
   h.mostrar("Buscarla en la tienda", `<form class="rin-form rcg-form" novalidate>
     <div class="rcg-mia">${miaHTML(p)}<b>${esc(M.titulo(p))}</b></div>
     <label class="rd-campo">Marca<input class="lib-input" name="marca" maxlength="40" list="rcg-marcas" value="${esc(f.marca)}" placeholder="Por ejemplo: Gap" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false"><datalist id="rcg-marcas">${marcas.map(m => `<option value="${esc(m)}">`).join("")}</datalist></label>
-    <label class="rd-campo">Código de la etiqueta (si lo tienes)<input class="lib-input" name="codigo" maxlength="40" value="${esc(f.codigo)}" placeholder="Por ejemplo: 00501-0660" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
+    <label class="rd-campo">Código de la etiqueta (si lo tienes)<input class="lib-input" name="codigo" maxlength="40" value="${esc(f.codigo)}" placeholder="Por ejemplo: ${esc(C.ejemplo(f.marca))}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
     ${f.etiqueta ? `<div class="rcg-etq"><img src="${esc(f.etiqueta.mini)}" alt="La etiqueta"><span>${icono("check")}Leeré el código de aquí</span><button type="button" class="rpu-x" data-rcg="sin-etiqueta" aria-label="Quitar la foto de la etiqueta">${icono("close")}</button></div>`
     : `<label class="lib-btn-sec rcg-sacar">${icono("camera")}<span>O sácale foto a la etiqueta</span><input type="file" accept="image/*" class="lug-oculto" data-rcg-etiqueta aria-label="Foto de la etiqueta de adentro"></label>`}
-    <p class="rd-nota">Está adentro, en la etiqueta chiquita que va detrás de la de lavado (el número que empieza con RN no sirve). Con el código sale la exacta; sin él, te muestro parecidas y tú eliges.</p>
+    <p class="rd-nota">El código está adentro, en la etiqueta chiquita detrás de la de lavado (en Gap empieza con S/; el que dice RN no sirve). Con él sale la exacta; sin él, te muestro parecidas y tú eliges.</p>
     <p class="rin-error" data-rcg-error role="alert"${f.error ? "" : " hidden"}>${esc(f.error)}</p>
     <button type="submit" class="lib-btn rcg-buscar">${icono("search")}Buscar</button>
-    <p class="rd-nota rpe-costo">Cuesta entre 5 y 20 centavos de dólar.</p></form>`, foco);
+    <p class="rd-nota rpe-costo">Cuesta entre 2 y 15 centavos de dólar: con el código, casi siempre 2.</p></form>`, foco);
   if (desde) h.volver = desde;
   preparar(h, p.id);
   h.el.oninput = e => {
     if (!f) return;
-    if (e.target.name === "marca") f.marca = e.target.value;
+    if (e.target.name === "marca") { f.marca = e.target.value; h.el.querySelector("[name=codigo]").placeholder = `Por ejemplo: ${C.ejemplo(f.marca)}`; }
     if (e.target.name === "codigo") f.codigo = e.target.value;
     const x = h.el.querySelector("[data-rcg-error]");
     if (x && !x.hidden) { f.error = ""; x.hidden = true; }
@@ -114,7 +115,10 @@ async function fotoDe(p) {
   return m ? aFoto(await fetch(m).then(x => x.blob()), 900) : null;
 }
 async function buscar() {
-  const p = D.una(f.id), pedido = C.pedido(p, f), etiqueta = f.etiqueta, llenado = f;
+  const p = D.una(f.id), etiqueta = f.etiqueta, llenado = f, a = f.antes;
+  // Con lo mismo que la vez pasada, que no vuelva a traer las que no eran.
+  let pedido = C.pedido(p, f);
+  if (a && !etiqueta && a.marca === pedido.marca && a.codigo === pedido.codigo) pedido = C.pedido(p, Object.assign({}, f, { no: a.no }));
   if (!p.fotos.length && !pedido.codigo && !etiqueta) { f.error = "Escribe el código o sácale foto a la etiqueta."; formulario(null, "[name=codigo]"); return; }
   const t = { estado: "buscando", pedido, res: null };
   trabajos.set(p.id, t);
@@ -181,7 +185,8 @@ function mostrar(p, t, desde) {
     else if (b.dataset.rcg === "otra") {
       trabajos.delete(p.id);
       refrescar();
-      f = { id: p.id, marca: t.pedido.marca || r.marca, codigo: t.pedido.codigo || r.codigo, etiqueta: null, error: "" };
+      const van = C.pedido(p, { marca: t.pedido.marca || r.marca, codigo: t.pedido.codigo || r.codigo });
+      f = { id: p.id, marca: van.marca, codigo: van.codigo, etiqueta: null, error: "", antes: { marca: van.marca, codigo: van.codigo, no: (t.pedido.no || []).concat(r.opciones.map(o => o.url)) } };
       formulario(null, "[name=codigo]");
     }
   };
