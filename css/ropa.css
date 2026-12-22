@@ -69,7 +69,7 @@ body.in-ropa .topbar-ajustes[data-engranaje="ropa"] span { width: 20px; height: 
 .ro-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ro-foto.is-vacia, .ro-ficha-foto.is-vacia { display: grid; place-items: center; color: var(--muted); }
 .ro-foto.is-vacia [data-icon] { width: 38%; height: 38%; }
-.ro-card-t { padding: 0 0.25rem; font-weight: 700; font-size: 0.92rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.ro-card-t { padding: 0 0.25rem; font-weight: 700; font-size: 0.92rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .ro-card-m { display: flex; align-items: center; gap: 0.4rem; padding: 0 0.25rem; color: var(--muted); font-size: 0.8rem; }
 .ro-puntos { display: inline-flex; gap: 3px; }
 .ro-puntos i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); display: block; }
@@ -161,7 +161,8 @@ h1.page-title.ro-ficha-t { margin-bottom: 0.2rem; font-size: 1.7rem; overflow-wr
 .ro-principal { min-height: 44px; margin-bottom: 0.2rem; }
 .ro-principal[hidden] { display: none; }
 .ro-campo legend small { color: var(--muted); font-weight: 400; }
-.ro-cambiar-colores { min-height: 44px; margin: -0.3rem 0 0.4rem; }
+.ro-ficha-links { display: flex; flex-wrap: wrap; gap: 0 1.2rem; margin: -0.3rem 0 0.4rem; }
+.ro-ficha-links .link-btn { min-height: 44px; }
 .ro-quitar { width: 44px; height: 40px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
 .ro-quitar [data-icon] { width: 16px; height: 16px; display: inline-flex; }
 .ro-color-mas [data-icon] { width: 16px; height: 16px; display: inline-flex; }
@@ -515,7 +516,7 @@ button.rof-insp { width: 100%; border: 0; font-family: inherit; font-weight: inh
 .rof-tab-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .rof-tab-foto.is-vacia { display: grid; place-items: center; color: var(--muted); }
 .rof-tab-foto.is-vacia [data-icon] { width: 34%; height: 34%; display: inline-flex; }
-.rof-tab-n { display: block; margin-top: 0.25rem; color: var(--muted); font-size: 0.8rem; line-height: 1.3; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rof-tab-n { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; margin-top: 0.25rem; color: var(--muted); font-size: 0.8rem; line-height: 1.3; text-align: center; overflow: hidden; overflow-wrap: anywhere; }
 .rof-tab-lavar { display: block; color: var(--accent-2); font-size: 0.76rem; text-align: center; }
 .rof-ver > .rof-lista { margin: 0; text-align: center; }
 
@@ -765,7 +766,8 @@ button.rof-insp { width: 100%; border: 0; font-family: inherit; font-weight: inh
 .rid-nueva { display: grid; place-items: center; background: var(--rid-c); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55); }
 .rid-nueva [data-icon] { width: 26px; height: 26px; display: inline-flex; padding: 5px; box-sizing: border-box; border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: #1b1b1b; }
 .rid-asi-n { margin: 0.35rem 0 0.5rem; }
-.rid-pedir { margin-top: 0.6rem; }
+.rid-pedir { width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 48px; margin-top: 0.6rem; }
+.rid-pedir [data-icon] { width: 18px; height: 18px; display: inline-flex; }
 .rid-costo { margin: 0.4rem 0 0; }
 
 /* ---------- Las fotos sin fondo y de tienda (D-179) ----------
@@ -907,3 +909,115 @@ button.rof-insp { width: 100%; border: 0; font-family: inherit; font-weight: inh
 .rof-mifoto { margin: 0 0 0.9rem; display: flex; flex-direction: column; align-items: center; }
 .rof-mifoto img { max-width: 100%; max-height: 52vh; border-radius: 16px; display: block; }
 .rof-mifoto .link-btn { min-height: 44px; }
+
+/* ===== La marca de cada prenda (D-181, js/ropa-marcas.js) ===== */
+.rma-aviso { display: flex; align-items: center; gap: 0.2rem; margin: 0 0 1rem; padding: 0.3rem 0.3rem 0.3rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radio-caja); background: var(--surface); }
+.rma-fila { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.75rem; min-height: 56px; padding: 0.3rem 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.rma-fila:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; border-radius: 10px; }
+.rma-ic { flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 184, 77, 0.12); color: var(--accent-2); }
+.rma-ic [data-icon] { width: 20px; height: 20px; display: inline-flex; }
+.rma-txt { min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; line-height: 1.3; }
+.rma-txt small { color: var(--muted); font-size: 0.85rem; }
+.rma { display: flex; flex-direction: column; align-items: stretch; padding-bottom: calc(0.6rem + env(safe-area-inset-bottom)); }
+.rma-avance { display: flex; align-items: center; gap: 0.7rem; margin: 0 0 0.8rem; color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.rma-avance[hidden] { display: none; }
+.rma-avance span { flex-shrink: 0; }
+.rma-avance .rp-zap-barra { flex: 1 1 auto; margin: 0; }
+.rma-foto { display: flex; justify-content: center; }
+.rma-foto .ro-foto { width: min(210px, 58vw, 32vh); border-radius: 16px; }
+.rma-nombre { margin: 0.7rem 0 0.8rem; text-align: center; font-size: 1.1rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.rma-nombre b { color: var(--accent-2); }
+.rma-chips { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.45rem; margin: 0.8rem 0 0.9rem; min-height: calc(88px + 0.45rem); }
+.rma-chips .lug-chip { min-height: 44px; }
+.rma-ok { width: 100%; }
+.rma-ok:disabled { opacity: 0.5; }
+.rma-bot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.3rem; margin-top: 0.4rem; }
+.rma-bot .link-btn { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 44px; }
+.rma-bot .link-btn[hidden] { display: none; }
+.rma-bot [data-icon] { width: 16px; height: 16px; display: inline-flex; }
+
+/* ===== Personas que me inspiran (D-182, js/ropa-personas.js) ===== */
+.rpe { margin: 0 0 1.2rem; }
+.rpe .ro-sub { display: flex; align-items: center; gap: 0.45rem; }
+.rpe .ro-sub [data-icon] { width: 20px; height: 20px; display: inline-flex; flex-shrink: 0; color: var(--accent-2); }
+.rpe-vacio { padding: 1rem; border: 1px solid var(--border); border-radius: var(--radio-caja); background: var(--surface); }
+.rpe-vacio p { margin: 0 0 0.8rem; line-height: 1.45; }
+.rpe-vacio .lib-btn, .rpe-form .lib-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; }
+.rpe-vacio [data-icon], .rpe-form .lib-btn [data-icon] { width: 18px; height: 18px; display: inline-flex; }
+.rpe-lista { list-style: none; margin: 0 -1.25rem; padding: 0.2rem 1.25rem 0.4rem; display: flex; gap: 0.9rem; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.rpe-lista::-webkit-scrollbar { display: none; }
+.rpe-lista li { flex: 0 0 auto; }
+.rpe-p { width: 84px; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.84rem; font-weight: 600; line-height: 1.25; text-align: center; cursor: pointer; touch-action: manipulation; overflow-wrap: anywhere; }
+.rpe-p > span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rpe-p:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; border-radius: 14px; }
+.rpe-cara { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: rgba(255, 184, 77, 0.16); color: var(--accent-2); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.02em; line-height: 1; }
+.rpe-cara img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; }
+.rpe-cara [data-icon] { width: 15px; height: 15px; display: inline-flex; }
+.rpe-p .rpe-cara { width: 72px; height: 72px; font-size: 1.35rem; }
+.rpe-p.is-mas .rpe-cara { background: transparent; border: 1px dashed var(--border); color: var(--muted); box-sizing: border-box; }
+.rpe-p.is-mas .rpe-cara [data-icon] { width: 26px; height: 26px; }
+.rpe-p.is-mas { color: var(--muted); }
+/* Agregar a alguien */
+.rpe-et { color: var(--muted); font-size: 0.85rem; }
+.rpe-fotos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.55rem; }
+.rpe-fotos li { position: relative; aspect-ratio: 3 / 4; }
+.rpe-fotos img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; display: block; }
+.rpe-foto-mas { width: 100%; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); font-size: 0.84rem; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.rpe-foto-mas [data-icon] { width: 22px; height: 22px; display: inline-flex; color: var(--accent-2); }
+.rpe-foto-mas:focus-within { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.rpe-foto-x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: start end; padding: 5px; border: 0; background: none; color: #ffffff; cursor: pointer; touch-action: manipulation; }
+.rpe-foto-x [data-icon] { width: 24px; height: 24px; box-sizing: border-box; padding: 6px; border-radius: 50%; background: rgba(0, 0, 0, 0.72); display: inline-flex; }
+.rpe-foto-x:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -4px; border-radius: 12px; }
+.rpe-costo { text-align: center; }
+.rpe-espera { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.rpe-espera .rpe-cara { width: 96px; height: 96px; font-size: 1.8rem; margin-bottom: 0.8rem; }
+.rpe-espera .rsp-rueda { display: inline-block; width: 18px; height: 18px; margin: 0 0.5rem 0 0; vertical-align: -3px; }
+/* Una persona */
+.rpe-una { padding-bottom: calc(0.6rem + env(safe-area-inset-bottom)); }
+.rpe-ok { margin: 0 0 0.9rem; }
+.rpe-cab { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; margin: 0 0 0.8rem; }
+.rpe-cab > .rpe-cara { width: 84px; height: 84px; font-size: 1.6rem; }
+.rpe-cab .rd-nota { margin: 0; }
+.rpe-tira { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 0.5rem; width: 100%; }
+.rpe-tira li { flex: 0 1 112px; min-width: 0; }
+.rpe-tira img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; display: block; background: var(--bg-soft); }
+.rpe-resumen { margin: 0 0 0.8rem; line-height: 1.5; }
+.rpe-una .ro-infos { margin-bottom: 0.5rem; }
+.rpe-vestirme { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 48px; margin: 0.5rem 0 1rem; }
+.rpe-vestirme [data-icon] { width: 19px; height: 19px; display: inline-flex; }
+.rpe-trucos { margin: 0 0 1rem; padding-left: 1.15rem; line-height: 1.5; }
+.rpe-filas { list-style: none; margin: 0.3rem 0 0.8rem; padding: 0; }
+.rpe-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.75rem; padding: 0.55rem 0; border-bottom: 1px solid var(--border); }
+.rpe-fila:last-child { border-bottom: 0; }
+.rpe-mia { flex-shrink: 0; width: 56px; height: 56px; border-radius: 12px; display: block; }
+.rpe-mia .ro-foto { width: 100%; height: 100%; border-radius: 12px; }
+.rpe-mia:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.rpe-mia.is-falta { display: grid; place-items: center; border: 1px dashed var(--border); box-sizing: border-box; }
+.rpe-mia.is-falta .ro-puntos i { width: 20px; height: 20px; }
+.rpe-fila.is-casi .rpe-mia { opacity: 0.6; }
+.rpe-fila-t { flex: 1 1 9rem; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.rpe-fila-t small { display: flex; align-items: center; gap: 0.3rem; color: var(--muted); font-size: 0.86rem; }
+.rpe-fila-t small [data-icon] { width: 15px; height: 15px; display: inline-flex; flex-shrink: 0; color: var(--estado-ok); }
+.rpe-fila-b { flex: 1 1 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.2rem; }
+.rpe-bot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.2rem; margin-top: 0.5rem; }
+.rpe-bot .link-btn { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; }
+.rpe-bot [data-icon] { width: 16px; height: 16px; display: inline-flex; }
+.rpe-bot .rpe-borrar { color: var(--muted); }
+.rpe-pie { text-align: center; margin: 0.3rem 0 0; }
+/* En Outfits y con tu estilista: a quién parecerte y de quién sale la idea. */
+.ro-op-chip.rof-de > span { gap: 0.4rem; padding-left: 0.55rem; }
+.ro-op-chip .rpe-cara { display: grid; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 184, 77, 0.16); color: var(--accent-2); font-size: 0.68rem; }
+.rof-oc-nueva.is-on { border-style: solid; border-color: var(--accent-2); background: rgba(255, 184, 77, 0.12); color: var(--accent-2); white-space: normal; text-align: left; line-height: 1.25; padding-top: 0.4rem; padding-bottom: 0.4rem; }
+.rof-idea { gap: 0.55rem; padding-left: 0.5rem; }
+.rof-idea .rpe-caras { display: inline-flex; flex-shrink: 0; }
+.rof-idea .rpe-cara { width: 32px; height: 32px; font-size: 0.78rem; }
+.rof-idea .rpe-cara + .rpe-cara { margin-left: -10px; box-shadow: 0 0 0 2px var(--bg-soft); }
+.rof-idea .rpe-cara img { width: 100%; height: 100%; border-radius: 0; }
+.rof-mezcla { list-style: none; margin: 0; padding: 0; }
+.rof-mezcla label { display: flex; align-items: center; gap: 0.8rem; min-height: 56px; border-bottom: 1px solid var(--border); cursor: pointer; font-weight: 600; }
+.rof-mezcla li:last-child label { border-bottom: 0; }
+.rof-mezcla .rpe-cara { width: 40px; height: 40px; font-size: 0.95rem; }
+.rof-mezcla .rpe-cara [data-icon] { width: 20px; height: 20px; }
+.rof-mezcla label > span:nth-child(2) { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.rof-mezcla input { width: 22px; height: 22px; flex-shrink: 0; margin: 0; accent-color: var(--accent-2); }
+

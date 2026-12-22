@@ -108,11 +108,11 @@ async function conRepaso(browser, base) {
   ok(/^Ideas de tu estilista/.test(await txt(p, "#rin-app .rid-sec")), "arriba de Inspiración: «Ideas de tu estilista»");
   ok(await p.evaluate(() => { const a = document.querySelector("#rin-app .rid-sec"), t = document.querySelector("#rin-app .rin-tablero"); return !!(a && t && (a.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)); }), "antes de tu tablero de Pinterest");
   const xs = await ideas(p);
-  ok(xs.join(" | ") === "Chino beige | Botines cafés | Rompevientos azul marino", `las prendas que sugirió, sin lo que ya tienes (${xs.join(" | ")})`);
+  ok(xs.join(" | ") === "Chino Beige | Botines Cafés | Rompevientos Azul Marino", `las prendas que sugirió, sin lo que ya tienes (${xs.join(" | ")})`);
   const t0 = await txt(p, "#rin-app .rid-idea:nth-child(1)");
   ok(/Aclara tus outfits/.test(t0), "con su porqué");
   ok(await p.$$eval("#rin-app .rid-idea:nth-child(1) .rid-asi li", li => li.length) >= 3 && await p.$("#rin-app .rid-idea:nth-child(1) .rid-asi .rid-nueva"), "«Así lo usarías»: tus prendas y la nueva");
-  ok(/Chino beige \(nuevo\)/.test(await txt(p, "#rin-app .rid-idea:nth-child(1) .rid-asi-n")) && /Botines cafés \(nuevos\)/.test(await txt(p, "#rin-app .rid-idea:nth-child(2) .rid-asi-n")) && !/Jean/.test(await txt(p, "#rin-app .rid-idea:nth-child(1) .rid-asi-n")), "en palabras, con la nueva (y sin otro de abajo)");
+  ok(/Chino Beige \(nuevo\)/.test(await txt(p, "#rin-app .rid-idea:nth-child(1) .rid-asi-n")) && /Botines Cafés \(nuevos\)/.test(await txt(p, "#rin-app .rid-idea:nth-child(2) .rid-asi-n")) && !/Jean/.test(await txt(p, "#rin-app .rid-idea:nth-child(1) .rid-asi-n")), "en palabras, con la nueva (y sin otro de abajo)");
   ok(/Con tu ropa: \d+ outfits? nuevos?/.test(t0), "cuántos outfits nuevos te da");
   const pin = await p.$eval('#rin-app .rid-idea:nth-child(1) a[href*="pinterest.com/search"]', a => [a.getAttribute("href"), a.getAttribute("target")]);
   ok(/q=chino%20beige%20outfit/.test(pin[0]) && pin[1] === "_blank", "«Ver ideas en Pinterest»: una búsqueda (sin conectar tu tablero)");
@@ -122,7 +122,7 @@ async function conRepaso(browser, base) {
   await p.click('#rin-app .rid-idea:nth-child(1) [data-rid="lista"]');
   await p.waitForTimeout(500);
   let deseos = Object.values(await col(p, "users/test/ropa_deseos"));
-  ok(/Chino beige está en tu lista de deseos/.test(await toast(p)) && deseos.length === 1 && deseos[0].origen === "estilista" && /Aclara/.test(deseos[0].nota), "«A mi lista» (de tu estilista, con su porqué)");
+  ok(/Chino Beige está en tu lista de deseos/.test(await toast(p)) && deseos.length === 1 && deseos[0].origen === "estilista" && /Aclara/.test(deseos[0].nota), "«A mi lista» (de tu estilista, con su porqué)");
   ok(/En tu lista/.test(await txt(p, "#rin-app .rid-idea:nth-child(1) .rco-bot")), "y queda «En tu lista»");
   await deshacer(p);
   ok(!Object.keys(await col(p, "users/test/ropa_deseos")).length, "Deshacer");
@@ -133,13 +133,13 @@ async function conRepaso(browser, base) {
   ok(/mirando tu ropero/.test(await txt(p, "#rin-app .rid-sec")), "mientras mira, lo dice");
   await p.waitForSelector("#rin-app .rid-idea", { timeout: 6000 });
   await p.waitForTimeout(300);
-  ok((await ideas(p)).join(" | ") === "Camisa de lino blanca | Chino beige", `las ideas nuevas (${(await ideas(p)).join(" | ")})`);
+  ok((await ideas(p)).join(" | ") === "Camisa de Lino Blanca | Chino Beige", `las ideas nuevas (${(await ideas(p)).join(" | ")})`);
   ok(/tu estilista te dio ideas nuevas/.test(await toast(p)), "y lo dice");
   const c = (pf.pedidos.find(x => x.ruta === "/opinion") || {}).cuerpo;
   ok(c && c.ropero.length === 8 && Array.isArray(c.hechos) && c.hechos.length >= 3 && !JSON.stringify(c.ropero).includes("notas"), "al puente, lo mismo que el repaso de Compras (tu ropa sin notas, los números de Manolo)");
   ok(Object.keys(await col(p, "users/test/ropa_opiniones")).length === 2, "queda guardado (es el mismo repaso)");
   await ir(p, "ropa-compras");
-  ok(/Camisa de lino blanca/.test(await txt(p, "#rco-app .rop-op")), "en Compras, lo mismo");
+  ok(/Camisa de Lino Blanca/.test(await txt(p, "#rco-app .rop-op")), "en Compras, lo mismo");
   sinErrores(p);
   await p.context().close();
 }

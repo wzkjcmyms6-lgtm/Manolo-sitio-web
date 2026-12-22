@@ -109,14 +109,14 @@ async function completo(browser, base) {
   ok(lam.w === 1080 && lam.h === 540 && lam.esq.every(v => v < 40) && lam.num > 20, `las fotos chiquitas, con su número (${lam.w} × ${lam.h})`);
   // La lista.
   const fs1 = await filas(p);
-  ok(/Reconocí 3 prendas\. Revísalas\./.test(await txt(p, H(".rpu-frase"))) && fs1.length === 3 && /Polera negra La reconocí Es otra/.test(fs1[0]) && /Jean azul Creo que es esta/.test(fs1[1]), `la lista para revisar, con qué tan segura está (${fs1.join(" | ")})`);
+  ok(/Reconocí 3 prendas\. Revísalas\./.test(await txt(p, H(".rpu-frase"))) && fs1.length === 3 && /Polera Negra La reconocí Es otra/.test(fs1[0]) && /Jean Azul Creo que es esta/.test(fs1[1]), `la lista para revisar, con qué tan segura está (${fs1.join(" | ")})`);
   ok(await p.$eval(H('[name="rpu-dia"][value="hoy"]'), i => i.checked) && await p.$eval(H('[name="rpu-guardar"]'), i => i.checked) && /Anotar 3 prendas/.test(await txt(p, H('[data-rpu="listo"]'))), "hoy, y guardar la foto en tu calendario");
   await captura(p, "puesto-revisar-390.png");
   await p.click(H('[data-rpu="listo"]'));
   await p.waitForSelector(H('[data-rpu="cerrar"]'), { timeout: 5000 });
   await p.waitForTimeout(400);
   const fin = await filas(p);
-  ok(/Anotado\. Hoy te pusiste:/.test(await txt(p, H(".rpu-ok"))) && /Polera negra Ya van 2 veces · te sale a Bs 50 cada vez/.test(fin[0]) && /Jean azul Ya van 3 veces · te sale a Bs 80 cada vez/.test(fin[1]) && /Zapatillas blancas Es la primera vez que la anotas/.test(fin[2]), `anotado, con las veces y lo que te sale cada una (${fin.join(" | ")})`);
+  ok(/Anotado\. Hoy te pusiste:/.test(await txt(p, H(".rpu-ok"))) && /Polera Negra Ya van 2 veces · te sale a Bs 50 cada vez/.test(fin[0]) && /Jean Azul Ya van 3 veces · te sale a Bs 80 cada vez/.test(fin[1]) && /Zapatillas Blancas Es la primera vez que la anotas/.test(fin[2]), `anotado, con las veces y lo que te sale cada una (${fin.join(" | ")})`);
   await captura(p, "puesto-listo-390.png");
   const u = (await col(p, "ropa_usos"))[HOY], outs = Object.entries(await col(p, "ropa_outfits"));
   ok(u && u.prendas.join() === "pol,jean,zap" && u.foto && u.foto.id && Object.keys(u.foto).join() === "id" && u.outfitId === outs[0][0], "en tus datos: las tres prendas de hoy y tu foto (solo su nombre: la foto no sale del teléfono)");
@@ -158,13 +158,14 @@ async function revisar(browser, base) {
   console.log("\nRevisar: es otra, quitar, la dudosa y la que falta");
   const est = puenteFalso({ respuestas: [{ hayPersona: true, nota: "No se ven los zapatos", prendas: [vista("pol", "arriba", "Polera", ["negro"], "alto", ["cam"]), vista("jean", "abajo", "Jean", ["azul-jean"]), vista("zap", "zapatos", "Zapatillas", ["blanco"], "bajo")] }] });
   const p = await abrir(browser, base, est, { op: { hash: "#ropa-outfits" } });
+  await p.waitForSelector('[data-rof="puesto"]').catch(() => {});
   ok(await visible(p, '[data-rof="puesto"]'), "en Outfits: «¿Qué llevo puesto? Con una foto»");
   await p.click('[data-rof="puesto"]');
   await p.waitForSelector(H("[data-rpu-foto]"), { state: "attached", timeout: 4000 });
   await sacarFoto(p);
   let xs = await filas(p);
   ok(/Reconocí 2 prendas; de una no estoy seguro\./.test(await txt(p, H(".rpu-cab"))) && /No se ven los zapatos/.test(await txt(p, H(".rpu-cab"))), "dice de cuál no está segura y qué no se ve");
-  ok(/Zapatillas blancas ¿Cuál de estas es\? Elegir cuál es Agregarla/.test(xs[2]) && /Anotar 2 prendas/.test(await txt(p, H('[data-rpu="listo"]'))), "la dudosa no se anota sola: pregunta");
+  ok(/Zapatillas Blancas ¿Cuál de estas es\? Elegir cuál es Agregarla/.test(xs[2]) && /Anotar 2 prendas/.test(await txt(p, H('[data-rpu="listo"]'))), "la dudosa no se anota sola: pregunta");
   // Elegir la dudosa: la primera opción es la que dijo la IA.
   await p.click(H('[data-rpu="cambiar"][data-i="2"]'));
   await p.waitForTimeout(250);
@@ -179,7 +180,7 @@ async function revisar(browser, base) {
   await p.click(H('[data-rpu-p="polb"]'));
   await p.waitForTimeout(250);
   xs = await filas(p);
-  ok(/Polera blanca La elegiste tú/.test(xs[0]) && /Zapatillas blancas La elegiste tú/.test(xs[2]), "quedan las que elegiste");
+  ok(/Polera Blanca La elegiste tú/.test(xs[0]) && /Zapatillas Blancas La elegiste tú/.test(xs[2]), "quedan las que elegiste");
   // La que falta (de cualquier grupo) y quitar una.
   await p.click(H('[data-rpu="mas"]'));
   await p.waitForTimeout(250);
@@ -216,7 +217,7 @@ async function dias(browser, base) {
   await abrirPuesto(p);
   await sacarFoto(p);
   let xs = await filas(p);
-  ok(xs.length === 4 && /Jean azul Ya la tenías anotada/.test(xs[1]) && /Camisa celeste Ya la tenías anotada/.test(xs[3]), `lo que ya tenías anotado hoy también está (${xs.join(" | ")})`);
+  ok(xs.length === 4 && /Jean Azul Ya la tenías anotada/.test(xs[1]) && /Camisa Celeste Ya la tenías anotada/.test(xs[3]), `lo que ya tenías anotado hoy también está (${xs.join(" | ")})`);
   await p.click(H('[data-rpu="quitar"][data-i="3"]'));
   await p.waitForTimeout(200);
   await p.click(H('[data-rpu="listo"]'));
@@ -224,7 +225,7 @@ async function dias(browser, base) {
   await p.waitForTimeout(300);
   let u = (await col(p, "ropa_usos"))[HOY], outs = await col(p, "ropa_outfits");
   ok(u.prendas.slice().sort().join() === "jean,pol,zap" && outs.o1.puesto.join() === "2026-12-01" && Object.keys(outs).length === 2, "el día queda con lo que llevas de verdad (la camisa que quitaste ya no, ni ese outfit)");
-  ok(/Jean azul Ya van 3 veces/.test((await filas(p)).join(" | ")), "lo que ya estaba anotado hoy no se cuenta dos veces");
+  ok(/Jean Azul Ya van 3 veces/.test((await filas(p)).join(" | ")), "lo que ya estaba anotado hoy no se cuenta dos veces");
   await p.click(H('[data-rpu="deshacer"]'));
   await p.waitForTimeout(500);
   u = (await col(p, "ropa_usos"))[HOY]; outs = await col(p, "ropa_outfits");
@@ -235,7 +236,7 @@ async function dias(browser, base) {
   await p.click(H('[name="rpu-dia"][value="ayer"]'), { force: true });
   await p.waitForTimeout(250);
   xs = await filas(p);
-  ok(xs.length === 4 && /Polera blanca Ya la tenías anotada/.test(xs[3]) && !xs.some(x => /Camisa/.test(x)) && /Jean azul Creo que es esta/.test(xs[1]), `«Ayer»: con lo que tenías anotado ayer (${xs.join(" | ")})`);
+  ok(xs.length === 4 && /Polera Blanca Ya la tenías anotada/.test(xs[3]) && !xs.some(x => /Camisa/.test(x)) && /Jean Azul Creo que es esta/.test(xs[1]), `«Ayer»: con lo que tenías anotado ayer (${xs.join(" | ")})`);
   // Otro día.
   await p.click(H('[name="rpu-dia"][value="otro"]'), { force: true });
   await p.waitForTimeout(150);
@@ -268,7 +269,7 @@ async function sueltas(browser, base) {
   const p = await abrir(browser, base, est);
   await abrirPuesto(p);
   await sacarFoto(p);
-  ok(/Gorra roja No la encontré en tu ropero Elegir cuál es Agregarla/.test((await filas(p))[1]), "la gorra no está en tu ropero: lo dice");
+  ok(/Gorra Roja No la encontré en tu ropero Elegir cuál es Agregarla/.test((await filas(p))[1]), "la gorra no está en tu ropero: lo dice");
   await p.click(H('[name="rpu-guardar"]'));
   await p.click(H('[data-rpu="listo"]'));
   await p.waitForSelector(H('[data-rpu="cerrar"]'), { timeout: 5000 });
@@ -300,7 +301,7 @@ async function sueltas(browser, base) {
   await p.waitForFunction(() => { const x = document.querySelectorAll(".rpu-hoja .rpu-fila"); return x.length === 2 && /La elegiste tú/.test(x[1].innerText); }, null, { timeout: 6000 }).catch(() => {});
   await p.waitForTimeout(300);
   const gorra = Object.entries(await col(p, "ropa")).find(([, d]) => d.tipo === "Gorra");
-  ok(gorra && /Gorra roja La elegiste tú/.test((await filas(p))[1]) && await visible(p, H(".rpu-lista")), "guardada en tu ropero, y de vuelta en la lista ya elegida");
+  ok(gorra && /Gorra Roja La elegiste tú/.test((await filas(p))[1]) && await visible(p, H(".rpu-lista")), "guardada en tu ropero, y de vuelta en la lista ya elegida");
   await p.click(H('[data-rpu="listo"]'));
   await p.waitForSelector(H('[data-rpu="cerrar"]'), { timeout: 5000 });
   ok((await col(p, "ropa_usos"))[HOY].prendas.slice().sort().join() === [gorra[0], "jean"].sort().join(), "y se anota con las demás");

@@ -140,6 +140,7 @@ app.innerHTML = `
   <div class="ro-resumen-fila"><p class="ro-resumen" id="ro-resumen" aria-live="polite"></p>
     <a class="ro-numeros-link" id="ro-numeros-link" href="#ropa-numeros" hidden><span data-icon="chart" aria-hidden="true"></span>Tus números</a></div>
   <div id="ro-fotos"></div>
+  <div id="ro-marcas"></div>
   <label class="lug-buscar ro-buscar">
     <span class="lug-buscar-ic" data-icon="search" aria-hidden="true"></span>
     <input type="search" class="lib-input" id="ro-q" placeholder="Tipo, color, marca o tela" aria-label="Buscar en tu ropero por tipo, color, marca o tela" autocomplete="off" enterkeyhint="search">
@@ -153,15 +154,17 @@ pintarIconos(app);
 const $ = id => document.getElementById(id);
 
 const plural = (n, uno, varios) => `${n.toLocaleString("es-BO")} ${n === 1 ? uno : varios}`;
-// Las fotos de tienda (D-179): cuántas faltan, cómo van o cómo terminaron.
+// Las fotos de tienda (D-179): cuántas faltan, cómo van o cómo terminaron. Y a
+// cuántas les falta la marca (D-181).
 function pintarFotos() {
-  const el = $("ro-fotos");
-  if (!el) return;
-  const html = RF() && D.cargada() && D.lista().length && !vista.fuera ? RF().avisoHTML() : "";
-  if (el.dataset.html === html) return;
-  el.dataset.html = html;
-  el.innerHTML = html;
-  pintarIconos(el);
+  const hay = D.cargada() && D.lista().length && !vista.fuera;
+  [["ro-fotos", RF()], ["ro-marcas", window.RopaMarcas]].forEach(([id, x]) => {
+    const el = $(id), html = x && hay ? x.avisoHTML() : "";
+    if (!el || el.dataset.html === html) return;
+    el.dataset.html = html;
+    el.innerHTML = html;
+    pintarIconos(el);
+  });
 }
 // El catálogo (D-179): una hoja blanca con tus prendas sueltas, por tipo (con
 // cuántas hay) y por color, como el video que mandó el dueño. Los tipos con
@@ -312,7 +315,8 @@ function renderFicha() {
     <h1 class="page-title ro-ficha-t">${esc(M.titulo(p))}</h1>
     <p class="ro-ficha-sub">${esc(M.GRUPO[p.grupo].nombre)} · ${esc(p.tipo)}${p.estado === "lavar" ? ` · <b class="ro-lavar-t">Para lavar</b>` : ""}${p.estado === "fuera" ? ` · Ya no la tienes${p.fueraFecha ? ` (desde el ${esc(fechaLarga(p.fueraFecha))})` : ""}` : ""}</p>
     ${chips ? `<ul class="ro-infos">${chips}</ul>` : ""}
-    ${p.estado !== "fuera" ? `<button type="button" class="link-btn ro-cambiar-colores" data-rop="colores">${p.colores.length ? "Cambiar los colores" : "Ponerle color"}</button>` : ""}
+    ${p.estado !== "fuera" ? `<div class="ro-ficha-links"><button type="button" class="link-btn ro-cambiar-colores" data-rop="colores">${p.colores.length ? "Cambiar los colores" : "Ponerle color"}</button>
+      ${window.RopaMarcas && !p.marca ? `<button type="button" class="link-btn" data-rop="marca" aria-haspopup="dialog">Ponerle la marca</button>` : ""}</div>` : ""}
     ${p.estado === "fuera" ? "" : `<button type="button" class="ro-puse${hoy ? " is-on" : ""}" data-rop="puse" aria-pressed="${hoy}"><span data-icon="check" aria-hidden="true"></span>${hoy ? "Te la pusiste hoy" : "Me la puse hoy"}</button>`}
     <section class="tmp-card ro-uso" aria-labelledby="rop-uso-t">
       <h2 class="ro-sub" id="rop-uso-t">Cuánto la usas</h2>
@@ -342,6 +346,7 @@ if (ficha) ficha.addEventListener("click", e => {
   const nombre = M.titulo(p);
   if (a === "puse") D.meLaPuse(p.id, D.hoy(), !D.puestaHoy(p.id)).catch(fallo);
   else if (a === "editar") { if (window.RopaForm) window.RopaForm.editar(p.id, b); }
+  else if (a === "marca") { if (window.RopaMarcas) window.RopaMarcas.abrir(b, p.id); }
   else if (a === "colores") { if (window.RopaForm) window.RopaForm.editar(p.id, b, null, { colores: true }); }
   else if (a === "ia") describirConIA(p, b);
   else if (a === "lavar") { const e2 = p.estado === "lavar" ? "activa" : "lavar"; D.estado(p.id, e2).catch(fallo); aviso(e2 === "lavar" ? `${nombre}: para lavar.` : `${nombre}: ya está limpia.`); }

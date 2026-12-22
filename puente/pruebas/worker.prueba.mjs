@@ -121,7 +121,7 @@ test("quién soy: el dueño, la versión y el gasto; los demás no pasan", async
   const r = await pedir(env, "/quien");
   assert.equal(r.status, 200);
   assert.equal(r.json.permitido, true);
-  assert.equal(r.json.version, 13, "13: la ropa como en una tienda (D-179) y qué llevas puesto (D-180)");
+  assert.equal(r.json.version, 14, "14: los nombres de tus prendas (D-181) y las personas que te inspiran (D-182)");
   assert.equal(r.json.fotos, null, "sin los modelos de imágenes, no hay cupo que contar");
   assert.equal(r.json.lista, true);
   assert.equal(r.json.gasto.usd, 0);
@@ -669,20 +669,27 @@ test("la foto de tienda (D-179): la prenda entera y de cerca, con el modelo ráp
   assert.equal(deIA().length, 0);
 });
 
-test("la foto de tienda (D-179): si el filtro la rechaza, prueba con el otro modelo; sin cupo, lo dice y cuándo vuelve", async () => {
+test("la foto de tienda (D-179, D-183): si el filtro la rechaza, prueba de nuevo; con la etiqueta tapada, al final con el mejor; sin cupo, lo dice y cuándo vuelve", async () => {
   let AI = modelos([FILTRO, "ok"]);
   let env = entorno({ IMAGES: imagenes(), AI });
   let r = await mandar(env, "/tienda", pedidoTienda(POLERA, 3));
   assert.equal(r.status, 200);
-  assert.deepEqual(AI.pedidosAI.map(p => p.modelo), [L.MODELOS_TIENDA.rapida, L.MODELOS_TIENDA.mejor]);
+  assert.deepEqual(AI.pedidosAI.map(p => p.modelo), [L.MODELOS_TIENDA.rapida, L.MODELOS_TIENDA.rapida], "otra vez con el rápido, con otra semilla");
   assert.notEqual(AI.pedidosAI[0].seed, AI.pedidosAI[1].seed);
-  assert.equal(r.headers.get("X-Calidad"), "mejor");
-  assert.equal([...env.GASTO.m.values()][0], String(L.NEURONAS.mejor), "lo rechazado no gasta");
+  assert.equal(r.headers.get("X-Calidad"), "rapida");
+  assert.equal([...env.GASTO.m.values()][0], String(L.NEURONAS.rapida), "lo rechazado no gasta");
+  // Dos veces y basta: la app la manda de nuevo con la etiqueta tapada.
   AI = modelos([FILTRO]);
   env = entorno({ IMAGES: imagenes(), AI });
   r = await mandar(env, "/tienda", pedidoTienda(POLERA, 3));
-  assert.deepEqual([r.status, r.json.error, AI.pedidosAI.length], [422, "filtro", 3], "tres veces y basta");
+  assert.deepEqual([r.status, r.json.error, AI.pedidosAI.length], [422, "filtro", 2]);
   assert.equal(env.GASTO.m.size, 0);
+  // Con la etiqueta tapada: el rápido dos veces y, recién al final, el mejor.
+  AI = modelos([FILTRO, FILTRO, "ok"]);
+  env = entorno({ IMAGES: imagenes(), AI });
+  r = await mandar(env, "/tienda", pedidoTienda(Object.assign({}, POLERA, { sinLetras: true }), 3));
+  assert.deepEqual([r.status, r.headers.get("X-Calidad"), AI.pedidosAI.map(p => p.modelo)], [200, "mejor", [L.MODELOS_TIENDA.rapida, L.MODELOS_TIENDA.rapida, L.MODELOS_TIENDA.mejor]]);
+  assert.match(AI.pedidosAI[0].prompt, /no label, no tag and no text anywhere/);
   // Se acabó el cupo (lo dice Cloudflare): queda anotado y ya no insiste.
   AI = modelos(["3036: You have used up your daily free allocation of 10,000 neurons."]);
   env = entorno({ IMAGES: imagenes(), AI });
@@ -723,4 +730,79 @@ test("¿qué llevo puesto? (D-180): tu ropero con sus láminas en caché, tu fot
   pedidos = [];
   assert.equal((await pedir(env, "/puesto", Object.assign({ ropero }, FOTO))).status, 200);
   assert.deepEqual(cuerpoIA(deIA()[0]).messages[0].content.map(x => [x.type, !!x.cache_control]), [["text", true], ["text", false], ["image", false]]);
+});
+
+// ---- Personas que me inspiran (D-182) ----
+const ESTILO = { conoce: true, quien: "actor", resumen: "Básicos bien cortados.", claves: ["neutros"], colores: ["blanco", "azul-jean"], prendas: [{ grupo: "arriba", tipo: "Polera", colores: ["blanco"], estampado: "liso", tela: "", detalle: "" }], estilo: ["casual"], formalidad: 2, consejos: ["La polera por dentro"] };
+test("personas (D-182): por su nombre, busca solo si hace falta y llama a guardar_estilo; suma el gasto", async () => {
+  pedidos = [];
+  const env = entorno();
+  respuestaIA = { content: [{ type: "tool_use", id: "toolu_1", name: "guardar_estilo", input: ESTILO }], stop_reason: "tool_use", usage: { input_tokens: 2000, output_tokens: 700, server_tool_use: { web_search_requests: 1 } } };
+  const r = await pedir(env, "/persona", { nombre: "Un Actor" });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.persona.resumen, "Básicos bien cortados.");
+  assert.equal(r.json.costo, 0.032, "2.000 × 4 + 700 × 20 por millón, más una búsqueda");
+  assert.equal(r.json.gasto.usd, 0.032);
+  const c = cuerpoIA(deIA()[0]);
+  assert.deepEqual(c.tools.map(t => t.type || t.name), ["web_search_20260209", "guardar_estilo"]);
+  assert.equal(c.tools[0].max_uses, 3);
+  assert.equal(c.tools[1].strict, true);
+  assert.equal(c.messages[0].content, "¿Cómo se viste Un Actor?");
+  assert.equal(c.output_config.effort, "low");
+  assert.ok(!/Manolo|dueno123/.test(JSON.stringify(c)));
+  // Si no sabe quién es, lo dice (y no inventa).
+  respuestaIA = { content: [{ type: "tool_use", id: "t2", name: "guardar_estilo", input: { conoce: false, quien: "", resumen: "", claves: [], colores: [], prendas: [], estilo: [], formalidad: 1, consejos: [] } }], stop_reason: "tool_use" };
+  const no = await pedir(env, "/persona", { nombre: "Alguien Que Nadie Conoce" });
+  assert.equal(no.status, 200);
+  assert.equal(no.json.persona.conoce, false);
+  // Si no llama a la herramienta, un error claro.
+  respuestaIA = { content: [{ type: "text", text: "Se viste bien." }], stop_reason: "end_turn" };
+  const raro = await pedir(env, "/persona", { nombre: "Un Actor" });
+  assert.deepEqual([raro.status, raro.json.mensaje], [502, "La IA no pudo decir cómo se viste. Intenta de nuevo."]);
+  assert.equal((await pedir(env, "/persona", {})).status, 400);
+});
+
+test("personas (D-182): por fotos, solo las fotos (sin el nombre); con lo que cuentas, sin buscar", async () => {
+  pedidos = [];
+  const env = entorno();
+  respuestaIA = { datos: Object.assign({}, ESTILO, { quien: "" }) };
+  const r = await pedir(env, "/persona", { nombre: "Mi amigo Carlos", fotos: [FOTO, FOTO] });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.persona.prendas[0].tipo, "Polera");
+  assert.equal(typeof r.json.costo, "number");
+  const c = cuerpoIA(deIA()[0]);
+  assert.deepEqual(c.messages[0].content.map(x => x.type), ["image", "image", "text"]);
+  assert.ok(!/Carlos/.test(JSON.stringify(c)), "el nombre de tu amigo no se manda");
+  assert.equal(c.tools, undefined, "sin buscar nada en internet");
+  assert.deepEqual(c.output_config.format, { type: "json_schema", schema: L.ESQUEMA_PERSONA });
+  const t = await pedir(env, "/persona", { nombre: "Carlos", texto: "Usa todo negro y muy suelto." });
+  assert.equal(t.status, 200);
+  const d = cuerpoIA(deIA()[1]);
+  assert.equal(d.messages[0].content[0].text, "Se viste así: Usa todo negro y muy suelto.");
+  assert.ok(!/Carlos/.test(JSON.stringify(d)));
+  // Con el tope del mes, no se llama a la IA.
+  await env.GASTO.put(`gasto:${L.mesDe(Date.now())}`, JSON.stringify({ usd: 8, n: 9 }));
+  const antes = deIA().length;
+  assert.equal((await pedir(env, "/persona", { nombre: "Un Actor" })).json.error, "tope");
+  assert.equal((await pedir(env, "/persona", { fotos: [FOTO] })).json.error, "tope");
+  assert.equal(deIA().length, antes);
+});
+
+test("outfits y conversar, como alguien (D-182): de quién sale cada idea, con tus ids", async () => {
+  pedidos = [];
+  const env = entorno();
+  const ropero = [{ id: "pol", nombre: "Polera Blanca Gap", grupo: "arriba", tipo: "Polera", colores: ["blanco"], marca: "Gap" }, { id: "jean", nombre: "Jean Azul Gap", grupo: "abajo", tipo: "Jean", colores: ["azul-jean"], marca: "Gap" }];
+  const personas = [Object.assign({ id: "per_1", nombre: "Un Actor" }, ESTILO)];
+  const uno = { nombre: "Básico", prendas: ["p1", "p2"], porque: "Neutros.", capas: "", de: ["i1"], idea: "Polera blanca lisa con jean recto" };
+  respuestaIA = { datos: { outfits: [uno], nota: "" } };
+  const r = await pedir(env, "/outfits", { ropero, personas });
+  assert.deepEqual(r.json.outfits, [{ nombre: "Básico", prendas: ["pol", "jean"], porque: "Neutros.", capas: "", personas: ["per_1"], idea: "Polera blanca lisa con jean recto" }]);
+  const c = cuerpoIA(deIA()[0]);
+  assert.ok(c.output_config.format.schema.properties.outfits.items.required.includes("de"));
+  assert.match(c.messages[0].content[0].text, /p2 · «Jean Azul Gap» · abajo/);
+  assert.match(c.messages[0].content[1].text, /Hoy quiero vestirme como esta persona que me inspira, con mi ropa:\ni1 · Un Actor: Básicos bien cortados\./);
+  assert.ok(!/per_1/.test(JSON.stringify(c)));
+  respuestaIA = { datos: { respuesta: "Va:", outfits: [uno], faltan: [], recordar: [] } };
+  const h = await pedir(env, "/charla", { mensaje: "Vísteme como el actor", ropero, personas });
+  assert.deepEqual([h.json.outfits[0].personas, h.json.outfits[0].idea], [["per_1"], "Polera blanca lisa con jean recto"]);
 });

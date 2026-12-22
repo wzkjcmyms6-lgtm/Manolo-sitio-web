@@ -1,5 +1,24 @@
 # Cambios
 
+## 2026-12-22 · Tus prendas con su nombre, y personas que te inspiran
+- **"Jean Azul Gap"**: cada prenda se llama por lo que es, su color y su
+  marca, con mayúsculas, y ningún nombre se repite. Así le dices a tu
+  estilista "haz outfits con el Jean Azul Gap" y sabe cuál es.
+- **Ponerles la marca**: en el ropero, un renglón dice a cuántas les falta;
+  se ponen una por una, de un toque.
+- **Personas que me inspiran** (en Inspiración): agrega a quien te gusta cómo
+  se viste. Un famoso o un personaje, con el nombre; un amigo, con fotos de
+  sus outfits. Manolo resume cómo se viste y tú lo corriges.
+- **Vístete como…**: en "¿Qué me pongo?" eliges "Con el estilo de" (el tuyo,
+  esa persona o una mezcla), y con tu estilista: "vísteme como…". Siempre con
+  tu ropa, y cada outfit dice de quién sale la idea.
+- **Qué te falta** para vestirte así: lo que esa persona suele llevar, con lo
+  que ya tienes, y "A mi lista".
+- **Las que no se planchaban**: el modelo de imágenes rechazaba algunas
+  prendas, lo más probable por la etiqueta de la marca. Ahora se intenta de
+  nuevo con la etiqueta tapada, y lo negro ya no sale café. Las que ya habían
+  quedado así se rehacen todas juntas con un botón en el ropero.
+
 ## 2026-12-22 · Tu ropero, como una tienda
 - **Las fotos sin fondo**: cada prenda sola, planchada y estirada, sobre
   blanco (o gris claro si es blanca), con su color de verdad. Las nuevas se

@@ -115,7 +115,7 @@ function esperado(seed) {
 async function compras(browser, base, seed) {
   console.log("\nCompras (390 px)");
   const e = esperado(seed);
-  ok(e.faltan.map(f => `${f.nombre} ${f.n}`).join(", ") === "Abrigo camel 6, Botines cafés 3, Camisa blanca 2", `las reglas: ${e.faltan.map(f => `${f.nombre} ${f.n}`).join(", ")}`);
+  ok(e.faltan.map(f => `${f.nombre} ${f.n}`).join(", ") === "Abrigo Camel 6, Botines Cafés 3, Camisa Blanca 2", `las reglas: ${e.faltan.map(f => `${f.nombre} ${f.n}`).join(", ")}`);
   const p = await abrir(browser, base, { __SEED__: seed }, { hash: "#ropa", ancho: 390 });
   await p.waitForTimeout(400);
   ok(/Ropero.*Outfits.*Inspiración.*Compras/.test(await txt(p, "#bottom-nav-links")) && await p.isVisible("#bottom-nav-links [data-ropa-mas]"), "la barra: Ropero · Outfits · + · Inspiración · Compras");
@@ -125,7 +125,7 @@ async function compras(browser, base, seed) {
   // El presupuesto, sin ponerlo todavía.
   ok(/En noviembre gastaste Bs 400 \(2 prendas\) en ropa\./.test(await txt(p, ".rco-plata")) && /1 prenda de este mes no tiene precio: no cuenta/.test(await txt(p, ".rco-plata")), `lo que gastaste este mes: ${await txt(p, ".rco-plata")}`);
   // Qué te falta.
-  ok((await items(p, FALTA)).join(" | ") === "Abrigo camel | Botines cafés | Camisa blanca", "qué te falta: el abrigo (6 pines), los botines (3) y la camisa blanca (2)");
+  ok((await items(p, FALTA)).join(" | ") === "Abrigo Camel | Botines Cafés | Camisa Blanca", "qué te falta: el abrigo (6 pines), los botines (3) y la camisa blanca (2)");
   const abrigo = `${FALTA} .rco-item >> nth=0`;
   ok(/En 6 de tus inspiraciones · en tu ropero, solo de otro color/.test(await txt(p, abrigo)), "en cuántas y que lo tienes de otro color");
   ok(/En 2 de tus inspiraciones · en tu ropero, solo de otro color/.test(await txt(p, `${FALTA} .rco-item >> nth=2`)) && /no está en tu ropero/.test(await txt(p, `${FALTA} .rco-item >> nth=1`)), "la camisa (tienes celeste) y los botines (la que ya no tienes no cuenta)");
@@ -145,7 +145,7 @@ async function compras(browser, base, seed) {
   let deseos = Object.values(await coleccion(p, "users/test/ropa_deseos"));
   const d0 = deseos[0] || {};
   ok(deseos.length === 1 && d0.grupo === "abrigos" && d0.tipo === "Abrigo" && d0.colores.join() === "camel" && d0.inspiraciones.length === 6 && d0.origen === "falta" && d0.estado === "quiero", "«A mi lista»: guarda el abrigo camel con sus 6 pines");
-  ok(/En tu lista/.test(await txt(p, abrigo)) && /Abrigo camel/.test(await txt(p, LISTA)) && /De 6 inspiraciones/.test(await txt(p, LISTA)), "dice «En tu lista» y aparece en tu lista de deseos");
+  ok(/En tu lista/.test(await txt(p, abrigo)) && /Abrigo Camel/.test(await txt(p, LISTA)) && /De 6 inspiraciones/.test(await txt(p, LISTA)), "dice «En tu lista» y aparece en tu lista de deseos");
   ok(await p.$$eval(`${LISTA} .rco-pin`, as => as.length) === 4 && /\+2/.test(await txt(p, `${LISTA} .rco-pin-mas`)), "en la lista: 4 fotos y +2");
   ok(/está en tu lista de deseos/.test(await toast(p)), "el aviso");
   await p.click("#ro-toast .undo-toast-btn");
@@ -154,12 +154,12 @@ async function compras(browser, base, seed) {
   await p.click(`${abrigo} >> [data-rco-agregar]`);
   await p.click(`${FALTA} .rco-item >> nth=2 >> [data-rco-agregar]`);
   await p.waitForTimeout(400);
-  ok((await items(p, LISTA)).sort().join(" | ") === "Abrigo camel | Camisa blanca", "dos en la lista");
+  ok((await items(p, LISTA)).sort().join(" | ") === "Abrigo Camel | Camisa Blanca", "dos en la lista");
   // Ya no lo quiero (con Deshacer).
   const idCamisa = Object.entries(await coleccion(p, "users/test/ropa_deseos")).find(([, d]) => d.tipo === "Camisa")[0];
   await p.click(`[data-rco-quitar="${idCamisa}"]`);
   await p.waitForTimeout(300);
-  ok((await coleccion(p, "users/test/ropa_deseos"))[idCamisa].estado === "descartado" && (await items(p, LISTA)).join() === "Abrigo camel" && /Quitaste Camisa blanca/.test(await toast(p)), "«Ya no lo quiero» la saca de la lista");
+  ok((await coleccion(p, "users/test/ropa_deseos"))[idCamisa].estado === "descartado" && (await items(p, LISTA)).join() === "Abrigo Camel" && /Quitaste Camisa Blanca/.test(await toast(p)), "«Ya no lo quiero» la saca de la lista");
   await p.click("#ro-toast .undo-toast-btn");
   await p.waitForTimeout(300);
   ok((await coleccion(p, "users/test/ropa_deseos"))[idCamisa].estado === "quiero", "Deshacer la vuelve a poner");
@@ -197,7 +197,7 @@ async function compras(browser, base, seed) {
   ok(nueva && nueva[1].grupo === "abrigos" && nueva[1].tipo === "Abrigo" && nueva[1].colores[0].id === "camel" && nueva[1].compra === HOY && nueva[1].precio === 750, "en tu ropero, con la fecha de hoy y el precio");
   const dA = (await coleccion(p, "users/test/ropa_deseos"))[idAbrigo];
   ok(dA.estado === "comprado" && dA.prendaId === (nueva && nueva[0]) && dA.compradoFecha === HOY, "en tu lista queda como comprado (con la prenda)");
-  ok(!(await items(p, FALTA)).includes("Abrigo camel") && (await items(p, LISTA)).join() === "Camisa blanca", "ya no te falta y sale de la lista");
+  ok(!(await items(p, FALTA)).includes("Abrigo Camel") && (await items(p, LISTA)).join() === "Camisa Blanca", "ya no te falta y sale de la lista");
   ok(/Te pasaste por Bs 150\./.test(await txt(p, ".rco-plata")) && await p.$(".rco-plata.is-pasado"), "con el abrigo, te pasaste del presupuesto");
   ok(/Lo que compraste \(1\)/.test(await txt(p, ".rco-compradas")) && await p.$(`.rco-compradas a[href="#ropa-prenda/${nueva && nueva[0]}"]`), "«Lo que compraste» lleva a la prenda");
   // Lo compré (con foto).
@@ -213,7 +213,7 @@ async function compras(browser, base, seed) {
   ok(camisa && camisa[1].fotos.length === 1 && camisa[1].compra === HOY && (await coleccion(p, "users/test/ropa_deseos"))[idCamisa].estado === "comprado", "la camisa, con su foto, en tu ropero");
   ok(/Todavía no hay nada/.test(await txt(p, LISTA)) && /Lo que compraste \(2\)/.test(await txt(p, ".rco-compradas")), "la lista quedó vacía; compraste 2");
   // Qué no comprar.
-  ok(/Polera negra · tienes 3/.test(await txt(p, ".rco-sobra")) && await p.$$eval(".rco-sobra li:first-child .ro-foto", f => f.length) === 3, "qué no comprar: 3 poleras negras");
+  ok(/Polera Negra · tienes 3/.test(await txt(p, ".rco-sobra")) && await p.$$eval(".rco-sobra li:first-child .ro-foto", f => f.length) === 3, "qué no comprar: 3 poleras negras");
   await captura(p, "compras-abajo-390.png");
   ok(await sobra(p) <= 0, "nada se sale a lo ancho");
   ok(!p.errores.length, `sin errores de página${p.errores.length ? `: ${p.errores[0]}` : ""}`);
@@ -225,7 +225,7 @@ async function desdePin(browser, base, seed) {
   console.log("\nA tu lista desde un pin");
   const p = await abrir(browser, base, { __SEED__: seed }, { hash: "#ropa-pin/pin-a1", ancho: 390 });
   await p.waitForSelector(".rin-faltan", { timeout: 6000 }).catch(() => {});
-  ok(/Botines cafés/.test(await txt(p, ".rin-faltan")) && await p.$('.rin-faltan [data-rinp="lista"]'), "el pin: «Te falta» con «A mi lista»");
+  ok(/Botines Cafés/.test(await txt(p, ".rin-faltan")) && await p.$('.rin-faltan [data-rinp="lista"]'), "el pin: «Te falta» con «A mi lista»");
   await p.click('.rin-faltan [data-rinp="lista"]');
   await p.waitForTimeout(400);
   const ds = Object.values(await coleccion(p, "users/test/ropa_deseos"));
@@ -234,7 +234,7 @@ async function desdePin(browser, base, seed) {
   await captura(p, "compras-pin-390.png");
   await ir(p, "ropa-compras");
   await p.waitForTimeout(500);
-  ok(/En tu lista/.test(await txt(p, `${FALTA} .rco-item >> nth=1`)) && (await items(p, LISTA)).join() === "Botines cafés", "en Compras: «En tu lista» y en tu lista de deseos");
+  ok(/En tu lista/.test(await txt(p, `${FALTA} .rco-item >> nth=1`)) && (await items(p, LISTA)).join() === "Botines Cafés", "en Compras: «En tu lista» y en tu lista de deseos");
   // Desde otro pin con lo mismo: no se repite, suma el pin.
   await ir(p, "ropa-pin/pin-a2");
   await p.waitForSelector(".rin-faltan", { timeout: 6000 }).catch(() => {});

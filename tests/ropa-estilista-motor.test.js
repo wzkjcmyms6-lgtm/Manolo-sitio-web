@@ -153,3 +153,22 @@ test("lo que te armó hoy (D-161): los outfits de hoy de todas tus conversacione
   assert.equal(E.armadoTexto([{ nombre: "" }, { nombre: "" }]), "Hoy te armó 2 outfits.");
   assert.equal(E.armadoTexto([{ nombre: "" }, { nombre: "Noche" }, { nombre: "" }, { nombre: "" }]), "Hoy te armó «Noche» y 3 outfits más.");
 });
+
+test("cómo pedirlo, con lo tuyo (D-181, D-182): una prenda por su nombre y una persona", () => {
+  assert.deepEqual(E.ejemplos("el Jean Azul Gap", "Carlos"), ["Haz outfits con el Jean Azul Gap", "Vísteme como Carlos", E.EJEMPLOS[0]]);
+  assert.deepEqual(E.ejemplos("el Jean Azul Gap", ""), ["Haz outfits con el Jean Azul Gap", E.EJEMPLOS[1], E.EJEMPLOS[0]]);
+  assert.deepEqual(E.ejemplos("", ""), E.EJEMPLOS, "sin ropa ni personas, los de siempre");
+  const p = (id, grupo, marca, d) => Object.assign({ id, grupo, marca, estado: "activa", colores: [{ id: "azul" }], creado: 1 }, d);
+  const usos = new Map([["b", { n: 5 }], ["c", { n: 1 }]]);
+  assert.equal(E.prendaEjemplo([p("a", "arriba", "Nike"), p("b", "abajo", "Gap"), p("c", "abajo", "Zara"), p("d", "abajo", "")], usos).id, "b", "con marca, de abajo, la que más te pones");
+  assert.equal(E.prendaEjemplo([p("a", "arriba", ""), p("b", "abajo", "", { creado: 9 }), p("c", "abajo", "")]).id, "b", "sin marcas: la más nueva de abajo");
+  assert.equal(E.prendaEjemplo([p("a", "abajo", "Gap", { estado: "lavar" })]), null, "nada para lavar");
+  assert.equal(E.prendaEjemplo([]), null);
+});
+
+test("de quién sale la idea de un outfit queda en la conversación (D-182)", () => {
+  const m = E.mensaje({ de: "ia", texto: "Va:", outfits: [{ prendas: ["a", "b"], nombre: "Uno", personas: ["p1", "p1", 3], idea: "Polera blanca con jean recto" }, { prendas: ["a", "c"], nombre: "Dos", idea: "sin persona" }] });
+  assert.deepEqual(m.outfits[0].personas, ["p1"]);
+  assert.equal(m.outfits[0].idea, "Polera blanca con jean recto");
+  assert.deepEqual(Object.keys(m.outfits[1]), ["prendas", "nombre", "porque", "capas"], "sin persona, como siempre");
+});

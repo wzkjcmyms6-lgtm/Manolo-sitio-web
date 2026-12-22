@@ -187,7 +187,7 @@ const trabajo = () => (editando ? fotoNueva && fotoNueva.fotos : cola[i] && cola
 // Lo que dijo la IA → los campos del formulario.
 function desdeIA(p) {
   const o = { grupo: p.grupo, tipo: p.tipo, estampado: p.estampado || "liso", tela: M.mayus(p.tela), corte: p.corte || "", manga: p.manga || "",
-    estilo: p.estilo.slice(), clima: p.clima.slice(), formalidad: p.formalidad, marca: M.mayus(p.marca) };
+    estilo: p.estilo.slice(), clima: p.clima.slice(), formalidad: p.formalidad, marca: M.marca(p.marca) };
   if (p.colores.length) o.colores = p.colores.map(id => ({ id }));
   return o;
 }
@@ -300,7 +300,7 @@ function formulario() {
     <fieldset class="ro-campo"><legend>Para qué clima</legend><div class="ro-opciones">${M.CLIMAS.map(([v, t]) => check("clima", v, t, d.clima.includes(v))).join("")}</div></fieldset>
     <fieldset class="ro-campo"><legend>Qué tan formal es</legend><div class="ro-opciones ro-formal">${[1, 2, 3, 4, 5].map(n => radio("formalidad", String(n), String(n), d.formalidad === n)).join("")}</div>
       <small class="rd-nota" data-ro-formal-t>${d.formalidad ? esc(M.FORMALIDAD[d.formalidad]) : "1 es muy informal (buzo) y 5, muy formal (terno)."}</small></fieldset>
-    <label class="rd-campo">Marca<input class="lib-input" name="marca" maxlength="40" value="${esc(d.marca)}" autocomplete="off"></label>
+    <label class="rd-campo">Marca<input class="lib-input" name="marca" maxlength="40" list="ro-marcas-l" value="${esc(d.marca)}" placeholder="Ej.: Gap" autocomplete="off"><datalist id="ro-marcas-l">${M.sugerirMarcas("", D.lista(), d.grupo, 12).concat(M.MARCAS).filter((m, i, a) => a.indexOf(m) === i).map(m => `<option value="${esc(m)}">`).join("")}</datalist></label>
     <details class="ro-mas"${d.talla || d.precio !== "" || d.compra || d.notas ? " open" : ""}><summary>Más datos (si quieres)</summary>
       <label class="rd-campo">Talla<input class="lib-input" name="talla" maxlength="12" value="${esc(d.talla)}" autocomplete="off"></label>
       <label class="rd-campo">Precio (Bs)<input class="lib-input" name="precio" inputmode="decimal" value="${esc(d.precio)}">${err("precio")}</label>

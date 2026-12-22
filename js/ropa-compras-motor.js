@@ -130,7 +130,7 @@ function deSobra(ropero, min) {
     m.set(k, g);
   });
   return [...m.values()].filter(g => g.prendas.length >= (min || 3))
-    .map(g => ({ clave: g.clave, grupo: g.grupo, nombre: masComun(g.prendas.map(p => M.titulo(p))), n: g.prendas.length, prendas: g.prendas.map(p => p.id) }))
+    .map(g => ({ clave: g.clave, grupo: g.grupo, nombre: masComun(g.prendas.map(p => M.nombreBase({ tipo: p.tipo, colores: p.colores }))), n: g.prendas.length, prendas: g.prendas.map(p => p.id) }))
     .sort((a, b) => b.n - a.n || ORDEN_GRUPO[a.grupo] - ORDEN_GRUPO[b.grupo] || a.nombre.localeCompare(b.nombre, "es"));
 }
 
@@ -153,7 +153,7 @@ const presupuesto = v => (typeof v === "number" && isFinite(v) && v >= 1 && v <=
 // | manual | estilista: lo que te sugirió tu estilista, D-158), estado (quiero | comprado | descartado), prendaId, compradoFecha,
 // creado, editado } → limpio, con su clave y su nombre.
 const ESTADOS = ["quiero", "comprado", "descartado"];
-const ORIGENES = ["falta", "pin", "manual", "estilista"];
+const ORIGENES = ["falta", "pin", "manual", "estilista", "persona"];   // persona: para vestirte como alguien que te inspira (D-182)
 function normalizarDeseo(id, d) {
   const x = d && typeof d === "object" ? d : {};
   const grupo = M.GRUPO[x.grupo] ? x.grupo : "arriba";

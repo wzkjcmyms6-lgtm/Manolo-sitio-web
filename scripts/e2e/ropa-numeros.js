@@ -112,10 +112,10 @@ async function numeros(browser, base, seed) {
   // Lo que más te pones.
   const mas = await filas(p, SEC("mas"));
   ok(mas.map(x => `${x.href} ${x.dato}`).join(", ") === n.masUsadas.map(x => `#ropa-prenda/${x.id} ${x.veces} veces`).join(", "), `lo que más te pones (${mas.map(x => `${x.t}: ${x.dato}`).join(", ")})`);
-  ok(mas[0] && mas[0].t === "Jean azul" && await p.$(`${SEC("mas")} .rn-fila img`) !== null, "con su nombre y su foto");
+  ok(mas[0] && mas[0].t === "Jean Azul" && await p.$(`${SEC("mas")} .rn-fila img`) !== null, "con su nombre y su foto");
   // Lo que no te pones hace 3 meses o más.
   const sin = await filas(p, SEC("sin"));
-  ok(sin.map(x => `${x.t}: ${x.dato}`).join(" | ") === "Short beige: Nunca te la pusiste (la tienes desde hace 10 meses) | Abrigo camel: La última vez: hace 3 meses",
+  ok(sin.map(x => `${x.t}: ${x.dato}`).join(" | ") === "Short Beige: Nunca te la pusiste (la tienes desde hace 10 meses) | Abrigo Camel: La última vez: hace 3 meses",
     `lo que no te pones (${sin.map(x => `${x.t}: ${x.dato}`).join(" | ")})`);
   ok(/Ya no la tengo/.test(await txt(p, SEC("sin"))), "y qué hacer («Ya no la tengo», en su ficha)");
   // Tus colores: una barra por familia, con su muestra y su número.
@@ -143,14 +143,14 @@ async function numeros(browser, base, seed) {
   // Cada prenda lleva a su ficha (y Atrás vuelve).
   await p.click(`${SEC("sin")} .rn-fila >> nth=1`);
   await p.waitForTimeout(500);
-  ok(await p.evaluate(() => location.hash) === "#ropa-prenda/abr" && /Abrigo camel/.test(await txt(p, "#panel-ropa-prenda")), "una prenda abre su ficha");
+  ok(await p.evaluate(() => location.hash) === "#ropa-prenda/abr" && /Abrigo Camel/.test(await txt(p, "#panel-ropa-prenda")), "una prenda abre su ficha");
   await p.goBack();
   await p.waitForTimeout(500);
   ok(await p.evaluate(() => location.hash) === "#ropa-numeros" && await p.isVisible(`${SEC("rinde")}`), "Atrás vuelve a tus números");
   // Si anotas algo, los números cambian solos.
   await p.evaluate(d => window.RopaDatos.meLaPuse("short", d, true), HOY);
   await p.waitForTimeout(400);
-  ok((await filas(p, SEC("sin"))).map(x => x.t).join() === "Abrigo camel", "te pones el short y sale de «lo que no te pones»");
+  ok((await filas(p, SEC("sin"))).map(x => x.t).join() === "Abrigo Camel", "te pones el short y sale de «lo que no te pones»");
   ok(!p.errores.length, `sin errores de página${p.errores.length ? `: ${p.errores[0]}` : ""}`);
   await p.context().close();
 }
@@ -163,7 +163,7 @@ async function inicio(browser, base, seed) {
   await p.waitForSelector(`${CARD} .ro-ini-hoy`, { timeout: 6000 }).catch(() => {});
   ok(/^Ropa 9 prendas en tu ropero\. Hoy te pusiste:/.test(await txt(p, CARD)), `lo que te pusiste hoy (${await txt(p, CARD)})`);
   ok(await p.$$eval(`${CARD} .ro-ini-fotos .ro-foto`, xs => xs.length) === 3, "3 fotos (los lentes no: son accesorio)");
-  ok(/Jean azul, Polera negra, Zapatillas blancas, Lentes negros\./.test(await p.$eval(`${CARD} .ro-ini-hoy .visually-hidden`, e => e.textContent)), "y los nombres, para quien no ve las fotos");
+  ok(/Jean Azul, Polera Negra, Zapatillas Blancas, Lentes Negros\./.test(await p.$eval(`${CARD} .ro-ini-hoy .visually-hidden`, e => e.textContent)), "y los nombres, para quien no ve las fotos");
   ok(await p.getAttribute(CARD, "href") === "#ropa-outfits", "lleva a tus outfits");
   if (CAPTURAS) await (await p.$(CARD)).screenshot({ path: `${CAPTURAS}/numeros-inicio-hoy.png` });
   await p.context().close();
@@ -196,7 +196,7 @@ async function resumenes(browser, base, seed) {
   let p = await abrir(browser, base, { __SEED__: seed }, { hash: "#semana/2026-11-16", ancho: 390 });
   await p.waitForSelector(".sem-area[href='#ropa']", { timeout: 6000 }).catch(() => {});
   const area = await txt(p, ".sem-area[href='#ropa']");
-  ok(/^Ropa Anotaste tu ropa 5 días · lo que más: Jean azul \(5 veces\) · compraste 1 prenda/.test(area) && /▲ 4 días/.test(area), `«Tu semana»: Ropa (${area})`);
+  ok(/^Ropa Anotaste tu ropa 5 días · lo que más: Jean Azul \(5 veces\) · compraste 1 prenda/.test(area) && /▲ 4 días/.test(area), `«Tu semana»: Ropa (${area})`);
   if (CAPTURAS) await (await p.$(".sem-area[href='#ropa']")).screenshot({ path: `${CAPTURAS}/numeros-semana.png` });
   await p.click(".sem-area[href='#ropa']");
   await p.waitForTimeout(400);
@@ -233,11 +233,11 @@ async function resumenes(browser, base, seed) {
   ok(vistas.map(v => v.id).join() === "portada,primero,numeros,ropa,carta-prenda,ritmo,tipo,cierre", `las diapositivas (${vistas.map(v => v.id).join(", ")})`);
   const ropa = vistas.find(v => v.id === "ropa") || { texto: "" };
   // El número grande va dos veces en el texto: el que sube y el que lee VoiceOver.
-  ok(/Ropa 9 9 veces te pusiste «Jean azul» Tu prenda del año\. Anotaste lo que te pusiste 11 días, con 8 prendas distintas\. Tu color del año: azul\. Compraste 3 prendas\./.test(ropa.texto), `tu prenda del año (${ropa.texto})`);
+  ok(/Ropa 9 9 veces te pusiste «Jean Azul» Tu prenda del año\. Anotaste lo que te pusiste 11 días, con 8 prendas distintas\. Tu color del año: azul\. Compraste 3 prendas\./.test(ropa.texto), `tu prenda del año (${ropa.texto})`);
   ok(!/Bs/.test(ropa.texto) && !ropa.ancho, "sin plata y sin salirse a lo ancho");
   ok(/11 días con tu ropa anotada/.test((vistas.find(v => v.id === "numeros") || { texto: "" }).texto), "en «Tu año en números»");
   const dest = await p.evaluate(() => window.ResumenAnio.anio(window.ResumenFuentes.datos(), 2026).destacados.map(x => x.texto));
-  ok(dest.includes("Tu prenda del año: Jean azul"), `y en lo destacado de la imagen de tu año (${dest.join(" · ")})`);
+  ok(dest.includes("Tu prenda del año: Jean Azul"), `y en lo destacado de la imagen de tu año (${dest.join(" · ")})`);
   ok(!p.errores.length, `sin errores de página${p.errores.length ? `: ${p.errores[0]}` : ""}`);
   await p.context().close();
 }
@@ -274,6 +274,7 @@ async function otras(browser, base, seed) {
 
   p = await abrir(browser, base, { __SEED__: seed }, { hash: "#ropa-numeros", ancho: 390, esquema: "light" });
   await p.waitForSelector("#rn-app .rn-cifras", { timeout: 6000 }).catch(() => {});
+  await p.waitForTimeout(400);   // que terminen de llegar los datos (al volver a pintarse, la barra es otra)
   const barra = await p.$eval(".rn-pista i", i => getComputedStyle(i).backgroundColor);
   ok(barra === "rgb(163, 82, 0)", `en claro, las barras con su color de claro (${barra})`);
   let malos = [];

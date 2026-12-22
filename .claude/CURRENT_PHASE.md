@@ -1,5 +1,19 @@
 # Fase actual
 
+## Tus prendas con su nombre y "Personas que me inspiran" (pedido del dueño, 2026-12-22)
+"Arma eso [la IA de la ropa con la influencia de las personas que me gusta
+cómo se visten], pero igualmente, viendo esta imagen, haz que las descripciones
+sean mejores, que sean «Jean Azul», ambos en mayúscula, y la marca, así cuando
+yo le diga a la IA: haz outfits con el «Jean Azul Gap»."
+
+| Qué | Estado |
+|---|---|
+| Cada prenda con su nombre ("Jean Azul Gap"), sin repetir, y la IA que las conoce así | ✅ (D-181, `docs/ROPA.md`) |
+| Ponerles la marca de un toque a las que no la tienen | ✅ (D-181) · ⏳ el dueño las pone (lista "Tus prendas con su nombre" de `docs/TESTING.md`) |
+| Personas que me inspiran: agregar, corregir, "Con el estilo de" en Outfits, con el estilista, qué te falta | ✅ (D-182) · ⏳ el dueño agrega a la primera (lista "Personas que me inspiran") |
+| Puente versión 14 | ✅ instalado y probado de verdad (`puente/README.md`) |
+| Las prendas que quedaban sin planchar | ✅ el arreglo (D-183) · ⏳ el dueño las rehace con el botón del ropero desde las 20:00 (ese día ya se usó el cupo gratis) |
+
 ## Ropa como en el video, y "¿Qué llevo puesto?" (pedido del dueño, 2026-12-21)
 "Quiero que sea así [un video de un ropero digital: cada prenda planchada y
 estirada sobre blanco, por tipo y color], e igual que tenga otra función en la
@@ -12,7 +26,7 @@ estadísticas y etc."
 | Las fotos sin fondo y como de tienda: las nuevas y las que ya tenía, con la suya siempre guardada | ✅ (D-179, `docs/ROPA.md`) · ⏳ el dueño las hace en su iPhone (lista "Tu ropero, como una tienda" de `docs/TESTING.md`) |
 | El ropero como catálogo | ✅ (D-179) |
 | "¿Qué llevo puesto?" con una foto suya | ✅ (D-180) · ⏳ el dueño lo prueba (lista "¿Qué llevo puesto?") |
-| "Personas que me inspiran" (que la IA de Ropa tome la influencia de gente que le gusta cómo se viste) | Propuesto el 2026-12-21 · ⏳ espera su sí |
+| "Personas que me inspiran" (que la IA de Ropa tome la influencia de gente que le gusta cómo se viste) | ✅ (D-182, arriba) |
 | El modelo de imágenes de pago (el del video), si las gratis no le alcanzan | ⏳ lo decide el dueño (unos 3 a 4 centavos de dólar por prenda) |
 
 ## Más emojis para las categorías de Finanzas (pedido del dueño, 2026-12-21)

@@ -92,13 +92,13 @@ function resumen(xs) {
 }
 
 // ---- Las prendas que se ven ----
-// "Abrigo camel largo", "Botines cafés", "Jean azul recto".
+// "Abrigo Camel Largo", "Botines Cafés", "Jean Azul Recto" (D-181).
 function nombreVista(v) {
-  const t = M.titulo({ tipo: v.tipo, colores: v.colores.slice(0, 1).map(id => ({ id })) });
-  return [t, v.detalle].filter(Boolean).join(" ");
+  const t = M.nombreBase({ tipo: v.tipo, colores: v.colores.slice(0, 1).map(id => ({ id })) });
+  return [t, M.mayusCada(v.detalle)].filter(Boolean).join(" ");
 }
 // Para buscar ideas de una prenda que te falta en Pinterest (solo un link).
-const buscarEnPinterest = v => `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(M.titulo({ tipo: v.tipo, colores: (v.colores || []).slice(0, 1).map(id => ({ id })) }))}`;
+const buscarEnPinterest = v => `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(M.nombreBase({ tipo: v.tipo, colores: (v.colores || []).slice(0, 1).map(id => ({ id })) }).toLowerCase())}`;
 
 // ---- Qué tan parecida es una prenda tuya a una que se ve ----
 // Familias de tipos: nombres distintos de lo mismo.
@@ -207,7 +207,7 @@ function lookVigente(look, ropero) {
 
 // ---- Lo que se le manda a la IA (sin notas, talla, precio ni fotos) ----
 const roperoParaIA = ropero => (ropero || []).filter(p => p.estado !== "fuera").map(p => ({
-  id: p.id, grupo: p.grupo, tipo: p.tipo, colores: p.colores.map(c => c.id), estampado: p.estampado, tela: p.tela, corte: p.corte || "", manga: p.manga || "",
+  id: p.id, nombre: M.titulo(p), grupo: p.grupo, tipo: p.tipo, colores: p.colores.map(c => c.id), estampado: p.estampado, tela: p.tela, corte: p.corte || "", manga: p.manga || "",
   estilo: p.estilo.slice(), clima: p.clima.slice(), formalidad: p.formalidad, marca: p.marca, lavar: p.estado === "lavar"
 }));
 const pinParaIA = a => ({ resumen: a.resumen, prendas: a.prendas.map(v => Object.assign({}, v)), estilo: a.estilo.slice(), clima: a.clima.slice(), formalidad: a.formalidad, ocasion: a.ocasion });

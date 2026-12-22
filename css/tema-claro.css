@@ -3586,6 +3586,24 @@ html[data-modo="claro"] {
 :where(html[data-modo="claro"]) .rid-nueva [data-icon] {
   background: rgba(0, 0, 0, 0.644);
 }
+:where(html[data-modo="claro"]) .rpe-foto-x {
+  color: #161513;
+}
+:where(html[data-modo="claro"]) .rpe-foto-x [data-icon] {
+  background: rgba(244, 242, 236, 0.72);
+}
+:where(html[data-modo="claro"]) .rpe-tira img {
+  background: var(--bg-soft);
+}
+:where(html[data-modo="claro"]) .rpe-fila-t small {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .rpe-fila-t small [data-icon] {
+  color: var(--estado-ok);
+}
+:where(html[data-modo="claro"]) .rpe-bot .rpe-borrar {
+  color: var(--muted);
+}
 
 /* ---- css/perfumes.css ---- */
 :where(html[data-modo="claro"]) .pf-zona {

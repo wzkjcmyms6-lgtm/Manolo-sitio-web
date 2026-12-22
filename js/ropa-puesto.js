@@ -168,7 +168,7 @@ function elegir(i) {
   const lista = PM.parecidas(Object.assign({}, x, { grupo: g }), D.lista(), usadas);
   const grupos = M.GRUPOS.filter(k => activas().some(p => p.grupo === k.id));
   pintar(`<button type="button" class="link-btn rpu-volver" data-rpu="volver">${icono("chevronLeft")}Volver</button>
-    <p class="rpu-que"><b>${i == null ? "¿Cuál falta?" : `¿Cuál es ${esc(x.id && D.una(x.id) ? "en vez de " + M.titulo(D.una(x.id)).toLowerCase() : PM.nombreDe(x).toLowerCase())}?`}</b></p>
+    <p class="rpu-que"><b>${i == null ? "¿Cuál falta?" : esc(x.id && D.una(x.id) ? `¿Cuál es, en vez de ${M.tuPrenda(D.una(x.id))}?` : `Se ve «${PM.nombreDe(x)}»: ¿cuál es?`)}</b></p>
     <div class="lug-chips rpu-grupos" role="toolbar" aria-label="Grupos de prendas"><button type="button" class="lug-chip${g ? "" : " is-activo"}" data-rpu-grupo="" aria-pressed="${!g}">Todo</button>${grupos.map(k => `<button type="button" class="lug-chip${g === k.id ? " is-activo" : ""}" data-rpu-grupo="${k.id}" aria-pressed="${g === k.id}">${esc(k.nombre)}</button>`).join("")}</div>
     ${lista.length ? `<ul class="rpu-elegir">${lista.map(p => `<li><button type="button" data-rpu-p="${esc(p.id)}">${A().fotoHTML(p, "ro-foto").replace(/ alt="[^"]*"/, ' alt=""')}<span>${esc(M.titulo(p))}</span></button></li>`).join("")}</ul>` : `<p class="rd-nota">No tienes otras de este grupo.</p>`}`, ".rpu-volver");
   const panel = H().el.querySelector(".budget-sheet-panel");

@@ -3540,3 +3540,87 @@ quieres (se recuerda), queda en el calendario: solo en el teléfono (800 px;
 en la nube, solo su id), va en la copia de seguridad y se quita con un toque.
 El puente no guarda nada. Pruebas: `ropa-puesto-motor` 7, `puente-logica` +3,
 puente +1, E2E `ropa-puesto` (nueva).
+
+**D-181 (2026-12-22) · Ropa: cada prenda con su nombre ("Jean Azul Gap").**
+Pedido del dueño, mirando su ropero: "haz que las descripciones sean mejores,
+que sean «Jean Azul», ambos en mayúscula, y la marca, así cuando yo le diga a
+la IA: haz outfits con el «Jean Azul Gap»". (1) **El nombre**: qué es, su color
+(que concuerda) y su marca, con mayúsculas ("Zapatillas Negras Nike",
+"Pantalón de Tela Azul Marino Massimo Dutti"); "de", "con" y "y" en minúscula;
+sin repetir ("Jean Azul", no "Jean Azul Jean"). (2) **Ninguno se repite**: si
+dos se llaman igual, se suma lo que mejor las distingue (el corte, el
+estampado, las mangas, el otro color o la tela: "Jean Azul Gap Recto") y, si
+nada las distingue, un número (la más antigua queda sin número). Las que ya no
+tienes no cuentan. Se calcula al leer: nada de lo guardado se reescribe. (3)
+**Las marcas, bien escritas**: "GAP", "levis" o "h y m" se ven Gap, Levi's y
+H&M (una lista de las conocidas; las demás, como las escribes, con
+mayúsculas). (4) **Ponerles la marca**: la IA solo la pone si se lee en la
+foto, así que muchas no la tenían. Un renglón en el ropero dice a cuántas les
+falta y se ponen una por una, con su foto, de un toque (las que ya usas en ese
+grupo, primero) o escribiendo; "No tiene marca" (no se vuelve a preguntar) y
+"Saltar". También en la ficha y, al editar, con sugerencias. (5) **La IA las
+conoce**: a cada pedido le llega el nombre de cada prenda (puente versión 14),
+con la regla de que si nombras una es esa (aunque la escribas a medias) y que
+en los textos las llame así. El ejemplo de tu estilista es con una prenda tuya
+de verdad. **No se hizo**: dejar que escribas un nombre a mano (con la marca
+alcanza y el nombre siempre dice la verdad de los datos). Pruebas:
+`ropa-motor` +4, `puente-logica` +1, `ropa-estilista-motor` +2, E2E
+`ropa-nombres` (nueva).
+
+**D-182 (2026-12-22) · Ropa: "Personas que me inspiran".** Pedido del dueño:
+"¿puedo hacer que la IA de la ropa tenga la influencia de las personas que me
+gusta cómo se visten?" → "Arma eso". (1) **Agregar a alguien** (en
+Inspiración): si es famoso o un personaje, alcanza con el nombre (la IA usa lo
+que sabe y, si no está segura, lo busca en internet, hasta 3 veces); si es un
+amigo, unas 3 fotos de sus outfits; o contarlo con palabras. Si no la conoce,
+lo dice y pide fotos: no inventa. (2) **Privacidad**: de las fotos, la IA mira
+solo la ropa (en sus instrucciones: nunca quién es, ni cara, cuerpo, edad o
+vida). El nombre de un amigo no se manda: ni al mirar sus fotos, ni al armar
+outfits, ni al conversar; ahí va solo lo que tú mismo escribas de él ("vísteme
+como Carlos"), para entenderte. Las fotos quedan en el teléfono (hasta 4 por
+persona; en la nube, la miniatura) y van en la copia de seguridad. (3) **Cómo
+se viste**: un resumen, sus claves, sus colores, de 5 a 8 prendas que suele
+llevar y 2 o 3 trucos. Se corrige con tus palabras: tu texto queda tal cual y
+la IA ordena sola las prendas y los colores (si la corriges otra vez mientras
+tanto, vale lo último). (4) **A quién parecerte**: en
+"¿Qué me pongo?", "Con el estilo de": el tuyo, una persona o una mezcla (con
+el tuyo o sin él). Se recuerda, y las opciones de cada elección quedan
+guardadas aparte. La IA recibe cómo se viste (puente versión 14) y cada outfit
+dice de quién sale la idea y qué toma de ella; queda también al guardarlo.
+Sin la IA, las reglas suman puntos a lo tuyo que se parece a lo que suele
+llevar esa persona (tipo, color, estilo y qué tan formal) y dicen cuáles son.
+El clima y la ocasión mandan igual. (5) **Qué te falta**: en cada persona, lo
+que suele llevar contra tu ropero: "Tienes", "Lo más cercano" o "Te falta",
+con "A mi lista" y "Ver ideas". (6) **Tu estilista** las conoce;
+si nombras a alguien que no agregaste y sabe cómo se viste, lo hace igual.
+**No se hizo**: poner fotos de famosos (solo sus iniciales: no son nuestras).
+Hasta 12 personas. **Probado con la IA de verdad** (2026-12-22): un futbolista
+y un personaje de una serie, bien descritos, en 18 s y US$ 0,056 cada uno (con
+búsqueda); un nombre inventado, "no la conozco", sin inventar (US$ 0,039);
+contada con palabras, 7 s y US$ 0,023; y "Haz outfits con el jean azul gap",
+los tres con el Jean Azul Gap (12 s, US$ 0,04). Los outfits cuestan casi lo
+mismo que antes. Pruebas: `ropa-personas-motor` 6 (nuevas), `puente-logica`
++3, puente +3, E2E `ropa-personas` (nueva).
+
+**D-183 (2026-12-22) · Ropa: las que quedaban sin planchar.** Varias prendas
+quedaban sin fondo, pero torcidas, arrugadas y con el tono del foco. Medido:
+ese día el filtro del modelo de imágenes rechazó 14 de 27 pedidos. Lo más
+probable es la etiqueta de la marca (adentro de la cintura o del cuello): el
+filtro ya había rechazado logos conocidos en las pruebas de D-179. (1) **Con
+la etiqueta tapada**: si la rechaza, el teléfono la manda de nuevo con las
+letras de esa franja tapadas con el color de la tela de al lado (los
+bolsillos, el cierre y las costuras quedan) y le pide que no dibuje etiquetas.
+"Sin fondo" y "La mía" siguen con la suya. (2) **El orden**: antes, al primer rechazo se iba al
+modelo mejor, que gasta 12 veces más del cupo del día; ahora se prueba dos
+veces con el rápido, dos más con la etiqueta tapada y recién al final con el
+mejor. Lo rechazado no gasta. (3) **Las que ya habían quedado así** se ofrecen
+con las demás en el aviso del ropero ("2 prendas quedaron sin planchar" →
+"Hacer las 2"); si con este arreglo tampoco salen, no insiste
+(`versiones.recorte.plancha`). Si hoy ya no quedan gratis, el aviso dice a qué
+hora vuelven. (4) **El color**: a lo negro, gris o blanco que queda sin fondo
+se le saca el tono del foco del cuarto (algo negro salía café). Lo de color no
+se toca: ahí no se sabe cuál es el de verdad. **Probado con el modelo de
+verdad** (dos prendas, con dos semillas cada una): 8 de 8 salieron planchadas,
+con la etiqueta y sin ella; taparla no empeora nada. En esas fotos, chicas, la
+etiqueta casi no se leía: que era ella se confirma cuando el dueño rehaga las
+suyas. Pruebas: `ropa-foto-motor` +2, `puente-logica` +1, E2E `ropa-foto` (parte `letras`).

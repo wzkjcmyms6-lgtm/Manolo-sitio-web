@@ -99,7 +99,7 @@ function avisos(items, ctx) {
     if (nec.abrigo === "abrigo" && !n("abrigos") && !deFrio) aviso("frio", `Hace frío${typeof nec.bajo === "number" ? ` (${grados(nec.bajo)} a la mañana)` : ""}: ¿sumas algo de abrigo?`);
     if (nec.base === "calor" && !nec.capas && (n("abrigos") || deFrio)) aviso("calor", "Hace calor: ¿seguro con tanto abrigo?");
     if ((nec.lluvia === "si" || nec.tormenta) && de("zapatos").some(p => /sandalia/.test(M.plano(p.tipo)))) aviso("lluvia", "Va a llover: mejor zapatos cerrados.");
-    if (nec.capas && n("abrigos") && typeof nec.alto === "number") r.push({ id: "capas", tipo: "info", texto: `Al mediodía sube a ${grados(nec.alto)}: ${M.titulo(de("abrigos")[0]).toLowerCase()} es para la mañana.` });
+    if (nec.capas && n("abrigos") && typeof nec.alto === "number") r.push({ id: "capas", tipo: "info", texto: `Al mediodía sube a ${grados(nec.alto)}: ${M.tuPrenda(de("abrigos")[0])} es para la mañana.` });
   }
   // Colores, estampados y qué tan formal.
   const visibles = xs.filter(p => p.grupo !== "accesorios");

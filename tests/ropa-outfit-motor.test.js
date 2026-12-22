@@ -49,8 +49,8 @@ test("La Paz (capas y sol): 3 opciones distintas, con abrigo, solo con tu ropa",
   assert.ok(cambia(a, b) >= 2 && cambia(a, c) >= 2 && cambia(b, c) >= 2, "cada una cambia al menos dos prendas");
   assert.deepEqual(a.prendas.slice(0, 4), ["chamarra", "polera-b", "chino", "zapas"], "el jean de ayer, mejor no");
   assert.equal(a.nombre, "Todo neutro");
-  assert.equal(a.porque, "Chamarra verde oliva para la mañana fría; colores neutros que combinan solos.");
-  assert.equal(a.capas, "Para la mañana, chamarra verde oliva; al mediodía ya no hace falta.");
+  assert.equal(a.porque, "Chamarra Verde Oliva para la mañana fría; colores neutros que combinan solos.");
+  assert.equal(a.capas, "Para la mañana, tu Chamarra Verde Oliva; al mediodía ya no hace falta.");
 });
 
 test("Santa Cruz (calor y lluvia): sin abrigo, liviano y zapatos cerrados", () => {
@@ -190,7 +190,7 @@ test("lo que falta para armar, los colores y el nombre", () => {
 test("lo que se manda a la IA y lo que contesta", () => {
   const r = O.roperoParaIA(ROPERO);
   assert.ok(!r.some(p => p.id === "camisa-lavar" || p.id === "saco-fuera"), "sin lo que está para lavar ni lo que ya no tienes");
-  assert.deepEqual(Object.keys(r[0]).sort(), ["clima", "colores", "corte", "estampado", "estilo", "formalidad", "grupo", "id", "lavar", "manga", "marca", "tela", "tipo"]);
+  assert.deepEqual(Object.keys(r[0]).sort(), ["clima", "colores", "corte", "estampado", "estilo", "formalidad", "grupo", "id", "lavar", "manga", "marca", "nombre", "tela", "tipo"]);
   assert.deepEqual(O.recientes({ "2026-11-23": { prendas: ["a"] }, "2026-11-17": { prendas: ["b"] }, "2026-11-10": { prendas: ["c"] }, "2026-11-24": { prendas: ["d"] } }, HOY).sort(), ["a", "b"]);
   const v = O.validas([
     { nombre: "Bien", prendas: ["polera-b", "jean", "zapas", "chamarra"] },

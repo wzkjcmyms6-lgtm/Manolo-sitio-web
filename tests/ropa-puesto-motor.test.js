@@ -54,7 +54,7 @@ test("cómo lo dice", () => {
   assert.equal(P.frase(l(null)), "Veo 1 prenda, pero no sé cuál de las tuyas es.");
   assert.equal(P.frase(l(null, null)), "Veo 2 prendas, pero no sé cuál de las tuyas son.");
   assert.equal(P.frase([]), "No reconocí ninguna prenda.");
-  assert.equal(P.nombreDe({ grupo: "abrigos", tipo: "Chamarra", colores: ["negro"] }), "Chamarra negra");
+  assert.equal(P.nombreDe({ grupo: "abrigos", tipo: "Chamarra", colores: ["negro"] }), "Chamarra Negra");
 });
 
 test("cambiar: primero las que dijo la IA, después las del mismo grupo más parecidas en tipo y color", () => {

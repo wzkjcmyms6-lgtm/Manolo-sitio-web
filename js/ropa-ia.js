@@ -22,6 +22,8 @@
 // calidad, quedan }: la prenda planchada, como en una tienda.
 // "¿Qué llevo puesto?" (D-180, versión 13): quePuse() (¿se puede?) y
 // puesto(datos) → qué prendas de tu ropero llevas en esa foto.
+// Personas que me inspiran (D-182, versión 14): personas() (¿se puede?) y
+// persona({ nombre } | { fotos } | { texto }) → cómo se viste.
 (function () {
 "use strict";
 // La dirección del puente (instalado en la cuenta de Cloudflare del dueño,
@@ -43,7 +45,7 @@ function error(codigo, mensaje, extra) { const e = new Error(mensaje); e.codigo 
 // iPhone corta un pedido si no le llega nada en 60 segundos); al final, el
 // JSON, y si no se pudo, { error, mensaje } adentro. El puente de antes no lo
 // mira y contesta como siempre.
-const CON_IA = ["/describir", "/inspiracion", "/look", "/estilo", "/outfits", "/charla", "/opinar", "/opinion", "/perfume", "/libro", "/puesto"];
+const CON_IA = ["/describir", "/inspiracion", "/look", "/estilo", "/outfits", "/charla", "/opinar", "/opinion", "/perfume", "/libro", "/puesto", "/persona"];
 // comoBlob: la respuesta es una imagen (Pinterest, las fotos de la ropa), no
 // JSON; "todo": la respuesta entera (con sus encabezados). cuerpo: datos (van
 // como JSON), o una foto (Blob) o un formulario con fotos (FormData), tal cual.
@@ -185,9 +187,12 @@ async function tienda(fotosDe, prenda) {
 // "¿Qué llevo puesto?" (D-180): tu foto, tu ropero y sus láminas.
 const quePuse = () => !!(disponible() && version() >= 13);
 const puesto = datos => pedir("/puesto", datos);
+// Cómo se viste alguien que te inspira (D-182).
+const personas = () => !!(disponible() && version() >= 14);
+const persona = datos => pedir("/persona", datos);
 const gasto = () => pedir("/gasto").then(j => j.gasto);
 const tope = usd => pedir("/tope", { tope: usd }).then(j => j.gasto);
 
 if (typeof onAuthReady === "function") onAuthReady(() => { quien(); });
-window.RopaIA = { puente, quien, disponible, pinterest, version, describir, analizar, look, estilo, tablero, pin, imagen, outfits, estilista, charla, opinar, opinion, perfumes, perfume, libroDelAnio, escribirLibro, fotos, cupoFotos, recortar, tienda, quePuse, puesto, aBase64, gasto, tope, alCambiar: fn => { oyentes.push(fn); }, estado: () => estado, fallo: () => fallo, sinInternet };
+window.RopaIA = { puente, quien, disponible, pinterest, version, describir, analizar, look, estilo, tablero, pin, imagen, outfits, estilista, charla, opinar, opinion, perfumes, perfume, libroDelAnio, escribirLibro, fotos, cupoFotos, recortar, tienda, quePuse, puesto, personas, persona, aBase64, gasto, tope, alCambiar: fn => { oyentes.push(fn); }, estado: () => estado, fallo: () => fallo, sinInternet };
 })();

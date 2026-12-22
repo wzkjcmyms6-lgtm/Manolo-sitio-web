@@ -41,6 +41,7 @@ const COLECCIONES = [
   { id: "ropa_usos", nombre: "días con ropa anotada", uno: "día con ropa anotada" },
   { id: "ropa_inspiracion", nombre: "inspiraciones de Ropa", uno: "inspiración de Ropa" },
   { id: "ropa_outfits", nombre: "outfits de Ropa", uno: "outfit de Ropa" },
+  { id: "ropa_personas", nombre: "personas que te inspiran", uno: "persona que te inspira" },
   { id: "ropa_deseos", nombre: "deseos de Ropa", uno: "deseo de Ropa" },
   { id: "ropa_charlas", nombre: "conversaciones con tu estilista", uno: "conversación con tu estilista" },
   { id: "ropa_opiniones", nombre: "opiniones de tu estilista", uno: "opinión de tu estilista" },

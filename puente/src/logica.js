@@ -136,6 +136,8 @@ export const ESQUEMA_PRENDA = {
 };
 // Sin el nombre de la app ni de la persona: a la IA solo le llega lo necesario.
 const QUIEN = "Eres el asistente de ropa de una app personal";
+// Cada prenda llega con su nombre, sin repetir (D-181): "Jean Azul Gap".
+const POR_SU_NOMBRE = "Cuando menciones una prenda suya en un texto, llámala por su nombre tal cual (por ejemplo, Jean Azul Gap), nunca por la referencia.";
 const TIPOS = () => Object.entries(GRUPOS).map(([g, ts]) => `- ${g}: ${ts.join(", ")}`).join("\n");
 const CORTES_TEXTO = "Arriba y abrigos: pegado (ceñido al cuerpo), regular (el corte de siempre), suelto (holgado) u oversize (grande a propósito, hombros caídos). Abajo: pitillo (ajustado hasta el tobillo), pegado (ceñido, slim), recto, ancho o acampanado. Cuerpo entero: pegado, recto, suelto o acampanado.";
 const FORMALIDAD = "1 muy informal (buzo, ropa de deporte), 2 informal (polera, jean), 3 intermedio (camisa casual, chino), 4 formal (camisa de vestir, saco), 5 muy formal (terno, vestido de gala)";
@@ -308,7 +310,7 @@ function entradaPrenda(p) {
   const o = obj(p);
   if (!ID.test(String(o.id || "")) || !GRUPOS[o.grupo]) return null;
   return {
-    id: o.id, grupo: o.grupo, tipo: corto(o.tipo, 40) || GRUPOS[o.grupo][0], colores: solo(o.colores, COLORES, 3),
+    id: o.id, nombre: corto(o.nombre, 90), grupo: o.grupo, tipo: corto(o.tipo, 40) || GRUPOS[o.grupo][0], colores: solo(o.colores, COLORES, 3),
     estampado: ESTAMPADOS.includes(o.estampado) ? o.estampado : "", tela: corto(o.tela, 40),
     corte: corteDe(o.grupo, o.corte), manga: mangaDe(o.grupo, o.manga), estilo: solo(o.estilo, ESTILOS, 3),
     clima: solo(o.clima, CLIMAS, 3), formalidad: formal(o.formalidad), marca: corto(o.marca, 40), lavar: o.lavar === true,
@@ -331,14 +333,16 @@ const nombreCol = id => id.replace(/-/g, " ");
 const MANGA_TEXTO = { sin: "sin mangas", corta: "manga corta", larga: "manga larga" };
 const lineaVista = (p, i) => `${i + 1}. ${[p.grupo, p.tipo, p.colores.map(nombreCol).join(" y "), p.estampado !== "liso" ? p.estampado : "", p.tela, p.detalle].filter(Boolean).join(" · ")}`;
 // El ropero en texto, con referencias cortas → { texto, refs: Map(ref → id) }.
+// Con su nombre (D-181: «Jean Azul Gap»), que ya dice qué es y su marca.
 export function textoRopero(ropero) {
   const refs = new Map();
   const lineas = ropero.map((p, i) => {
     const ref = `p${i + 1}`;
     refs.set(ref, p.id);
-    return `${ref} · ${[p.grupo, p.tipo, p.corte ? `corte ${p.corte}` : "", p.manga ? MANGA_TEXTO[p.manga] : "",
+    const nombre = plano(p.nombre), falta = t => (nombre && t && nombre.includes(plano(t)) ? "" : t);
+    return `${ref} · ${[p.nombre ? `«${p.nombre}»` : "", p.grupo, falta(p.tipo), p.corte ? `corte ${p.corte}` : "", p.manga ? MANGA_TEXTO[p.manga] : "",
       p.colores.map(nombreCol).join(" y "), p.estampado && p.estampado !== "liso" ? p.estampado : "", p.tela,
-      p.estilo.join(", "), p.clima.join(", "), p.formalidad ? `formal ${p.formalidad}` : "", p.marca,
+      p.estilo.join(", "), p.clima.join(", "), p.formalidad ? `formal ${p.formalidad}` : "", falta(p.marca),
       typeof p.veces === "number" ? (p.veces ? `puesta ${p.veces} ${p.veces === 1 ? "vez" : "veces"}` : "sin usar") : "", p.lavar ? "para lavar" : ""].filter(Boolean).join(" · ")}`;
   });
   return { texto: `La ropa que tengo (cada prenda con su referencia):\n${lineas.join("\n")}`, refs };
@@ -357,7 +361,8 @@ Reglas:
 - Si no tiene nada que sirva para esa prenda, ponla en faltan, con el tipo y el color que harían falta.
 - Los accesorios del look son opcionales: si no tiene, ponlos en faltan solo si son clave.
 - Que todo combine entre sí: colores, formalidad y clima parecidos. Prefiere la ropa limpia: lo marcado "para lavar" solo si no hay otra igual de buena.
-- porque: una frase corta en español. consejo: una frase para llevarlo (cómo combinarlo o qué cuidar).`;
+- porque: una frase corta en español. consejo: una frase para llevarlo (cómo combinarlo o qué cuidar).
+- ${POR_SU_NOMBRE}`;
 }
 // Lo que contestó la IA → solo prendas que existen, sin repetir.
 // refs: Map(ref → id); n: cuántas prendas tiene el look.
@@ -445,9 +450,21 @@ export const ESQUEMA_OUTFITS = {
     nota: { type: "string", description: "Si le falta algo para este día u ocasión, una frase; vacío si no" }
   }
 };
+// Con personas que inspiran (D-182): cada outfit dice de quién sale la idea.
+const conIdea = item => Object.assign({}, item, {
+  required: item.required.concat(["de", "idea"]),
+  properties: Object.assign({}, item.properties, {
+    de: { type: "array", items: { type: "string" }, description: "De quién sale la idea: su referencia (i1, i2…), tal cual; vacío si de nadie" },
+    idea: { type: "string", description: "Qué toma de esa persona, en una frase corta; vacío si de nadie" }
+  })
+});
+export const esquemaOutfits = conPersonas => (!conPersonas ? ESQUEMA_OUTFITS : Object.assign({}, ESQUEMA_OUTFITS, {
+  properties: Object.assign({}, ESQUEMA_OUTFITS.properties, { outfits: Object.assign({}, ESQUEMA_OUTFITS.properties.outfits, { items: conIdea(ESQUEMA_OUTFITS.properties.outfits.items) }) })
+}));
 const NECESIDADES = { base: ["frio", "templado", "calor"], abrigo: ["abrigo", "liviano", ""], lluvia: ["si", "quizas", ""] };
 // { ropero, clima (texto), necesidades, ocasion, estilo, recientes, gustan,
-// noGustan, evitar, base } que manda Manolo → limpio, o null.
+// noGustan, evitar, base, personas (D-182: a quién parecerse hoy) } que manda
+// Manolo → limpio, o null.
 export function entradaOutfits(c) {
   const o = obj(c);
   const vistos = new Set();
@@ -469,7 +486,8 @@ export function entradaOutfits(c) {
     gustan: combos(o.gustan, 15),
     noGustan: combos(o.noGustan, 15),
     evitar: combos(o.evitar, 12),
-    base: typeof o.base === "string" && ids.has(o.base) ? o.base : null
+    base: typeof o.base === "string" && ids.has(o.base) ? o.base : null,
+    personas: personasDe(o.personas, 4)
   };
 }
 // El pedido (después del ropero, que va en caché): el día, la ocasión, tu
@@ -488,6 +506,7 @@ export function textoOutfits(e, refs) {
     `Lo que pide: ${pide}.`,
     `Ocasión: ${e.ocasion}.`,
     e.estilo ? `Mi estilo: ${e.estilo}` : "",
+    e.personas.length ? `${e.personas.length > 1 || e.estilo ? `Hoy quiero una mezcla de cómo se visten estas personas que me inspiran${e.estilo ? " y de mi estilo" : ""}` : "Hoy quiero vestirme como esta persona que me inspira"}, con mi ropa:\n${textoPersonas(e.personas)}` : "",
     e.recientes.length ? `Me puse hace poco (mejor no repetir): ${rs(e.recientes)}.` : "",
     e.gustan.length ? `Combinaciones que me gustaron: ${e.gustan.map(x => `(${rs(x)})`).join("; ")}.` : "",
     e.noGustan.length ? `No me gustaron (no las repitas): ${e.noGustan.map(x => `(${rs(x)})`).join("; ")}.` : "",
@@ -496,8 +515,8 @@ export function textoOutfits(e, refs) {
     "Arma 5 outfits, del mejor al menos bueno."
   ].filter(Boolean).join("\n");
 }
-export function instruccionesOutfits() {
-  return `${QUIEN}. Armas outfits para el día con la ropa que tiene la persona (cada prenda con su referencia: p1, p2…). Usa SOLO su ropa.
+export function instruccionesOutfits(conPersonas) {
+  return `${QUIEN}. Armas outfits para el día con la ropa que tiene la persona (cada prenda con su referencia: p1, p2…, y su nombre). Usa SOLO su ropa.
 
 Reglas:
 - Cada outfit: algo de arriba y algo de abajo (o algo de cuerpo entero), zapatos si tiene, y un abrigo si el día lo pide. Accesorios solo si suman (con sol fuerte, gorra o lentes; no de noche).
@@ -507,17 +526,116 @@ Reglas:
 - Colores que combinen: neutros con uno o dos colores fuertes como mucho; un solo estampado.
 - Evita lo que se puso hace poco si hay otra opción igual de buena. No repitas lo que no le gustó ni lo que ya vio.
 - Si hay una prenda que tiene que ir, va en todos.
-- nombre: 2 a 4 palabras. porque: una frase corta. capas: cómo llevarlas, si hace falta (si no, vacío). nota: si le falta algo para este día (por ejemplo, algo para la lluvia), una frase; si no, vacío.`;
+- nombre: 2 a 4 palabras. porque: una frase corta. capas: cómo llevarlas, si hace falta (si no, vacío). nota: si le falta algo para este día (por ejemplo, algo para la lluvia), una frase; si no, vacío.
+- ${POR_SU_NOMBRE}${conPersonas ? `
+- Quiere vestirse como quien le inspira (i1, i2…): sigue de verdad cómo se viste esa persona (sus prendas, colores, cortes y trucos), siempre con la ropa que tiene. El clima y la ocasión mandan igual. Si es una mezcla, que haya outfits de cada una y alguno que las combine.
+- de: de quién sale la idea de ese outfit (i1, i2…). idea: qué toma de esa persona, en una frase corta y concreta ("polera blanca lisa con jean recto y botines, lo que más repite"); sin su nombre. Nunca escribas i1, i2… en un texto. Si con su ropa no alcanza para parecerse, haz lo más cercano y di en nota qué prenda le ayudaría más.` : ""}`;
 }
 // Lo que contestó la IA → con tus ids (lo completo lo revisa la app).
-export function limpiarOutfits(x, refs) {
+// personas: las que mandó Manolo (D-182), para decir de quién sale cada uno.
+export function limpiarOutfits(x, refs, personas) {
   const o = obj(x);
   const outfits = (Array.isArray(o.outfits) ? o.outfits : []).slice(0, 6).map(f => {
     const q = obj(f);
     const ids = [...new Set((Array.isArray(q.prendas) ? q.prendas : []).map(r => refs.get(String(r || "").trim().toLowerCase())).filter(Boolean))].slice(0, 8);
-    return ids.length >= 2 ? { nombre: corto(q.nombre, 40), prendas: ids, porque: corto(q.porque, 200), capas: corto(q.capas, 160) } : null;
+    return ids.length >= 2 ? Object.assign({ nombre: corto(q.nombre, 40), prendas: ids, porque: corto(q.porque, 200), capas: corto(q.capas, 160) }, ideaDe(q, personas)) : null;
   }).filter(Boolean);
   return { outfits, nota: corto(o.nota, 200) };
+}
+
+// ======== Personas que inspiran (D-182, versión 14) ========
+// Cómo se viste alguien que le gusta: por su nombre (si es conocido; si hace
+// falta, busca en internet), por fotos de sus outfits (solo la ropa: nunca
+// quién es ni cómo es) o por lo que cuenta con sus palabras (o corrige).
+export const MAX_FOTOS_PERSONA = 4, MAX_PERSONAS = 8, HERRAMIENTA_ESTILO = "guardar_estilo";
+export const ESQUEMA_PERSONA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["conoce", "quien", "resumen", "claves", "colores", "prendas", "estilo", "formalidad", "consejos"],
+  properties: {
+    conoce: { type: "boolean", description: "true si sabes de verdad cómo se viste; false si no (y lo demás vacío)" },
+    quien: { type: "string", description: "Solo si te dieron un nombre: a qué se dedica, en pocas palabras (\"futbolista inglés\"); si no, vacío" },
+    resumen: { type: "string", description: "2 o 3 frases: cómo se viste, concreto; sin su nombre" },
+    claves: { type: "array", items: { type: "string" }, description: "De 3 a 6 rasgos de su forma de vestir, cortos" },
+    colores: { type: "array", items: { type: "string", enum: COLORES }, description: "Los colores que más usa, como máximo 5" },
+    prendas: { type: "array", items: ESQ_VISTA, description: "De 5 a 8 prendas que suele llevar, las más repetidas primero" },
+    estilo: { type: "array", items: { type: "string", enum: ESTILOS }, description: "De 1 a 3" },
+    formalidad: { type: "integer", description: "1 muy informal (buzo) a 5 muy formal (terno)" },
+    consejos: { type: "array", items: { type: "string" }, description: "2 o 3 trucos cortos para vestirse así con ropa que uno ya tiene" }
+  }
+};
+// { nombre } · { fotos: [{ imagen, tipo }] } · { texto } → limpio, o null. Con
+// fotos o con texto, el nombre no hace falta (y no se usa).
+export function entradaPersona(c) {
+  const o = obj(c);
+  const fotos = (Array.isArray(o.fotos) ? o.fotos : []).slice(0, MAX_FOTOS_PERSONA).map(fotoValida).filter(Boolean);
+  const texto = corto(o.texto, 600), nombre = corto(o.nombre, 80);
+  if (fotos.length) return { modo: "fotos", fotos, texto: "", nombre: "" };
+  if (texto.length >= 10) return { modo: "texto", fotos: [], texto, nombre: "" };
+  return nombre.length >= 2 ? { modo: "nombre", fotos: [], texto: "", nombre } : null;
+}
+export function instruccionesPersona(modo) {
+  const como = {
+    nombre: `Te dan el nombre de alguien conocido (artista, deportista, influencer) o de un personaje de una película o serie, a veces con una época. Di cómo se viste en su día a día y en sus apariciones, según lo que sabes. Si no estás seguro de quién es o de cómo se viste, búscalo con web_search (pocas búsquedas: su nombre y "outfits" o "style"); si lo conoces bien, no busques.
+- Si no es alguien conocido, o no encuentras cómo se viste, conoce = false y lo demás vacío: no inventes.
+- quien: a qué se dedica, en pocas palabras ("futbolista inglés", "personaje de una serie"), para que la persona sepa que hablas de quien ella dice.
+- Al final llama a la herramienta ${HERRAMIENTA_ESTILO} UNA vez con todo. No escribas nada más.`,
+    fotos: `Te muestran fotos de sus outfits. Describe solo la ropa que se ve: no digas ni adivines quién es. Si en una foto hay varias personas, mira a la que está al centro o más cerca.
+- conoce = false solo si en las fotos no se ve ropa. quien: vacío.`,
+    texto: `Te cuentan, con sus palabras, cómo se viste. Respeta lo que dice: ordénalo en las listas, sin cambiarle el sentido ni agregar algo que lo contradiga.
+- resumen: lo mismo que te contaron, apenas ordenado. conoce = true. quien: vacío.`
+  }[modo] || "";
+  return `${QUIEN}. A una persona le gusta cómo se viste alguien, y quiere vestirse parecido con la ropa que ya tiene. Tú dices cómo se viste, para armarle outfits así.
+
+Reglas:
+- ${como}
+- Habla solo de la ropa, el calzado, los accesorios y cómo los combina. Nunca describas a esa persona (ni su cara, ni su cuerpo, ni su edad, ni su vida).
+- resumen: 2 o 3 frases en español simple de Bolivia, concretas (prendas, colores, cortes y cómo los combina). Sin adular y sin su nombre.
+- claves: de 3 a 6 rasgos cortos ("básicos neutros", "cortes rectos", "una prenda que llama la atención").
+- colores: los que más usa, como máximo 5.
+- prendas: de 5 a 8 que suele llevar, las más repetidas primero: de arriba, de abajo, zapatos y abrigo (y un accesorio si es muy suyo). Cada una con el color que más usa. El tipo, en español de Bolivia; si calza, uno de estos (por grupo):
+${TIPOS()}
+  Si no calza ninguno, el nombre común y corto. detalle: el corte o lo que la hace suya, en pocas palabras (oversize, recto, tiro alto); vacío si nada.
+- estilo: de 1 a 3. formalidad: ${FORMALIDAD}.
+- consejos: 2 o 3 trucos cortos para vestirse así con ropa que uno ya tiene ("la polera por dentro del pantalón", "un solo color de pies a cabeza").`;
+}
+export const textoPersona = e => (e.modo === "nombre" ? `¿Cómo se viste ${e.nombre}?` : e.modo === "texto" ? `Se viste así: ${e.texto}` : "¿Cómo se viste esta persona? Solo la ropa.");
+export const herramientaEstilo = () => ({
+  name: HERRAMIENTA_ESTILO,
+  description: "Guarda cómo se viste esa persona. Llámala una sola vez, al final.",
+  strict: true,
+  input_schema: ESQUEMA_PERSONA
+});
+// Para una persona alcanza con buscar (sin abrir páginas).
+export const herramientasPersona = basica => herramientasBusqueda(basica).filter(h => h.name === "web_search").map(h => Object.assign({}, h, { max_uses: 3 }));
+const frases = (v, n, max) => (Array.isArray(v) ? v : []).map(t => corto(t, max)).filter((t, i, a) => t && a.indexOf(t) === i).slice(0, n);
+export function limpiarPersona(x) {
+  const o = obj(x), resumen = corto(o.resumen, 600);
+  if (o.conoce === false || !resumen) return { conoce: false, quien: "", resumen: "", claves: [], colores: [], prendas: [], estilo: [], formalidad: null, consejos: [] };
+  return {
+    conoce: true, quien: corto(o.quien, 80), resumen, claves: frases(o.claves, 6, 50), colores: solo(o.colores, COLORES, 5),
+    prendas: (Array.isArray(o.prendas) ? o.prendas : []).map(limpiarVista).filter(Boolean).slice(0, 8),
+    estilo: solo(o.estilo, ESTILOS, 3), formalidad: formal(o.formalidad), consejos: frases(o.consejos, 3, 140)
+  };
+}
+// Las que manda Manolo para armar outfits: con su referencia (i1, i2…).
+function personasDe(v, max) {
+  const vistos = new Set();
+  return (Array.isArray(v) ? v : []).map(x => {
+    const o = obj(x), p = limpiarPersona(o);
+    return ID.test(String(o.id || "")) && p.conoce && !vistos.has(o.id) && vistos.add(o.id) ? Object.assign(p, { id: o.id, nombre: corto(o.nombre, 50) }) : null;
+  }).filter(Boolean).slice(0, max).map((p, i) => Object.assign(p, { ref: `i${i + 1}` }));
+}
+const punto = t => (/[.!?…]$/.test(t) ? t : `${t}.`);
+export const textoPersonas = personas => personas.map(p => [`${p.ref}${p.nombre ? ` · ${p.nombre}` : ""}: ${punto(p.resumen)}`,
+  p.claves.length ? `Claves: ${p.claves.join(", ")}.` : "", p.colores.length ? `Colores: ${p.colores.map(nombreCol).join(", ")}.` : "",
+  p.prendas.length ? `Suele llevar: ${p.prendas.map(x => [x.tipo.toLowerCase(), x.colores.map(nombreCol).join(" y "), x.detalle].filter(Boolean).join(" ")).join("; ")}.` : "",
+  p.consejos.length ? `Trucos: ${p.consejos.join("; ")}.` : ""].filter(Boolean).join(" ")).join("\n");
+// De quién sale un outfit → { personas [ids], idea } (sin personas, nada).
+function ideaDe(q, personas) {
+  if (!personas || !personas.length) return {};
+  const ids = [...new Set((Array.isArray(q.de) ? q.de : []).map(r => String(r || "").trim().toLowerCase()).map(r => (personas.find(p => p.ref === r) || {}).id).filter(Boolean))].slice(0, 4);
+  return ids.length ? { personas: ids, idea: corto(q.idea, 200) } : {};
 }
 
 // ======== El estilista (D-157, versión 5): conversar, "¿Qué opinas?" y el repaso del ropero ========
@@ -573,14 +691,21 @@ export const ESQUEMA_CHARLA = {
     recordar: { type: "array", items: { type: "string" }, description: "De 0 a 2 cosas nuevas y duraderas que dijo de sí mismo; vacío si nada" }
   }
 };
-export function instruccionesCharla() {
-  return `${ESTILISTA}. La persona te escribe (o te dicta) lo que necesita y tú le armas outfits con SU ropa (cada prenda con su referencia: p1, p2…) o le contestas preguntas de ropa. Hablas como un buen estilista: amable, directo, en español de Bolivia, simple y corto.
+// Con personas que le inspiran (D-182): cada outfit puede decir de quién sale.
+export const esquemaCharla = conPersonas => (!conPersonas ? ESQUEMA_CHARLA : Object.assign({}, ESQUEMA_CHARLA, {
+  properties: Object.assign({}, ESQUEMA_CHARLA.properties, { outfits: Object.assign({}, ESQUEMA_CHARLA.properties.outfits, { items: conIdea(ESQ_OUTFIT) }) })
+}));
+export function instruccionesCharla(conPersonas) {
+  return `${ESTILISTA}. La persona te escribe (o te dicta) lo que necesita y tú le armas outfits con SU ropa (cada prenda con su referencia: p1, p2…, y su nombre) o le contestas preguntas de ropa. Hablas como un buen estilista: amable, directo, en español de Bolivia, simple y corto.
 
 Reglas:
 - Usa SOLO su ropa, por referencia. Nunca inventes una referencia ni una prenda. Si pide algo que no tiene, díselo, arma lo más parecido con su ropa y, si vale la pena, ponlo en faltan.
 - Nada de lo marcado "para lavar" en un outfit; si lo nombra, avísale que está para lavar.
 - Cada outfit: algo de arriba y algo de abajo (o algo de cuerpo entero), zapatos si tiene y abrigo si el día lo pide. Hasta dos de arriba (por ejemplo, polera y chompa) y un abrigo encima. Accesorios solo si suman.
-- Si nombra prendas ("una chompa y una chamarra encima", "con mi jean negro"), van en todos los outfits.
+- Si nombra prendas ("una chompa y una chamarra encima", "con el Jean Azul Gap"), van en todos los outfits. El nombre puede venir a medias, en minúsculas o sin la marca: es la que calza; si calzan varias, elige la que mejor vaya y dilo.
+- ${POR_SU_NOMBRE}
+${conPersonas ? `- Si te pide vestirse como una de las personas que le inspiran (i1, i2…), sigue de verdad cómo se viste (sus prendas, colores, cortes y trucos), siempre con SU ropa; en cada outfit, de = su referencia e idea = qué toma de esa persona, en una frase corta y sin su nombre. Si pide una mezcla, que haya de cada una. Si no pidió vestirse como nadie, de e idea van vacíos. Nunca escribas su referencia (i1, i2…) en un texto: di su nombre y, si no lo tiene, «esa persona».
+` : ""}- Si te pide vestirse como alguien ${conPersonas ? "que no está en esa lista" : "conocido"} y sabes cómo se viste, hazlo con SU ropa y cuéntale que puede agregarlo en Inspiración, en «Personas que me inspiran»; si no lo sabes, dilo.
 - El clima manda (si no dice el día, es hoy; si dice mañana, el de mañana): con frío, abrigo; con capas, lo de abajo para el mediodía y el abrigo para la mañana; con lluvia, zapatos cerrados.
 - Fíjate en el corte y las mangas: proporciones que funcionen (algo suelto con algo más pegado; oversize con pitillo o recto).
 - Colores que combinen: neutros con uno o dos colores fuertes; un solo estampado.
@@ -621,6 +746,7 @@ export function entradaCharla(c) {
     recientes: lista(o.recientes, 60), gustan: combos(o.gustan, 15), noGustan: combos(o.noGustan, 15),
     // Lo que ya vio hoy (en Outfits y en otras conversaciones; D-159).
     hoy: conNombre(o.hoy, 9),
+    personas: personasDe(o.personas, MAX_PERSONAS),   // las que le inspiran (D-182)
     memoria: memoriaDe(o.memoria), presupuesto: corto(o.presupuesto, 160)
   };
 }
@@ -633,6 +759,7 @@ export function bloquesCharla(e, refs) {
     e.clima ? `El clima: ${e.clima}` : "Sin el clima de hoy.",
     e.estilo ? `Mi estilo (de mis inspiraciones): ${e.estilo}` : "",
     loQueSabes(e.memoria),
+    (e.personas || []).length ? `Personas que me inspiran (solo si te pido vestirme como una):\n${textoPersonas(e.personas)}` : "",
     e.recientes.length ? `Me puse hace poco: ${rs(e.recientes)}.` : "",
     hoy.length ? `Hoy ya vi estas opciones (en Outfits o en otra conversación contigo): ${hoy.map(o => `${o.nombre ? `«${o.nombre}» ` : ""}(${rs(o.prendas)})`).join("; ")}.` : "",
     e.gustan.length ? `Combinaciones que me gustaron: ${e.gustan.map(x => `(${rs(x)})`).join("; ")}.` : "",
@@ -645,10 +772,10 @@ export function bloquesCharla(e, refs) {
     : `Tú: ${h.texto}${h.outfits.length ? ` (outfits que me armaste: ${h.outfits.map(opcion).join("; ")})` : ""}`));
   return { contexto, turnos, mensaje: `${turnos.length ? "Ahora te digo" : "Te digo"}: ${e.mensaje}` };
 }
-const outfitsDe = (v, refs, max, sin) => (Array.isArray(v) ? v : []).slice(0, max * 2).map(f => {
+const outfitsDe = (v, refs, max, sin, personas) => (Array.isArray(v) ? v : []).slice(0, max * 2).map(f => {
   const q = obj(f);
   const ids = deRefs(q.prendas, refs, 8);
-  return ids.length >= 2 && !ids.some(id => sin.has(id)) ? { nombre: corto(q.nombre, 40), prendas: ids, porque: corto(q.porque, 200), capas: corto(q.capas, 160) } : null;
+  return ids.length >= 2 && !ids.some(id => sin.has(id)) ? Object.assign({ nombre: corto(q.nombre, 40), prendas: ids, porque: corto(q.porque, 200), capas: corto(q.capas, 160) }, ideaDe(q, personas)) : null;
 }).filter(Boolean).slice(0, max);
 const faltanDe = v => (Array.isArray(v) ? v : []).slice(0, 6).map(f => {
   const q = obj(f);
@@ -659,7 +786,7 @@ const faltanDe = v => (Array.isArray(v) ? v : []).slice(0, 6).map(f => {
 export function limpiarCharla(x, refs, e) {
   const o = obj(x);
   const lavar = new Set(e.ropero.filter(p => p.lavar).map(p => p.id));
-  const outfits = outfitsDe(o.outfits, refs, 3, lavar);
+  const outfits = outfitsDe(o.outfits, refs, 3, lavar, e.personas);
   const recordar = (Array.isArray(o.recordar) ? o.recordar : []).map(t => corto(t, 120)).filter(Boolean).slice(0, 2);
   const respuesta = corto(o.respuesta, 900) || (outfits.length ? "" : "No te entendí bien: ¿me lo dices de otra forma?");
   return { respuesta, outfits, faltan: faltanDe(o.faltan), recordar };
@@ -701,6 +828,7 @@ Reglas:
 - cambios: como mucho 2. Cada uno: una prenda del outfit que sale y una suya de la misma parte (arriba por arriba, zapatos por zapatos…) que entra, con por qué. Solo si mejora de verdad. Nunca algo "para lavar" ni una referencia que no existe.
 - Mira el clima, la ocasión, los colores (neutros con uno o dos fuertes; un solo estampado), qué tan formal es cada prenda y las proporciones (el corte y las mangas).
 - consejo: cómo llevarlo (las capas, meter la camisa, arremangar…), en una frase; vacío si nada.
+- ${POR_SU_NOMBRE}
 - Español de Bolivia, simple y corto.`;
 }
 // { outfit [ids], ropero, clima, ocasion, estilo, memoria } → limpio, o null.
@@ -810,6 +938,7 @@ Reglas:
 - colores: los que le van con lo que tiene y los que sumarías (de la lista), con por qué en una frase.
 - consejos: como mucho 3, prácticos: cortes y proporciones, capas, el clima (en La Paz: mañanas frías, sol fuerte al mediodía, lluvias de diciembre a marzo).
 - Si tiene un presupuesto, lo más útil primero.
+- ${POR_SU_NOMBRE}
 - Español de Bolivia, simple.`;
 }
 export const MAX_HECHOS = 15;
@@ -919,7 +1048,7 @@ export function entradaTienda(x) {
   const grupo = GRUPOS[o.grupo] ? o.grupo : "arriba";
   return {
     grupo, tipo: corto(o.tipo, 40), colores: solo(o.colores, COLORES, 3), estampado: ESTAMPADOS.includes(o.estampado) ? o.estampado : "",
-    corte: corteDe(grupo, o.corte), manga: mangaDe(grupo, o.manga), clara: o.clara === true, calidad: o.calidad === "mejor" ? "mejor" : "rapida",
+    corte: corteDe(grupo, o.corte), manga: mangaDe(grupo, o.manga), clara: o.clara === true, sinLetras: o.sinLetras === true, calidad: o.calidad === "mejor" ? "mejor" : "rapida",
     semilla: Number.isInteger(o.semilla) && o.semilla > 0 ? o.semilla % 1000000 : 7
   };
 }
@@ -931,14 +1060,26 @@ function comoVa(p) {
   if (p.manga === "sin" || p.grupo === "cuerpo") return "front view";
   return "sleeves open to the sides";
 }
+// Con qué modelo y en qué orden se prueba si el filtro la rechaza (rechazada,
+// no gasta). Tal cual, dos veces con el rápido: casi siempre es la etiqueta de
+// la marca, y entonces la app la manda de nuevo con la etiqueta tapada
+// (sinLetras) y recién ahí, al final, se prueba con el mejor (que gasta 12
+// veces más). Si pediste el mejor, primero ese.
+export function ordenTienda(p, usadas) {
+  const pedida = calidadTienda(p.calidad, usadas), rapida = calidadTienda("rapida", usadas), mejor = calidadTienda("mejor", usadas);
+  if (!pedida) return [];
+  if (p.calidad === "mejor") return [pedida, rapida, pedida];
+  return p.sinLetras ? [rapida, rapida, mejor] : [rapida, rapida];
+}
 // n: cuántas fotos van (la 0, entera; las otras, de cerca: la parte de arriba y
 // la de abajo). clara: la app la puso sobre gris, para que se note el borde.
+// sinLetras: la etiqueta de la marca va tapada, y se le pide que no la dibuje.
 export function textoTienda(p, n) {
   const col = p.colores.map(c => EN_COLOR[c]);
   const que = [col[0] || "", EN_ESTAMPADO[p.estampado] || "", EN_MANGA[p.manga] || "", EN_CORTE[p.corte] || "", EN_TIPO[p.tipo] || (p.tipo ? `${EN_GRUPO[p.grupo]} ("${p.tipo.replace(/"/g, "")}")` : EN_GRUPO[p.grupo])].filter(Boolean).join(" ");
   const cerca = n > 1 ? " (image 0 shows it whole; the others are close-ups of its details)" : "";
   const una = p.grupo === "zapatos" ? "one pair of shoes" : p.grupo === "accesorios" ? "one single item" : "one single garment";
-  return `Online store catalog photo of ${una}: ${que}. It is exactly the one in the photo${cerca}. Keep the same color${col.length > 1 ? `s (${col.join(", ")})` : ""}, fabric, texture, pattern, prints, logos, lettering, collar, sleeves, pockets, buttons, zippers, seams, holes, length and proportions; do not add, remove or redesign anything. Freshly ironed, without wrinkles, laid flat, seen straight from the front, symmetrical, ${comoVa(p)}, centered, whole, with an even margin. Plain ${p.clara ? "medium gray" : "pure white"} background, soft even light, no shadows. Only the product: no person, no mannequin, no hanger, nothing else.`;
+  return `Online store catalog photo of ${una}: ${que}. It is exactly the one in the photo${cerca}. Keep the same color${col.length > 1 ? `s (${col.join(", ")})` : ""}, fabric, texture, pattern, prints, ${p.sinLetras ? "" : "logos, lettering, "}collar, sleeves, pockets, buttons, zippers, seams, holes, length and proportions; do not add, remove or redesign anything.${p.sinLetras ? " It is unbranded: the inside of the waistband or neck is plain fabric, with no label, no tag and no text anywhere." : ""} Freshly ironed, without wrinkles, laid flat, seen straight from the front, symmetrical, ${comoVa(p)}, centered, whole, with an even margin. Plain ${p.clara ? "medium gray" : "pure white"} background, soft even light, no shadows. Only the product: no person, no mannequin, no hanger, nothing else.`;
 }
 // Los errores de Cloudflare (imágenes), en palabras simples → [status, error, mensaje].
 export function errorImagen(e) {

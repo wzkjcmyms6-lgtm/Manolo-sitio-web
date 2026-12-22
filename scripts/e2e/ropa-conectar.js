@@ -125,7 +125,7 @@ const avisoT = p => txt(p, "#rof-app .rof-falta p");
 async function avisoDelDia(browser, base) {
   console.log("\nEl aviso del día en Outfits (390 px)");
   const p = await abrir(browser, base, { hash: "#ropa-outfits", puente: puenteFalso() });
-  ok(await avisoT(p) === "Para el frío de hoy, tu estilista te sugirió: Botines cafés. Ver en Compras", `hoy hace frío: los botines que te sugirió («${await avisoT(p)}»)`);
+  ok(await avisoT(p) === "Para el frío de hoy, tu estilista te sugirió: Botines Cafés. Ver en Compras", `hoy hace frío: los botines que te sugirió («${await avisoT(p)}»)`);
   ok(await p.evaluate(() => { const a = document.querySelector("#rof-app .rof-falta"), b = document.querySelector("#rof-app .rof-armar"), o = document.querySelector("#rof-app [aria-live]"); return !!(a && b && o && (b.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) && (a.compareDocumentPosition(o) & Node.DOCUMENT_POSITION_FOLLOWING)); }),
     "va antes de tus opciones (después de «¿Qué me pongo?»)");
   ok(await p.$eval("#rof-app .rof-falta a", a => a.getAttribute("href")) === "#ropa-compras", "«Ver en Compras» lleva a Compras");
@@ -133,30 +133,30 @@ async function avisoDelDia(browser, base) {
   // Mañana llueve: lo dice para mañana.
   await p.click('#rof-app [data-rof-dia="manana"]');
   await p.waitForTimeout(300);
-  ok(await avisoT(p) === "Para la lluvia de mañana, tu estilista te sugirió: Botines cafés. Ver en Compras", "mañana llueve: «Para la lluvia de mañana»");
+  ok(await avisoT(p) === "Para la lluvia de mañana, tu estilista te sugirió: Botines Cafés. Ver en Compras", "mañana llueve: «Para la lluvia de mañana»");
   // El ✕: no vuelve a salir (y llega lo siguiente que sirve), con Deshacer.
   await p.click("#rof-app .rof-falta-x");
   await p.waitForTimeout(300);
-  ok(await avisoT(p) === "Para el sol fuerte de mañana, tu estilista te sugirió: Gorra negra. Ver en Compras", `ocultaste los botines: sale lo siguiente («${await avisoT(p)}»)`);
+  ok(await avisoT(p) === "Para el sol fuerte de mañana, tu estilista te sugirió: Gorra Negra. Ver en Compras", `ocultaste los botines: sale lo siguiente («${await avisoT(p)}»)`);
   ok(/no te lo vuelvo a mostrar/.test(await toast(p)), "lo dice (con Deshacer)");
   ok(await p.evaluate(() => document.activeElement && document.activeElement.classList.contains("rof-armar")), "el foco queda en «¿Qué me pongo?»");
   ok((await p.evaluate(() => JSON.parse(localStorage.getItem("manolo.ropa.avisos") || "[]"))).length === 1, "queda en este teléfono");
   await deshacer(p);
-  ok(/Botines cafés/.test(await avisoT(p)), "Deshacer: vuelve");
+  ok(/Botines Cafés/.test(await avisoT(p)), "Deshacer: vuelve");
   // Ocultas los dos: con la ocasión «Trabajo», el chino.
   await p.click("#rof-app .rof-falta-x"); await p.waitForTimeout(300);
   await p.click("#rof-app .rof-falta-x"); await p.waitForTimeout(300);
   ok(!(await p.$("#rof-app .rof-falta")), "sin nada más para la lluvia, el frío o el sol: no hay aviso");
   await p.click('#rof-app input[name="rof-ocasion"][value="trabajo"]', { force: true });
   await p.waitForTimeout(300);
-  ok(await avisoT(p) === "Para el trabajo, tu estilista te sugirió: Chino beige. Ver en Compras", "para el trabajo: el chino beige");
+  ok(await avisoT(p) === "Para el trabajo, tu estilista te sugirió: Chino Beige. Ver en Compras", "para el trabajo: el chino beige");
   await p.evaluate(() => localStorage.removeItem("manolo.ropa.avisos"));
   // En tu lista: lo dice. Ya lo tienes: no sale.
   await p.click('#rof-app [data-rof-dia="hoy"]');
   await poner(p, "users/test/ropa_deseos", "d1", { grupo: "zapatos", tipo: "Botines", colores: ["cafe"], origen: "estilista", estado: "quiero", inspiraciones: [], creado: 1, editado: 1 });
-  ok(/Botines cafés\. Ya está en tu lista de deseos\./.test(await avisoT(p)), "si ya está en tu lista, lo dice");
+  ok(/Botines Cafés\. Ya está en tu lista de deseos\./.test(await avisoT(p)), "si ya está en tu lista, lo dice");
   await poner(p, "users/test/ropa", "bot", { v: 1, grupo: "zapatos", tipo: "Botines", colores: [{ id: "cafe-oscuro" }], estado: "activa", creado: 9, fotos: [] });
-  ok(await avisoT(p) === "Para el sol fuerte de hoy, tu estilista te sugirió: Gorra negra. Ver en Compras", `ya tienes unos botines cafés: no te los vuelve a sugerir (sale lo siguiente: «${await avisoT(p)}»)`);
+  ok(await avisoT(p) === "Para el sol fuerte de hoy, tu estilista te sugirió: Gorra Negra. Ver en Compras", `ya tienes unos botines cafés: no te los vuelve a sugerir (sale lo siguiente: «${await avisoT(p)}»)`);
   // «¿Con qué combino esto?» (con una prenda): sin aviso.
   await ir(p, "ropa-outfits/con/jean");
   await p.waitForTimeout(400);
@@ -170,7 +170,7 @@ async function avisoDelDia(browser, base) {
   await q.context().close();
   // El repaso guardado igual avisa sin el puente (no usa la IA).
   const s = await abrir(browser, base, { hash: "#ropa-outfits" });
-  ok(/Botines cafés/.test(await avisoT(s)), "el aviso no usa la IA: sale igual sin el puente");
+  ok(/Botines Cafés/.test(await avisoT(s)), "el aviso no usa la IA: sale igual sin el puente");
   await s.context().close();
 }
 
@@ -227,12 +227,12 @@ async function compras(browser, base) {
     d2: { grupo: "abajo", tipo: "Falda", colores: ["negro"], origen: "falta", estado: "quiero", inspiraciones: ["p3", "p4"], creado: 1, editado: 1 }
   };
   const p = await abrir(browser, base, { hash: "#ropa-compras", puente: puenteFalso(), seed: { "users/test/ropa_inspiracion": PINES, "users/test/ropa_deseos": deseos } });
-  const botines = await p.$$eval("#rco-app .rop-sug", els => (els.find(e => /Botines cafés/.test(e.innerText)) || { innerText: "" }).innerText.replace(/\s+/g, " "));
+  const botines = await p.$$eval("#rco-app .rop-sug", els => (els.find(e => /Botines Cafés/.test(e.innerText)) || { innerText: "" }).innerText.replace(/\s+/g, " "));
   ok(/También está en 2 de tus pines\./.test(botines), `en lo que opina tu estilista: «También está en 2 de tus pines»`);
-  const chino = await p.$$eval("#rco-app .rop-sug", els => (els.find(e => /Chino beige/.test(e.innerText)) || { innerText: "" }).innerText.replace(/\s+/g, " "));
+  const chino = await p.$$eval("#rco-app .rop-sug", els => (els.find(e => /Chino Beige/.test(e.innerText)) || { innerText: "" }).innerText.replace(/\s+/g, " "));
   ok(!/de tus pines/.test(chino), "lo que no está en tus pines, no lo dice");
   const falta = await p.$$eval("#rco-app .rco-sec .rco-item", els => els.filter(e => !e.classList.contains("rop-sug") && !e.classList.contains("rco-deseo")).map(e => e.innerText.replace(/\s+/g, " ")));
-  const fb = falta.find(t => /^Botines cafés/.test(t)) || "", ff = falta.find(t => /^Falda negra/.test(t)) || "";
+  const fb = falta.find(t => /^Botines Cafés/.test(t)) || "", ff = falta.find(t => /^Falda Negra/.test(t)) || "";
   ok(/Tu estilista también lo sugiere\./.test(fb), "en «Qué te falta»: «Tu estilista también lo sugiere»");
   ok(ff && !/Tu estilista/.test(ff), "lo que tu estilista no sugirió, no lo dice");
   const lista = await p.$$eval("#rco-app .rco-deseo", els => els.map(e => e.innerText.replace(/\s+/g, " ")));
@@ -292,7 +292,8 @@ async function chico(browser, base, esquema) {
   const p = await abrir(browser, base, { hash: "#ropa-outfits", ancho: 320, esquema, puente: puenteFalso(), seed: { "users/test/ropa_charlas": CHARLAS, "users/test/ropa_inspiracion": PINES, "users/test/ropa_deseos": deseos } });
   ok(await p.$("#rof-app .rof-falta") && await p.$("#rof-app .roe-pide-hoy"), "Outfits: el aviso y «Hoy te armó…»");
   ok(await sobra(p) <= 0, "Outfits: nada se sale a lo ancho");
-  const x = await p.$eval("#rof-app .rof-falta-x", b => { const r = b.getBoundingClientRect(); return [r.width, r.height]; });
+  // De una sola vez: la pantalla puede volver a pintarse justo en el medio.
+  const x = await p.evaluate(() => { const r = document.querySelector("#rof-app .rof-falta-x").getBoundingClientRect(); return [r.width, r.height]; });
   ok(x[0] >= 44 && x[1] >= 44, `el ✕ se toca bien con el dedo (${x.join("×")})`);
   await contraste(p, "Outfits");
   await p.$eval("#rof-app .roe-pide", el => el.scrollIntoView({ block: "start" }));

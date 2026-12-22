@@ -150,5 +150,5 @@ const deDataUrl = d => fetch(d).then(r => r.blob());
 
 const L = crear({ base: "manolo-lugares", campo: "lugarId" });
 window.LugaresFotos = Object.assign(L, { deLugar: L.deGrupo });
-window.FotosLocales = { crear };
+window.FotosLocales = { crear, achicar };
 })();

@@ -1,6 +1,29 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-22 (los nombres de las prendas, D-181, "Personas que me inspiran",
+  D-182, y las que quedaban sin planchar, D-183): `npm test` → **979**
+  (`ropa-motor` +4: las marcas bien escritas, "Jean Azul Gap", ningún nombre
+  repetido, las marcas de un toque; `ropa-personas-motor` 6, nuevas: a quién
+  parecerse, lo que va al puente —el nombre de un amigo, no—, armar con reglas
+  como esa persona, qué tienes y qué te falta; `ropa-foto-motor` +2: tapar la
+  etiqueta sin tocar bolsillos ni costuras, lo negro sin el tono del foco;
+  `ropa-estilista-motor` +2; `puente-logica` +5). El Worker del puente, **23**
+  (+3). E2E `ropa-nombres` **51** (nueva): el ropero con los nombres, ponerles
+  la marca una por una, la ficha, y lo que le llega a la IA. E2E
+  `ropa-personas` **100** (nueva): un famoso, uno que la IA no conoce, un amigo
+  con fotos (su nombre no se manda), corregir (dos veces seguidas también),
+  hacerla de nuevo, borrar con Deshacer, "Con el estilo de" con una y con una
+  mezcla, sin la IA, con tu estilista, el puente de antes, la copia de
+  seguridad, 320 px en oscuro y en claro. `ropa-foto` **112** (+14): la
+  etiqueta tapada y las que habían quedado sin planchar. Las 63 suites en
+  verde (unas 5.270 comprobaciones). De paso, dos pruebas que con la máquina
+  cargada fallaban a veces (`perfumes`, `ropa-conectar`) ya no: medían o
+  escribían justo cuando la pantalla se volvía a pintar.
+  **Probado de verdad** (con el puente en Cloudflare, unos US$ 0,25): dos
+  personas conocidas bien descritas (18 s, US$ 0,056 cada una), un nombre
+  inventado ("no la conozco"), una contada con palabras, "Haz outfits con el
+  jean azul gap" (los tres con esa prenda) y 8 de 8 fotos planchadas.
 - 2026-12-22 (Ropa como una tienda, D-179, y "¿Qué llevo puesto?", D-180):
   `npm test` → **960** (`ropa-foto-motor` 15, nuevas: la caja y el color de
   una prenda, el recorte que no sirve, blanco o gris claro, el borde sin el
@@ -888,7 +911,7 @@ for f in fase1 regresion hojas sw-instala emojis scalping inversiones tarjetas m
   biblia-marcar biblia-audio rr-editor rutina-entreno tema-claro libros-n3 bici resumenes \
   ropa ropa-insp ropa-outfits ropa-compras ropa-numeros ropa-final ropa-corte ropa-armar \
   ropa-opinion ropa-estilista ropa-conectar ropa-favoritos ropa-ideas perfumes wrapped buscar velocidad \
-  categorias-emojis ropa-foto ropa-puesto; do node scripts/e2e/$f.js || break; done
+  categorias-emojis ropa-foto ropa-puesto ropa-nombres ropa-personas; do node scripts/e2e/$f.js || break; done
 (cd puente && npm install && npm run prueba)   # el Worker del puente de Ropa
 ```
 Cada script termina con "Todo bien" (código 0) o con la cantidad de fallos.
@@ -973,6 +996,33 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
+
+**Tus prendas con su nombre (2026-12-22, D-181)**
+- [ ] Ropa: ¿tus prendas se llaman "Jean Azul", "Polera Blanca"…, con
+  mayúsculas, y con la marca las que la tienen ("Jean Azul Gap")?
+- [ ] Arriba dice a cuántas les falta la marca: tócalo. ¿Salen una por una, con
+  su foto? Toca una marca sugerida o escríbela; "No tiene marca" o "Saltar" si
+  no va. Al final, ¿el ropero muestra los nombres nuevos?
+- [ ] Ropa › Outfits, arriba, en "Tu estilista": escribe "Haz outfits con el
+  Jean Azul Gap" (o la que tengas). ¿Todos los outfits llevan esa prenda? (Son
+  unos 4 centavos de dólar.)
+
+**Personas que me inspiran (2026-12-22, D-182)**
+- [ ] Ropa › Inspiración, arriba: **Agregar a alguien**. Escribe un famoso y
+  toca "Ver cómo se viste". ¿En unos 20 segundos dice cómo se viste, y es así?
+  (Son unos 5 centavos, una sola vez.)
+- [ ] En su hoja: ¿dice qué tienes y qué te falta de lo que suele llevar? Toca
+  "Corregir", cambia algo y guarda: ¿queda como lo escribiste?
+- [ ] Toca **Vísteme así hoy**: ¿arma outfits con tu ropa y cada uno dice "Idea
+  de…"? En "Con el estilo de", prueba "El mío" y "Una mezcla".
+- [ ] Agrega a un amigo con unas 3 fotos de sus outfits: ¿describe su ropa (y
+  no a él)?
+- [ ] A tu estilista: "Vísteme como…" y su nombre.
+
+**Las que quedaron sin planchar (2026-12-22, D-183)**
+- [ ] Desde las 20:00 (vuelven las fotos gratis): en el ropero, arriba, ¿dice
+  cuántas quedaron sin planchar? Toca **Hacer las…**. ¿Quedan derechas y
+  planchadas? ¿Lo negro se ve negro?
 
 **Tu ropero, como una tienda (2026-12-22, D-179)**
 En el iPhone donde sacaste las fotos (ahí están las grandes).

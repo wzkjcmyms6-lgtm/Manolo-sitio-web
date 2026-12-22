@@ -3,7 +3,9 @@
 // blanca), planchada y estirada, como en una tienda. Tu foto va al puente:
 //   1. /recortar le quita el fondo (es tu prenda, tal cual).
 //   2. /tienda la vuelve a dibujar planchada, mirando la foto entera y dos de
-//      cerca; aquí se le corrige el color con el de tu foto.
+//      cerca; aquí se le corrige el color con el de tu foto. Si el filtro del
+//      modelo la rechaza por la etiqueta de la marca, va con la etiqueta
+//      tapada (D-183).
 // Todo lo demás (limpiar el borde, el color, el cuadrado con su fondo) pasa en
 // el teléfono (js/ropa-foto-motor.js). La foto que sacaste queda siempre: se
 // vuelve a ella con un toque. Usa el cupo gratis de Cloudflare (no gasta del
@@ -99,33 +101,58 @@ const borrarFoto = f => { if (f) D.Fotos.borrar(f.id).catch(() => {}); };
 // blob: tu foto; o: { datos (los de la prenda, o una promesa), modo, calidad,
 // semilla, grupoId (función), paso(texto, foto) } → { recorte, tienda, error }.
 async function hacer(blob, o) {
-  const paso = o.paso || (() => {}), grupo = o.grupoId || (() => "borrador");
+  const paso = o.paso || (() => {}), grupo = o.grupoId || (() => "borrador"), fuera = () => !!(o.fuera && o.fuera());
   paso("Quitando el fondo…");
   const x = await mirarRecorte(await IA().recortar(blob));
   if (x.m.estado === "vacia" || x.m.estado === "tapada") { soltar(x); throw falla("recorte", "No pude separar la prenda del fondo. Prueba con otra foto, sobre algo de otro color."); }
-  const recorte = await terminar(x, "recorte", grupo());
-  if (o.modo === "recorte") { soltar(x); return { recorte, tienda: null }; }
-  let tienda = null, error = null;
-  try {
-    const clara = recorte.fondo === "claro", fotos = await deCerca(x, clara);
-    paso("Falta saber qué prenda es…", recorte);
-    const datos = F.datosPara((await o.datos) || {});
-    paso("Planchándola…", recorte);
-    if (o.fuera && o.fuera()) throw falla("fuera", "");
-    for (let i = 0; i < 2 && !tienda; i++) {
-      const r = await IA().tienda(fotos, Object.assign({}, datos, { clara, calidad: o.calidad || "rapida", semilla: (o.semilla || 7) + i }));
-      const y = await mirarRecorte(r.blob);
-      // A veces dibuja dos prendas, o nada: una vez más con otra semilla.
-      if (["vacia", "tapada"].includes(y.m.estado) || (y.piezas > 1 && !F.DE_A_DOS.includes(datos.grupo))) { soltar(y); error = falla("dibujo", "La de tienda no salió bien: quedó sin fondo."); continue; }
-      F.ajustarColor(y.d.data, F.ajuste(x.m, y.m, datos.colores[0]));
-      tienda = await terminar(y, "tienda", grupo());
-      soltar(y);
-      error = null;
-    }
-  } catch (e) { error = e; }
+  let recorte = await terminar(x, "recorte", grupo()), tienda = null, error = null;
+  if (o.modo !== "recorte") {
+    try { ({ tienda, error } = await planchar(x, recorte, o, paso, grupo, fuera)); } catch (e) { error = e; }
+  }
+  // Si queda sin fondo y es negra, gris o blanca, sin el tono del foco del
+  // cuarto (algo negro salía café; D-183).
+  if (!tienda && !fuera()) {
+    const datos = await Promise.race([Promise.resolve(o.datos), new Promise(r => setTimeout(() => r(null), 50))]).catch(() => null);
+    const aj = F.sinTinte(x.m, F.datosPara(datos || {}).colores[0]);
+    if (aj) { F.ajustarColor(x.d.data, aj); borrarFoto(recorte); recorte = await terminar(x, "recorte", grupo()); }
+  }
   soltar(x);
-  if (!tienda && error && !["filtro", "dibujo"].includes(error.codigo)) recorte.falta = true;   // se puede después (el cupo, la conexión)
+  if (!tienda && error) { if (["filtro", "dibujo"].includes(error.codigo)) recorte.plancha = F.PLANCHA; else recorte.falta = true; }   // no quiso; o se puede después (el cupo, la conexión)
   return { recorte, tienda, error };
+}
+// La de tienda. Tal cual y, si el filtro del modelo la rechaza (casi siempre es
+// por la etiqueta de la marca, adentro de la cintura o del cuello), una vez más
+// con la etiqueta tapada (D-183). A veces dibuja dos prendas, o nada: otra vez,
+// con otra semilla.
+async function planchar(x, recorte, o, paso, grupo, fuera) {
+  const clara = recorte.fondo === "claro";
+  let fotos = await deCerca(x, clara), sinLetras = false, error = null;
+  paso("Falta saber qué prenda es…", recorte);
+  const datos = F.datosPara((await o.datos) || {});
+  paso("Planchándola…", recorte);
+  if (fuera()) throw falla("fuera", "");
+  for (let i = 0; i < 2;) {
+    let r;
+    try {
+      r = await IA().tienda(fotos, Object.assign({}, datos, { clara, calidad: o.calidad || "rapida", semilla: (o.semilla || 7) + i }, sinLetras ? { sinLetras } : {}));
+    } catch (e) {
+      if (!e || e.codigo !== "filtro" || sinLetras || datos.estampado === "logo") throw e;
+      const antes = new Uint8ClampedArray(x.d.data), tapo = F.taparEtiqueta(x.d.data, x.c.width, x.c.height, x.m.caja, datos.grupo);
+      if (tapo) fotos = await deCerca(x, clara);
+      x.d.data.set(antes);   // tu foto sin fondo sigue con su etiqueta
+      if (!tapo) throw e;
+      sinLetras = true;
+      continue;
+    }
+    i++;
+    const y = await mirarRecorte(r.blob);
+    if (["vacia", "tapada"].includes(y.m.estado) || (y.piezas > 1 && !F.DE_A_DOS.includes(datos.grupo))) { soltar(y); error = falla("dibujo", "La de tienda no salió bien: quedó sin fondo."); continue; }
+    F.ajustarColor(y.d.data, F.ajuste(x.m, y.m, datos.colores[0]));
+    const tienda = await terminar(y, "tienda", grupo());
+    soltar(y);
+    return { tienda, error: null };
+  }
+  return { tienda: null, error };
 }
 
 // ---------- Las nuevas (el formulario, mientras lo revisas) ----------
@@ -250,6 +277,17 @@ const miniDe = (f, clase) => `<img class="${clase || ""}" src="${esc((f && f.min
 const NO = "manolo.ropa.fotos.no";
 const calladas = () => { try { return Number(localStorage.getItem(NO)) || 0; } catch (e) { return 0; } };
 function callar(cuantas) { try { localStorage.setItem(NO, String(cuantas)); } catch (e) { /* sin lugar */ } }
+// "4 prendas todavía tienen la foto con el fondo y 3 quedaron sin planchar".
+function cuales(xs) {
+  const sin = xs.filter(p => p.versiones.recorte).length, con = xs.length - sin;
+  return [con ? `${n(con, "prenda todavía tiene", "prendas todavía tienen")} la foto con el fondo` : "",
+    sin ? `${con ? n(sin, "quedó", "quedaron") : n(sin, "prenda quedó", "prendas quedaron")} sin planchar` : ""].filter(Boolean).join(" y ");
+}
+// Si hoy ya no quedan gratis, a qué hora vuelven ("20:00").
+function vuelven() {
+  const c = IA().cupoFotos();
+  return c && !c.rapidas && c.vuelve ? new Date(c.vuelve).toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit", hour12: false }) : "";
+}
 const minutos = x => { const m = Math.max(1, Math.round((x * 9) / 60)); return m === 1 ? "1 minuto" : `${m} minutos`; };
 function avanceHTML() {
   const p = t.actual && D.una(t.actual), u = t.ultima && D.una(t.ultima);
@@ -276,14 +314,16 @@ function avisoHTML(enAjustes) {
   if (fin) return finHTML();
   if (!disponible() || (modo() === "original" && !enAjustes)) return "";
   if (!aqui) { mirarAqui(); return ""; }
-  const x = faltan().length, otro = pendientes().length - x;
-  if (!x && otro && enAjustes) return `<p class="rd-nota">${n(otro, "prenda tiene", "prendas tienen")} todavía la foto con el fondo: ${otro === 1 ? "hazla" : "hazlas"} en el teléfono donde ${otro === 1 ? "la" : "las"} sacaste (ahí ${otro === 1 ? "está la grande" : "están las grandes"}).</p>`;
+  const xs = faltan(), x = xs.length, otras = pendientes().filter(p => !xs.includes(p)), otro = otras.length;
+  if (!x && otro && enAjustes) return `<p class="rd-nota">${cuales(otras)}: ${otro === 1 ? "hazla" : "hazlas"} en el teléfono donde ${otro === 1 ? "la" : "las"} sacaste (ahí ${otro === 1 ? "está la grande" : "están las grandes"}).</p>`;
   if (!x || (!enAjustes && x <= calladas())) return "";
-  const solo = modo() === "recorte";
+  const solo = modo() === "recorte", sinPlanchar = xs.every(p => p.versiones.recorte), sola = x === 1, hora = solo ? "" : vuelven();
+  const que = solo ? "Lo quito" : sinPlanchar ? `${sola ? "La plancho" : "Las plancho"} (si molesta la etiqueta de la marca, la tapo)` : sola ? "La dejo sola, planchada y sobre blanco" : "Las dejo solas, planchadas y sobre blanco";
   return `<div class="rft-aviso">
     <p class="rft-t">${icono("sparkle")}<b>${solo ? "Tus prendas, sin el fondo" : "Tu ropero, como una tienda"}</b></p>
-    <p>${n(x, "prenda todavía tiene", "prendas todavía tienen")} la foto con el fondo. ${solo ? "Lo quito" : "Las dejo solas, planchadas y sobre blanco"}: es gratis y tarda ${minutos(solo ? x / 2 : x)}. Tus fotos quedan guardadas.</p>
-    <div class="rft-bot"><button type="button" class="lib-btn lib-btn-chico" data-rft="todas">${x === 1 ? "Hacerla" : `Hacer las ${x}`}</button>
+    <p>${cuales(xs)}. ${que}: es gratis y tarda ${minutos(solo ? x / 2 : x)}. Tus fotos quedan guardadas.</p>
+    ${hora && !enAjustes ? `<p class="rd-nota">Hoy ya no quedan gratis: vuelven a las ${hora}.</p>` : ""}
+    <div class="rft-bot">${hora ? "" : `<button type="button" class="lib-btn lib-btn-chico" data-rft="todas">${sola ? "Hacerla" : `Hacer las ${x}`}</button>`}
       ${enAjustes ? "" : `<button type="button" class="lib-btn-sec lib-btn-chico" data-rft="ahora-no">Ahora no</button>`}</div></div>`;
 }
 // Debajo de la foto, en la ficha y al revisar: cuál se ve y hacerla de nuevo.

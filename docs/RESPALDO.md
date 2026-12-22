@@ -36,8 +36,9 @@ La hoja recuerda (en este teléfono) cuándo guardaste la última copia.
 }
 ```
 `fotosRopa` lleva todas las fotos de cada prenda (la tuya, sin fondo y de
-tienda, D-179), las de tus inspiraciones y las tuyas del calendario ("¿Qué
-llevo puesto?", D-180: `clase` "puesto" y, en `grupoId`, la fecha).
+tienda, D-179), las de tus inspiraciones, las tuyas del calendario ("¿Qué
+llevo puesto?", D-180: `clase` "puesto" y, en `grupoId`, la fecha) y las de las
+personas que te inspiran (D-182: `clase` "persona").
 
 - **Colecciones** (todo lo de `users/{uid}`): hábitos, meta (ajustes y
   planes de todas las secciones), finanzas, ahorros, carteras_movimientos,

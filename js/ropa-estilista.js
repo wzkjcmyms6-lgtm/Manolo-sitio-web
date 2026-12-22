@@ -18,11 +18,15 @@
 // mañana, como en Outfits) y #ropa-estilista/{id} abre esa conversación (el
 // link de "Hoy te armó…", en Outfits y en Inicio). El ♥ (D-163): a tus
 // favoritos (y tus favoritos le llegan primero).
+// Sabe cómo se llama cada prenda (D-181: "haz outfits con el Jean Azul Gap") y
+// conoce a las personas que te inspiran (D-182: "vísteme como…"): cada outfit
+// dice de quién sale la idea.
 // Datos: js/ropa-estilista-datos.js; lógica: js/ropa-estilista-motor.js.
 (function () {
 "use strict";
 const M = window.RopaMotor, O = window.RopaOutfitMotor, E = window.RopaEstilistaMotor, D = window.RopaDatos, DO = window.RopaOutfitsDatos, DI = window.RopaInspDatos, DE = window.RopaEstilistaDatos;
 const IA = () => window.RopaIA, A = () => window.RopaApp, RO = () => window.RopaOutfits, K = () => window.RopaComprasMotor, DD = () => window.RopaComprasDatos, I = () => window.RopaInspMotor;
+const PM = window.RopaPersonasMotor, DP = () => window.RopaPersonasDatos, RPe = () => window.RopaPersonas;
 const app = document.getElementById("roe-app");
 if (!M || !O || !E || !D || !DO || !DI || !DE || !app || !window.Lectura) return;
 const { esc } = window.Lectura;
@@ -114,11 +118,14 @@ function cabHTML(c) {
     <button type="button" class="lug-chip" data-roe="memoria" aria-haspopup="dialog">${icono("user")}Lo que recuerda de ti${mem ? `<span class="ro-n">${mem}</span>` : ""}</button>
     ${c ? `<button type="button" class="lug-chip" data-roe="nueva">${icono("plus")}Nueva</button>` : ""}`;
 }
+// La gente que te inspira, para tu estilista.
+const gente = () => (PM && DP() && IA() && IA().personas && IA().personas() ? DP().lista().filter(PM.lista).slice(0, 8) : []);
 function vacioHTML() {
+  const p = E.prendaEjemplo(D.lista(), D.usos()), quien = gente()[0];
   return `<div class="roe-vacio">
-    <p class="roe-hola">${icono("sparkle")}<span><b>Hola, soy tu estilista.</b> Pídeme outfits con tu ropa, para el clima de hoy o para una ocasión, o pregúntame qué combina con qué.</span></p>
+    <p class="roe-hola">${icono("sparkle")}<span><b>Hola, soy tu estilista.</b> Pídeme outfits con tu ropa, para el clima de hoy o para una ocasión, o pregúntame qué combina con qué. Conozco cada prenda por su nombre${quien ? " y cómo se visten las personas que te inspiran" : ""}.</span></p>
     <p class="rd-nota">Toca un ejemplo para escribirlo:</p>
-    <div class="roe-ejemplos">${E.EJEMPLOS.map(t => `<button type="button" class="roe-ejemplo" data-roe-ej="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    <div class="roe-ejemplos">${E.ejemplos(p ? M.laPrenda(p) : "", quien ? quien.nombre : "").map(t => `<button type="button" class="roe-ejemplo" data-roe-ej="${esc(t)}">${esc(t)}</button>`).join("")}</div>
   </div>`;
 }
 // Un outfit de tu estilista: las fotos, por qué, las capas y qué hacer con él.
@@ -141,6 +148,7 @@ function outfitHTML(o, i, j, n, ocupado) {
       ${noEsta ? "" : `<button type="button" class="link-btn" data-roe-o="manana" ${k}>${icono("calendar")}Para mañana</button>`}</div>
     ${o.porque ? `<p class="rof-porque">${esc(o.porque)}</p>` : ""}
     ${o.capas ? `<p class="rd-nota rof-capas">${esc(o.capas)}</p>` : ""}
+    ${RPe() ? RPe().ideaHTML(o) : ""}
     ${noEsta ? `<p class="rd-nota">${noEsta === 1 ? "Una prenda de este outfit ya no está en tu ropero." : `${noEsta} prendas de este outfit ya no están en tu ropero.`}</p>` : ""}
     ${lavar.length ? `<p class="roe-lavar">${icono("lavar")}<span>Está para lavar: ${lavar.map(p => esc(M.titulo(p))).join(", ")}.</span></p>` : ""}
     ${estado ? `<p class="roe-estado">${icono("check")}<span>${esc(estado)}</span></p>` : ""}
@@ -229,7 +237,9 @@ async function datosIA(t, antes, id) {
     estilo: g ? g.resumen : "", recientes: O.recientes(D.usosDocs(), D.hoy()),
     gustan: DO.gustan(15).map(o => o.prendas),
     noGustan: DO.lista().filter(o => o.gusto === "no").slice(0, 15).map(o => o.prendas),
-    memoria: DE.memoria().map(m => m.texto), presupuesto: presupuesto()
+    memoria: DE.memoria().map(m => m.texto), presupuesto: presupuesto(),
+    // El nombre de un amigo, solo si lo escribiste aquí ("vísteme como Carlos").
+    ...(gente().length ? { personas: PM.paraIA(gente(), (antes || []).map(m => m.texto).concat(t).join(" ")) } : {})
   };
 }
 // Lo que contestó el puente → el mensaje de tu estilista (revisado aquí) y lo que recordó de ti.
@@ -242,7 +252,7 @@ function respuesta(r) {
   const ahora = Date.now();
   const rec = E.recordar(DE.memoria(), x.recordar, ahora, i => `m${ahora.toString(36)}${i}`);
   if (rec.nuevos.length) DE.guardarMemoria(rec.lista).catch(fallo);
-  const outfits = validas.map(o => ({ prendas: o.prendas, nombre: o.nombre || "", porque: o.porque || "", capas: o.capas || "" }));
+  const outfits = validas.map(o => Object.assign({ prendas: o.prendas, nombre: o.nombre || "", porque: o.porque || "", capas: o.capas || "" }, o.personas && o.personas.length ? { personas: o.personas, idea: o.idea || "" } : {}));
   const texto = String(x.respuesta || "") || (outfits.length ? "" : "No pude armar outfits que se puedan poner con tu ropa. ¿Me lo pides de otra forma?");
   return { de: "ia", texto, outfits, faltan, recordo: rec.nuevos.map(n => n.texto), sinMostrar: Math.max(0, ops.length - validas.length), fecha: ahora };
 }
@@ -307,7 +317,7 @@ function outfitEn(i, j) {
 }
 function datosDe(o) {
   const cx = RO() && RO().contexto ? RO().contexto() : {};
-  return { origen: "ia", nombre: o.nombre, porque: o.porque, capas: o.capas, ocasion: "", ciudad: cx.ciudad || "", clima: cx.clima || "" };
+  return { origen: "ia", nombre: o.nombre, porque: o.porque, capas: o.capas, personas: o.personas || [], idea: o.idea || "", ocasion: "", ciudad: cx.ciudad || "", clima: cx.clima || "" };
 }
 function accion(a, i, j, desde) {
   const o = outfitEn(i, j);
@@ -537,6 +547,7 @@ DE.al(() => {
   siVisible();
 });
 if (DD()) DD().al(siVisible);
+if (DP()) DP().al(siVisible);
 if (IA()) IA().alCambiar(siVisible);
 window.addEventListener("online", siVisible);
 window.addEventListener("offline", siVisible);

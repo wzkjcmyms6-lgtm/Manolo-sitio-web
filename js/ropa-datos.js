@@ -7,7 +7,9 @@
 // window.RopaDatos: lista(), una(id), crudo(id), cargada(), error(), usos(),
 // usosDe(id), al(fn), guardar(id, datos), estado(id, estado), borrar(id),
 // restaurar(id, doc), meLaPuse(id, fecha, si), puestaHoy(id), Fotos,
-// ponerFotos(id, nuevas, cual, minis) (sin fondo y de tienda, D-179).
+// ponerFotos(id, nuevas, cual, minis) (sin fondo y de tienda, D-179),
+// ponerMarca(id, marca) (D-181). Cada prenda llega con su nombre, sin repetir
+// (p.nombre: "Jean Azul Gap", RopaMotor.nombrar).
 (function () {
 "use strict";
 const M = window.RopaMotor;
@@ -31,7 +33,7 @@ function escuchar() {
     col("ropa").onSnapshot(snap => {
       crudos.clear();
       snap.docs.forEach(d => crudos.set(d.id, d.data()));
-      prendas = [...crudos.entries()].map(([id, d]) => M.normalizar(id, d));
+      prendas = M.nombrar([...crudos.entries()].map(([id, d]) => M.normalizar(id, d)));
       cargada = true;
       error = null;
       avisar();
@@ -69,7 +71,7 @@ function limpio(d) {
     estilo: d.estilo || [], clima: d.clima || [],
     formalidad: d.formalidad ? Number(d.formalidad) : null,
     // Lo que escribes, siempre con mayúscula (D-154).
-    marca: M.mayus(String(d.marca || "").trim().slice(0, 40)), talla: M.talla(String(d.talla || "").trim().slice(0, 12)),
+    marca: M.marca(String(d.marca || "").trim().slice(0, 40)), talla: M.talla(String(d.talla || "").trim().slice(0, 12)),
     precio: d.precio === "" || d.precio == null ? null : Math.round(Number(d.precio) * 100) / 100,
     compra: d.compra || "", notas: M.mayus(String(d.notas || "").trim().slice(0, 500))
   };
@@ -102,6 +104,12 @@ function borrar(id) { return col("ropa").doc(id).delete(); }
 function completar(id, cambios) {
   return col("ropa").doc(id).update(Object.assign({}, cambios, { ia: { fecha: hoy() }, editado: Date.now() }));
 }
+// Solo la marca (D-181): así su nombre queda completo. null: no tiene marca (no
+// se vuelve a preguntar); "": como si no se hubiera dicho nada.
+function ponerMarca(id, marca) {
+  const m = marca == null ? "" : M.marca(String(marca).slice(0, 40));
+  return col("ropa").doc(id).update({ marca: m, sinMarca: marca === null ? true : FV().delete(), editado: Date.now() });
+}
 // Sus fotos sin fondo y de tienda (D-179), o cambiar cuál se ve: nuevas
 // { recorte, tienda } (o {}), cual ("tienda", "recorte" u "original"). La
 // original queda siempre. Las que se reemplazan se borran del teléfono.
@@ -126,6 +134,6 @@ const puestaHoy = id => !!(usosDocs[hoy()] && Array.isArray(usosDocs[hoy()].pren
 window.RopaDatos = {
   lista: () => prendas, una: id => prendas.find(p => p.id === id) || null, crudo: id => crudos.get(id) || null,
   cargada: () => cargada, error: () => error, usos: () => usosMap, usosDe: id => usosMap.get(id) || { n: 0, ultima: "", fechas: [] },
-  usosDocs: () => usosDocs, al: fn => { oyentes.push(fn); }, guardar, estado, borrar, completar, ponerFotos, restaurar, meLaPuse, puestaHoy, hoy, Fotos
+  usosDocs: () => usosDocs, al: fn => { oyentes.push(fn); }, guardar, estado, borrar, completar, ponerMarca, ponerFotos, restaurar, meLaPuse, puestaHoy, hoy, Fotos
 };
 })();

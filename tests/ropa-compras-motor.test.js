@@ -39,7 +39,7 @@ const PINES = [
 
 test("qué te falta: lo que se repite en tus pines y no tienes", () => {
   const f = K.faltan(PINES, ROPERO);
-  assert.deepEqual(f.map(x => [x.nombre, x.n]), [["Abrigo camel", 6], ["Botines cafés", 3]], "la falda (1 pin), los lentes (accesorio) y la camisa blanca (la tienes, aunque esté para lavar) no");
+  assert.deepEqual(f.map(x => [x.nombre, x.n]), [["Abrigo Camel", 6], ["Botines Cafés", 3]], "la falda (1 pin), los lentes (accesorio) y la camisa blanca (la tienes, aunque esté para lavar) no");
   const [abrigo, botines] = f;
   assert.deepEqual(abrigo.pines, ["p1", "p2", "p3", "p4", "p5", "p6"], "cada pin una vez; el que quitaste, no");
   assert.equal(abrigo.otroColor, true, "tienes un abrigo, pero negro");
@@ -48,9 +48,9 @@ test("qué te falta: lo que se repite en tus pines y no tienes", () => {
   assert.deepEqual(botines.colores, ["cafe"], "el color que más se repite (café oscuro es de la familia)");
   assert.equal(K.faltan(PINES, ROPERO, 4).length, 1, "con un mínimo de 4 pines, solo el abrigo");
   // Con un abrigo beige (de la familia del camel), ya no falta.
-  assert.deepEqual(K.faltan(PINES, ROPERO.concat([pr("abrigo-b", "abrigos", "Abrigo", "beige")])).map(x => x.nombre), ["Botines cafés"]);
+  assert.deepEqual(K.faltan(PINES, ROPERO.concat([pr("abrigo-b", "abrigos", "Abrigo", "beige")])).map(x => x.nombre), ["Botines Cafés"]);
   assert.deepEqual(K.faltan([], ROPERO), []);
-  assert.deepEqual(K.faltan(PINES, []).map(x => x.nombre), ["Abrigo camel", "Botines cafés", "Camisa blanca"], "sin ropa, te falta todo lo que se repite");
+  assert.deepEqual(K.faltan(PINES, []).map(x => x.nombre), ["Abrigo Camel", "Botines Cafés", "Camisa Blanca"], "sin ropa, te falta todo lo que se repite");
 });
 
 test("cuántos outfits nuevos te daría (con tu ropa, con reglas)", () => {
@@ -83,7 +83,7 @@ test("qué no comprar: lo que ya tienes de sobra", () => {
     pr("pn4", "arriba", "Polera", "negro", { estado: "lavar" }), pr("pn5", "arriba", "Polera", "negro", { estado: "fuera" }),
     pr("j2", "abajo", "Jean", "azul-jean"), pr("j3", "abajo", "Pantalón", "azul")
   ]);
-  assert.deepEqual(K.deSobra(ropero).map(x => [x.nombre, x.n]), [["Polera negra", 4], ["Jean azul", 3]], "las de lavar sí cuentan; las que ya no tienes, no; el gris oscuro es de la familia del negro; jean y pantalón azul, lo mismo");
+  assert.deepEqual(K.deSobra(ropero).map(x => [x.nombre, x.n]), [["Polera Negra", 4], ["Jean Azul", 3]], "las de lavar sí cuentan; las que ya no tienes, no; el gris oscuro es de la familia del negro; jean y pantalón azul, lo mismo");
   assert.deepEqual(K.deSobra(ropero)[0].prendas, ["pn1", "pn2", "pn3", "pn4"]);
   assert.deepEqual(K.deSobra(ROPERO), []);
   assert.equal(K.deSobra(ropero, 4).length, 1);
@@ -104,7 +104,7 @@ test("lo que gastaste en ropa este mes y tu presupuesto", () => {
 
 test("la lista de deseos: limpia, con su clave, y la búsqueda en Pinterest", () => {
   const d = K.normalizarDeseo("w1", { grupo: "abrigos", tipo: "  Abrigo  ", colores: ["camel", "nada", "camel"], nota: "  largo   hasta la rodilla ", inspiraciones: ["p1", "p1", "", 5, "p2"], origen: "falta", estado: "quiero", creado: 10 });
-  assert.deepEqual(d, { id: "w1", grupo: "abrigos", tipo: "Abrigo", colores: ["camel"], clave: "abrigos|abrigo|beige", nombre: "Abrigo camel", nota: "Largo hasta la rodilla",
+  assert.deepEqual(d, { id: "w1", grupo: "abrigos", tipo: "Abrigo", colores: ["camel"], clave: "abrigos|abrigo|beige", nombre: "Abrigo Camel", nota: "Largo hasta la rodilla",
     inspiraciones: ["p1", "p2"], origen: "falta", estado: "quiero", prendaId: "", compradoFecha: "", creado: 10, editado: 0 });
   const raro = K.normalizarDeseo("w2", { grupo: "luna", estado: "robado", origen: "x", compradoFecha: "ayer" });
   assert.deepEqual([raro.grupo, raro.tipo, raro.estado, raro.origen, raro.compradoFecha], ["arriba", "Prenda", "quiero", "manual", ""]);

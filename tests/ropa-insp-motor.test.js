@@ -71,8 +71,8 @@ test("orden, cuántas hay y cuáles le faltan a la IA", () => {
 
 test("el nombre de lo que se ve y la búsqueda en Pinterest", () => {
   const a = I.analisis(PIN);
-  assert.deepEqual(a.prendas.map(I.nombreVista), ["Abrigo camel largo", "Chompa crema cuello alto", "Jean azul recto", "Botines cafés", "Bufanda negra"]);
-  assert.equal(I.buscarEnPinterest(a.prendas[3]), "https://www.pinterest.com/search/pins/?q=Botines%20caf%C3%A9s");
+  assert.deepEqual(a.prendas.map(I.nombreVista), ["Abrigo Camel Largo", "Chompa Crema Cuello Alto", "Jean Azul Recto", "Botines Cafés", "Bufanda Negra"]);
+  assert.equal(I.buscarEnPinterest(a.prendas[3]), "https://www.pinterest.com/search/pins/?q=botines%20caf%C3%A9s");
   assert.equal(I.analisis(null), null);
   assert.deepEqual(I.analisis({ esRopa: false, prendas: PIN.prendas }).prendas, []);
 });
@@ -139,7 +139,7 @@ test("a qué inspiración se parece un outfit (D-149)", () => {
 test("lo que se le manda a la IA: sin notas, talla, precio ni fotos", () => {
   const r = I.roperoParaIA(ROPERO);
   assert.ok(!r.some(p => p.id === "jean-negro"), "sin las que ya no tienes");
-  assert.deepEqual(r.find(p => p.id === "jean"), { id: "jean", grupo: "abajo", tipo: "Jean", colores: ["azul-jean"], estampado: "", tela: "Jean", corte: "", manga: "", estilo: [], clima: [], formalidad: null, marca: "", lavar: false });
+  assert.deepEqual(r.find(p => p.id === "jean"), { id: "jean", nombre: "Jean Azul", grupo: "abajo", tipo: "Jean", colores: ["azul-jean"], estampado: "", tela: "Jean", corte: "", manga: "", estilo: [], clima: [], formalidad: null, marca: "", lavar: false });
   // Con el corte y las mangas (D-154).
   const conCorte = I.roperoParaIA([M.normalizar("pl", { grupo: "arriba", tipo: "Polera", corte: "oversize", manga: "corta" })])[0];
   assert.equal(conCorte.corte, "oversize");

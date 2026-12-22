@@ -9,7 +9,8 @@
 // parar, sin cupo, la que no tiene la foto en este teléfono, revisarlas. (5)
 // Ajustes: solo sin fondo, como la saqué. (6) El catálogo: por tipo y color,
 // tarjetas (se recuerda), para lavar, sin foto, 320 px y la compu, en oscuro y
-// en claro. (7) La copia de seguridad lleva las tres fotos. (8) Con el puente
+// en claro. La etiqueta de la marca, tapada, y las que habían quedado sin
+// planchar (D-183). (7) La copia de seguridad lleva las tres fotos. (8) Con el puente
 // de antes, todo como antes.
 // Uso: node scripts/e2e/ropa-foto.js [carpeta-para-capturas]
 const fs = require("node:fs");
@@ -39,8 +40,11 @@ const REAL = [49, 60, 77], FUERTE = [40, 72, 125];   // tu azul marino gastado y
 const forma = (x, y, W) => { const u = x / W, v = y / W; return (u > 0.3 && u < 0.7 && v > 0.15 && v < 0.88) || (u > 0.14 && u < 0.86 && v > 0.15 && v < 0.38); };
 const recorte = c => png(240, 240, (x, y) => (forma(x, y, 240) ? [...c, 255] : [200, 30, 40, 0]));
 const doble = c => png(240, 240, (x, y) => ((x > 20 && x < 105 && y > 30 && y < 210) || (x > 135 && x < 220 && y > 30 && y < 210) ? [...c, 255] : [0, 0, 0, 0]));
+// La misma, con la etiqueta de la marca en el cuello (rayitas claras de 2 puntos); y una negra a la luz de un foco (sale café).
+const LETRA = [235, 235, 230], esLetra = (x, y) => x >= 106 && x < 136 && y >= 41 && y < 50 && (x - 106) % 6 < 2;
+const etiqueta = c => png(240, 240, (x, y) => (forma(x, y, 240) ? [...(esLetra(x, y) ? LETRA : c), 255] : [200, 30, 40, 0]));
 const VACIA = png(120, 120, () => [0, 0, 0, 0]);
-const IMG = { real: recorte(REAL), fuerte: recorte(FUERTE), blanca: recorte([246, 246, 244]), dos: doble(FUERTE), vacia: VACIA };
+const IMG = { real: recorte(REAL), fuerte: recorte(FUERTE), blanca: recorte([246, 246, 244]), dos: doble(FUERTE), vacia: VACIA, etiqueta: etiqueta(REAL), cafe: recorte([44, 36, 28]) };
 const ERR = {
   filtro: [422, { error: "filtro", mensaje: "El modelo de imágenes no quiso hacer esta prenda (a veces se confunde con marcas y logos)." }],
   cupo: [429, { error: "cupo", mensaje: "Se acabó el cupo gratis de hoy para las fotos de tienda. Vuelve a las 20:00.", vuelve: "2026-12-23T00:00:00.000Z" }],
@@ -162,7 +166,7 @@ async function nueva(browser, base) {
   ok(await p.$eval("#ro-lista .ro-cat-p .ro-foto", el => el.classList.contains("is-limpia")), "en el catálogo se ve entera, sobre blanco");
   await p.click("#ro-lista .ro-cat-p");
   await p.waitForTimeout(500);
-  ok(/Polera azul marino/.test(await txt(p, "#rop-app h1")), "tocarla abre su ficha");
+  ok(/Polera Azul Marino/.test(await txt(p, "#rop-app h1")), "tocarla abre su ficha");
   sinErrores(p);
   await p.context().close();
 }
@@ -333,7 +337,7 @@ async function todas(browser, base) {
   await p.waitForFunction(() => !window.RopaFoto.tarea(), null, { timeout: 20000 });
   await p.waitForTimeout(300);
   const fin = await txt(p, "#ro-fotos");
-  ok(/Listo: 3 como de tienda y 2 sin fondo\./.test(fin) && /1 no salió: Zapatillas rojas\. No pude separar la prenda del fondo/.test(fin), `al terminar, cuántas y cuál no salió («${fin.slice(0, 170)}…»)`);
+  ok(/Listo: 3 como de tienda y 2 sin fondo\./.test(fin) && /1 no salió: Zapatillas Rojas\. No pude separar la prenda del fondo/.test(fin), `al terminar, cuántas y cuál no salió («${fin.slice(0, 170)}…»)`);
   const d = await docs(p);
   ok(d.a.versiones.tienda && d.g.versiones.tienda && !d.c.versiones.tienda && d.c.versiones.recorte && !d.d.versiones.tienda && d.d.versiones.recorte && !d.e.versiones && !d.f.versiones, "las que el modelo dibujó mal o no quiso quedan sin fondo; la que no se pudo recortar, como estaba");
   ok(d.b.versiones.tienda.fondo === "claro" && await p.$eval('a[href="#ropa-prenda/b"] .ro-foto', el => el.classList.contains("is-clara")), "la polera blanca va sobre gris claro, para que se note");
@@ -366,7 +370,7 @@ async function todas(browser, base) {
   await c.waitForTimeout(400);
   ok(!(await txt(c, "#ro-fotos")), "en la compu (sin las fotos grandes), el ropero no lo ofrece");
   await ir(c, "ropa-ajustes");
-  ok(/6 prendas tienen todavía la foto con el fondo: hazlas en el teléfono donde las sacaste/.test(await txt(c, ".roa-fotos")) && !(await c.$('.roa-fotos [data-rft="todas"]')), "y en Ajustes dice en qué teléfono hacerlas");
+  ok(/6 prendas todavía tienen la foto con el fondo: hazlas en el teléfono donde las sacaste/.test(await txt(c, ".roa-fotos")) && !(await c.$('.roa-fotos [data-rft="todas"]')), "y en Ajustes dice en qué teléfono hacerlas");
   await ponerFotos(c, ["a", "b"]);
   await c.waitForTimeout(200);
   ok(/4 prendas todavía tienen/.test(await txt(c, ".roa-fotos")), "si están algunas, cuenta solo esas");
@@ -384,7 +388,9 @@ async function todas(browser, base) {
   ok(dq.a.versiones && !dq.b.versiones && (await idb(q)).length === 6 + 2 && est2.de("/recortar").length === 2, "la que quedó a la mitad sigue como estaba, para mañana");
   await q.click('#ro-fotos [data-rft="cerrar-fin"]');
   await q.waitForTimeout(200);
-  ok(/5 prendas todavía tienen/.test(await txt(q, "#ro-fotos")), "y el aviso cuenta las que faltan");
+  ok(/5 prendas todavía tienen/.test(await txt(q, "#ro-fotos")) && /Hoy ya no quedan gratis: vuelven a las 20:00\./.test(await txt(q, "#ro-fotos")) && !(await q.$('#ro-fotos [data-rft="todas"]')), "y el aviso cuenta las que faltan, y dice a qué hora vuelven las gratis");
+  await q.evaluate(() => window.RopaIA.quien(true));   // volvió el cupo
+  await q.waitForSelector('#ro-fotos [data-rft="todas"]', { timeout: 4000 });
   est2.demoraTienda = 700;
   await q.click('#ro-fotos [data-rft="todas"]');
   await q.waitForTimeout(500);
@@ -445,8 +451,8 @@ async function catalogo(browser, base) {
     const secciones = await p.$$eval("#ro-lista .ro-cat-s", ss => ss.map(s => `${s.querySelector(".ro-cat-t").innerText.replace(/\s+/g, " ").trim()}: ${[...s.querySelectorAll("a")].map(a => a.getAttribute("href").split("/")[1]).join(" ")}`));
     if (esquema === "dark") {
       ok(secciones.join(" | ") === "Poleras 4: n2 n3 n4 n1 | Camisas 2: c2 c1 | Ponchos 1: v1 | Jeans 1: j1 | Pantalones de tela 1: t1 | Zapatillas 1: z1", `por tipo (con cuántas hay) y por color, del claro al negro («${secciones.join(" | ")}»)`);
-      ok(await p.$eval('a[href="#ropa-prenda/n1"]', a => a.getAttribute("aria-label")) === "Polera negra, 1 vez" && /para lavar/.test(await p.$eval('a[href="#ropa-prenda/c1"]', a => a.getAttribute("aria-label"))), "cada una dice su nombre, sus veces y si está para lavar (para el lector de pantalla)");
-      ok(await visible(p, 'a[href="#ropa-prenda/c1"] .ro-cat-lavar') && /Zapatillas blancas/.test(await txt(p, 'a[href="#ropa-prenda/z1"]')), "para lavar, con su marca; sin foto, con su nombre");
+      ok(await p.$eval('a[href="#ropa-prenda/n1"]', a => a.getAttribute("aria-label")) === "Polera Negra, 1 vez" && /para lavar/.test(await p.$eval('a[href="#ropa-prenda/c1"]', a => a.getAttribute("aria-label"))), "cada una dice su nombre, sus veces y si está para lavar (para el lector de pantalla)");
+      ok(await visible(p, 'a[href="#ropa-prenda/c1"] .ro-cat-lavar') && /Zapatillas Blancas/.test(await txt(p, 'a[href="#ropa-prenda/z1"]')), "para lavar, con su marca; sin foto, con su nombre");
     }
     const fondo = await p.$eval("#ro-lista .ro-cat", el => getComputedStyle(el).backgroundColor);
     ok(fondo === "rgb(255, 255, 255)" && await sobra(p) <= 0, `una hoja blanca (${esquema === "dark" ? "oscuro" : "claro"}), sin salirse a 320 px`);
@@ -481,6 +487,75 @@ async function catalogo(browser, base) {
   await captura(c, "catalogo-1280.png");
   sinErrores(c);
   await c.context().close();
+}
+
+// ---------- La etiqueta de la marca (D-183) ----------
+async function letras(browser, base) {
+  console.log("\nSi el filtro la rechaza por la etiqueta de la marca");
+  const est = puenteFalso({ recortes: ["etiqueta"], tiendas: ["filtro", "fuerte"] });
+  const p = await abrir(browser, base, { est });
+  await abrirMas(p);
+  await elegirFotos(p, 1);
+  await formulario(p);
+  await p.waitForSelector(enHoja("[data-rft-queda]"), { timeout: 8000 });
+  const ts = est.de("/tienda").map(t => t.prenda.sinLetras);
+  ok(ts.length === 2 && ts[0] === undefined && ts[1] === true, `la pide de nuevo, con la etiqueta tapada (${JSON.stringify(ts)})`);
+  ok(/De tienda/.test(await txt(p, enHoja('[data-rft-queda][aria-checked="true"]'))), "y queda planchada");
+  await guardarForm(p);
+  await p.waitForTimeout(300);
+  const d = Object.values(await docs(p))[0];
+  // La letra está a (107, 45) de 240: en la foto terminada, la prenda va centrada y más grande.
+  const claros = await p.evaluate(async id => {
+    const r = await window.RopaDatos.Fotos.leer(id), img = await createImageBitmap(r.blob), c = document.createElement("canvas");
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext("2d");
+    g.drawImage(img, 0, 0);
+    const x = g.getImageData(Math.round(img.width * 0.4), Math.round(img.height * 0.08), Math.round(img.width * 0.2), Math.round(img.height * 0.1)).data;
+    let n = 0;
+    for (let i = 0; i < x.length; i += 4) if (x[i] > 150 && x[i] < 250) n++;
+    return n;
+  }, d.versiones.recorte.id);
+  ok(claros > 20, `«Sin fondo» sigue siendo tu prenda, con su etiqueta (${claros} puntos claros)`);
+  sinErrores(p);
+  await p.context().close();
+  // Sin etiqueta que tapar: queda sin fondo; y si es negra, sin el tono del foco.
+  const est2 = puenteFalso({ recortes: ["cafe"], tiendas: ["filtro"], prenda: Object.assign({}, POLERA, { colores: ["negro"] }) });
+  const q = await abrir(browser, base, { est: est2 });
+  await abrirMas(q);
+  await elegirFotos(q, 1);
+  await formulario(q);
+  await q.waitForSelector(enHoja("[data-rft-queda]"), { timeout: 8000 });
+  await guardarForm(q);
+  await q.waitForTimeout(300);
+  const e = Object.values(await docs(q))[0];
+  ok(est2.de("/tienda").length === 1 && !e.versiones.tienda && e.fotos[0].id === e.versiones.recorte.id, "si no hay etiqueta que tapar, no insiste: queda sin fondo");
+  const c = await punto(q, e.versiones.recorte.id, 0.5, 0.5);
+  ok(c[0] - c[2] < 6 && c[0] < 60, `y la negra se ve negra, no café (${c.join(", ")}; en la foto era 44, 36, 28)`);
+  ok((await idb(q)).filter(f => f.version === "recorte").length === 1, "sin dejar la otra en el teléfono");
+  ok(e.versiones.recorte.plancha === 2 && !(await txt(q, "#ro-fotos")), "y en el ropero no insiste con esa");
+  sinErrores(q);
+  await q.context().close();
+  // Las que quedaron sin planchar antes de este arreglo: se ofrecen juntas.
+  const sin = (k, extra) => { const x = prenda("abajo", "Jean", "azul-jean", k, extra); return Object.assign(x, { versiones: { original: { id: `f${k}`, mini: MINI, ancho: 900, alto: 1200 }, recorte: { id: `r${k}`, ancho: 900, alto: 900, fecha: HOY, fondo: "" } }, fotos: [{ id: `r${k}`, mini: MINI, ancho: 900, alto: 900 }] }); };
+  const est3 = puenteFalso({ recortes: ["etiqueta"], tiendas: ["filtro", "fuerte", "filtro", "filtro"], prenda: POLERA });
+  const r = await abrir(browser, base, { est: est3, seed: { [COL]: { j1: sin(1), j2: sin(2), p3: ROPERO.g } } });
+  await ponerFotos(r);
+  await r.evaluate(async () => { for (const p of window.RopaDatos.lista()) { const o = p.versiones.original; if (o) { const x = await window.RopaDatos.Fotos.leer(p.fotos[0].id); await window.RopaDatos.Fotos.guardar(Object.assign({}, x, { id: o.id })); } } window.RopaFoto.mirarAqui(); });
+  await r.waitForTimeout(300);
+  ok(/1 prenda todavía tiene la foto con el fondo y 2 quedaron sin planchar\. Las dejo solas, planchadas y sobre blanco/.test(await txt(r, "#ro-fotos")) && /Hacer las 3/.test(await txt(r, "#ro-fotos")), `las que quedaron sin planchar se ofrecen con las demás («${(await txt(r, "#ro-fotos")).slice(0, 150)}…»)`);
+  await captura(r, "foto-sin-planchar-390.png");
+  await r.evaluate(() => window.RopaDatos.borrar("p3"));
+  await r.waitForTimeout(300);
+  ok(/2 prendas quedaron sin planchar\. Las plancho \(si molesta la etiqueta de la marca, la tapo\): es gratis/.test(await txt(r, "#ro-fotos")), "si son solo esas, lo dice");
+  await r.click('#ro-fotos [data-rft="todas"]');
+  await r.waitForFunction(() => /Listo/.test(document.querySelector("#ro-fotos").innerText), null, { timeout: 15000 }).catch(() => {});
+  const f3 = Object.values(await docs(r)), hechas = f3.filter(x => x.versiones.tienda);
+  ok(/Listo: 1 como de tienda y 1 sin fondo\./.test(await txt(r, "#ro-fotos")) && hechas.length === 1 && hechas[0].fotos[0].id === hechas[0].versiones.tienda.id && f3.filter(x => x.versiones.recorte.plancha === 2).length === 1, "una sale planchada; la otra no quiso ni con la etiqueta tapada");
+  await r.click('#ro-fotos [data-rft="cerrar-fin"]');
+  await r.waitForTimeout(250);
+  ok(!(await txt(r, "#ro-fotos")), "y ya no insiste");
+  sinErrores(r);
+  await r.context().close();
 }
 
 // ---------- (7) La copia de seguridad ----------
@@ -547,7 +622,7 @@ async function deAntes(browser, base) {
   const srv = await servidor();
   const base = `http://localhost:${srv.address().port}`;
   const browser = await chromium.launch();
-  const partes = { nueva, antesDeTiempo, ficha, todas, ajustes, catalogo, copia, deAntes };
+  const partes = { nueva, antesDeTiempo, ficha, todas, ajustes, catalogo, letras, copia, deAntes };
   const una = process.env.PARTE;
   for (const [n, f] of Object.entries(partes)) if (!una || una === n) await f(browser, base);
   await terminar(browser, srv);

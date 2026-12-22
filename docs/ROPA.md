@@ -114,11 +114,13 @@ permitidos):
   oversize | pitillo | recto | ancho | acampanado, los de su grupo; "" si no
   lo elegiste), `manga` (D-154: sin | corta | larga, solo arriba y cuerpo
   entero; ""), `estilo` ([…]), `clima` ([frio | templado | calor]),
-  `formalidad` (1–5), `marca`, `talla`, `precio`, `compra` (fecha), `notas`,
+  `formalidad` (1–5), `marca`, `sinMarca` (D-181: true si dijiste que no
+  tiene), `talla`, `precio`, `compra` (fecha), `notas`,
   `fotos` ([{ id, mini, ancho, alto }]: la primera es la que se ve),
   `versiones` (D-179: { original: { id, mini, ancho, alto }, recorte y tienda:
-  { id, ancho, alto, fecha, fondo: "claro" | "", falta } }; las fotos están en
-  el teléfono, con el `grupoId` de la prenda), `estado` (activa | lavar | fuera),
+  { id, ancho, alto, fecha, fondo: "claro" | "", falta, plancha (D-183) } }; las
+  fotos están en el teléfono, con el `grupoId` de la prenda), `estado` (activa |
+  lavar | fuera),
   `fueraFecha`, `ia` ({ fecha }), `creado`, `editado`. Lo escrito se guarda
   con mayúscula al empezar; la talla en letras, toda en mayúscula (D-154).
 - `users/{uid}/ropa_usos/{fecha}`: lo que te pusiste ese día ({ prendas,
@@ -131,7 +133,14 @@ permitidos):
   inspiracion | manual: los que armas tú, D-156 | foto: "¿Qué llevo puesto?",
   D-180), `nombre`, `porque`, `capas`, `ciudad`, `clima` (el
   resumen del día), `inspiracionId`, `guardado`, `gusto` (si | no), `puesto`
-  ([fechas]), `para` (la fecha para la que lo elegiste), `creado`, `editado`.
+  ([fechas]), `para` (la fecha para la que lo elegiste), `personas` ([ids]) e
+  `idea` (D-182: de quién salió y qué toma de ella), `creado`, `editado`.
+- `users/{uid}/ropa_personas/{id}` (D-182): `v`, `nombre`, `fuente` (nombre |
+  fotos | texto), `quien`, `resumen`, `claves`, `colores` ([ids]), `prendas`
+  ([{ grupo, tipo, colores, estampado, tela, detalle }]), `estilo`,
+  `formalidad`, `consejos`, `fotos` ([{ id, mini, ancho, alto }], hasta 4; las
+  grandes en `manolo-ropa`, `clase: "persona"`), `corregido`, `fecha`,
+  `creado`, `editado`.
 - `users/{uid}/ropa_inspiracion/{id}` (D-148; los pines con id `pin-{id del
   pin}`, así no se repiten): `v`, `via` (tablero | link | foto), `pin` ({ id,
   url, titulo, img, fecha }), `fotos` ([{ id, mini, ancho, alto }]),
@@ -141,7 +150,8 @@ permitidos):
   origen, fecha, prendas [{ pin, id, parecido, porque }], faltan [{ pin,
   grupo, tipo, colores, porque }], consejo }), `oculta`, `creado`, `editado`.
 - `users/{uid}/ropa_deseos/{id}` (D-150): `v`, `grupo`, `tipo`, `colores`
-  ([ids]), `nota`, `inspiraciones` ([ids]), `origen` (falta | pin | manual),
+  ([ids]), `nota`, `inspiraciones` ([ids]), `origen` (falta | pin | manual |
+  estilista | persona),
   `estado` (quiero | comprado | descartado), `prendaId` (la del ropero, al
   comprarla), `compradoFecha`, `creado`, `editado`.
 - `users/{uid}/meta/ropa_ajustes`: `pinterest` ({ usuario, tablero, titulo,
@@ -195,6 +205,8 @@ permitidos):
   varios pines seguidos, menos: tu ropero queda unos minutos en caché). Sin la
   IA (por reglas) no cuesta nada. "Mi estilo": 1 a 2 centavos.
 - "¿Qué llevo puesto?": unos 3 a 5 centavos por foto (D-180).
+- "Personas que me inspiran": de 2 a 6 centavos al agregar (o corregir) a cada
+  una; los outfits con su estilo cuestan casi lo mismo (D-182).
 - Las fotos sin fondo y de tienda: gratis, con el cupo de Cloudflare (D-179).
 - "¿Qué me pongo hoy?" con la IA: unos 5 a 7 centavos (2 por día: unos 4 USD
   al mes); "Otra opción" usa las que la IA dejó de reserva, sin volver a
@@ -516,6 +528,57 @@ estadísticas y etc."
   que revisaste. Una sola prenda se anota sin outfit.
 - **Tu foto** en el calendario de Outfits: si la guardas (se recuerda), solo en
   el teléfono, más liviana (800 px). "Quitar mi foto" al tocar el día.
+
+## Los nombres y las marcas (D-181, 2026-12-22)
+"Haz que las descripciones sean «Jean Azul», ambos en mayúscula, y la marca,
+así cuando yo le diga a la IA: haz outfits con el «Jean Azul Gap»".
+- **El nombre** (`js/ropa-motor.js`): `nombreBase(p)` = qué es + color + marca,
+  con mayúsculas; `nombrar(prendas)` deja en `p.nombre` uno sin repetir (el
+  corte, el estampado, las mangas, el otro color o la tela y, si nada las
+  distingue, un número). `titulo(p)` es ese nombre: se usa en todos lados. No
+  se guarda: se calcula al leer (`js/ropa-datos.js`).
+- **Las marcas**: `marca("GAP")` → "Gap" (la lista `MARCAS`; las demás, con
+  mayúsculas). `sinMarca: true` en la prenda: dijiste que no tiene, y no se
+  vuelve a preguntar (`RopaDatos.ponerMarca(id, marca | null)`).
+- **Ponerles la marca** (`js/ropa-marcas.js`): el renglón del ropero ("A 12
+  prendas les falta la marca"; el ✕ lo oculta hasta que haya más), una por una
+  con su foto y las sugeridas (`sugerirMarcas`), y "Ponerle la marca" en la
+  ficha.
+- **La IA**: cada pedido lleva el nombre de cada prenda. Si nombras una, es esa
+  (a medias o en minúsculas también vale) y en sus textos las llama así.
+
+## Personas que me inspiran (D-182, 2026-12-22)
+"¿Puedo hacer que la IA de la ropa tenga la influencia de las personas que me
+gusta cómo se visten?" → "Arma eso".
+- **Agregar** (Inspiración, arriba; `js/ropa-personas.js`): famoso o personaje,
+  con el nombre; un amigo, con fotos de sus outfits (hasta 4) o contándolo. La
+  IA (puente versión 14, `/persona`) dice cómo se viste: resumen, claves,
+  colores, prendas que suele llevar, estilo, qué tan formal y trucos. Si no la
+  conoce, lo dice. De las fotos mira solo la ropa; el nombre de un amigo no se
+  manda, salvo lo que tú escribas de él al conversar.
+- **Su hoja**: cómo se viste, sus trucos y lo que suele llevar contra tu
+  ropero ("Tienes", "Lo más cercano", "Te falta" con "A mi lista" y "Ver
+  ideas"). "Vísteme así hoy", Corregir (tu texto queda tal cual), Hacerla de
+  nuevo y Borrar (con Deshacer).
+- **En Outfits**, "Con el estilo de": el tuyo, una o una mezcla (se recuerda en
+  el teléfono; las opciones de cada elección quedan aparte). Con la IA o con
+  reglas (`RopaPersonasMotor.puntos`), cada opción dice "Idea de …". El clima y
+  la ocasión mandan igual.
+- **Con tu estilista**: "vísteme como…"; cada outfit dice de quién sale.
+- **Las cuentas, sin pantalla** (`js/ropa-personas-motor.js`): `normalizar`,
+  `elegir`, `paraIA`, `puntos`, `idea`, `comparar`. Datos en `ropa_personas`
+  (`js/ropa-personas-datos.js`); las fotos, en el teléfono (clase "persona");
+  todo va en la copia de seguridad.
+
+## Las que quedaban sin planchar (D-183, 2026-12-22)
+- Si el filtro del modelo rechaza una prenda, el teléfono la manda otra vez con
+  la etiqueta de la marca tapada (`RopaFotoMotor.taparEtiqueta`, `sinLetras`).
+  "Sin fondo" y "La mía" siguen con la suya.
+- Lo negro, gris o blanco que queda sin fondo pierde el tono del foco del
+  cuarto (`sinTinte`).
+- `versiones.recorte.plancha`: con qué planchado se probó y no salió (2: con la
+  etiqueta tapada). Las de antes de este arreglo se ofrecen de nuevo en el
+  aviso del ropero; las que tampoco salen así, no.
 
 ## Nivel 2: tu estilista con IA
 Hablar con la IA como con un estilista, armar tus outfits tú mismo y ver cada

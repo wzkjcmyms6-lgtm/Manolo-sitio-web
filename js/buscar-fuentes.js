@@ -62,8 +62,8 @@ function ropa() {
   if (!D || !M || !D.cargada || !D.cargada()) return [];
   return D.lista().map(p => {
     const f = (p.fotos || [])[0];
-    const colores = (p.colores || []).map(c => (M.COLOR && M.COLOR[c.id] ? M.COLOR[c.id].nombre : "")).filter(Boolean);
-    return { grupo: "Ropa", titulo: M.titulo(p), sub: [M.GRUPO && M.GRUPO[p.grupo] ? M.GRUPO[p.grupo].nombre : "", p.marca, p.estado === "fuera" ? "Ya no la tienes" : ""].filter(Boolean).join(" · "),
+    const colores = (p.colores || []).map(c => c.nombre).filter(Boolean);
+    return { grupo: "Ropa", titulo: M.titulo(p), sub: [M.GRUPO && M.GRUPO[p.grupo] ? M.GRUPO[p.grupo].nombre : "", p.estado === "fuera" ? "Ya no la tienes" : ""].filter(Boolean).join(" · "),
       extra: [p.tipo, p.marca, p.notas].concat(colores).filter(Boolean), icono: "shopping", foto: f && f.mini ? f.mini : "", ir: { hash: `#ropa-prenda/${p.id}` } };
   });
 }

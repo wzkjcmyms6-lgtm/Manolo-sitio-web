@@ -62,7 +62,7 @@ test("los avisos: lo que falta, lo que sobra y lo que está para lavar", () => {
   assert.deepEqual(ids([POLERA, JEAN, ZAPAS, SANDALIAS], { hayZapatos: true }), ["dos-zapatos"]);
   const sucia = R.normalizar("s", { grupo: "arriba", tipo: "Polera", colores: [{ id: "negro" }], estado: "lavar" });
   const a = A.avisos([sucia, JEAN, ZAPAS], { hayZapatos: true });
-  assert.equal(a[0].texto, "Está para lavar: Polera negra.");
+  assert.equal(a[0].texto, "Está para lavar: Polera Negra.");
   assert.ok(a.every(x => x.tipo === "aviso"));
 });
 
@@ -75,7 +75,7 @@ test("los avisos del clima: frío sin abrigo, calor con abrigo, lluvia con sanda
   assert.deepEqual(ids([POLERA, CHAMARRA, JEAN, ZAPAS], { base: "calor", abrigo: "", capas: false, bajo: 22, alto: 30 }), ["calor"]);
   assert.deepEqual(ids([POLERA, JEAN, SANDALIAS], { base: "templado", abrigo: "", capas: false, lluvia: "si", bajo: 15, alto: 21 }), ["lluvia"]);
   const capas = A.avisos([POLERA, CHAMARRA, JEAN, ZAPAS], { nec: { base: "templado", abrigo: "abrigo", capas: true, lluvia: "", bajo: 4, alto: 17.4 }, hayZapatos: true });
-  assert.deepEqual(capas, [{ id: "capas", tipo: "info", texto: "Al mediodía sube a 17°: chamarra verde oliva es para la mañana." }]);
+  assert.deepEqual(capas, [{ id: "capas", tipo: "info", texto: "Al mediodía sube a 17°: tu Chamarra Verde Oliva es para la mañana." }]);
   assert.deepEqual(ids([POLERA, JEAN, ZAPAS], null), [], "sin clima, nada del clima");
 });
 

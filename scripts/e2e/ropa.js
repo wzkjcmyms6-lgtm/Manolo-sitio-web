@@ -132,7 +132,7 @@ async function fase1(browser, base, ancho) {
   const fotos = await fotosIDB(p);
   ok(fotos.length === 2 && fotos.every(f => f.clase === "prenda" && f.tipo === "image/jpeg" && Math.max(f.ancho, f.alto) <= 1200) && fotos.some(f => f.grupoId === idPolera) && fotos.some(f => f.grupoId === idJean), `las fotos grandes quedan en el teléfono, cada una con su prenda (${JSON.stringify(fotos.map(f => [f.grupoId === idPolera, f.ancho, f.alto]))})`);
   ok(fotos.every(f => f.media > 0 && f.media < f.tam), "y una mediana para la grilla (más liviana)");
-  ok(/Jean azul marino/.test(await txt(p, "#ro-lista")) && /Polera roja/.test(await txt(p, "#ro-lista")), "la grilla con sus nombres (el color concuerda)");
+  ok(/Jean Azul Marino/.test(await txt(p, "#ro-lista")) && /Polera Roja/.test(await txt(p, "#ro-lista")), "la grilla con sus nombres (el color concuerda)");
   await p.waitForFunction(() => [...document.querySelectorAll("#ro-lista .ro-foto img")].every(i => /^blob:/.test(i.src)), null, { timeout: 4000 }).catch(() => {});
   ok(await p.$$eval("#ro-lista .ro-foto img", is => is.length === 2 && is.every(i => /^blob:/.test(i.src) && i.naturalWidth <= 480 && i.naturalWidth > 200)), "la grilla muestra la mediana (no la grande)");
   ok(/^2 prendas$/.test(await txt(p, "#ro-resumen")), "cuántas prendas tienes");
@@ -151,8 +151,8 @@ async function fase1(browser, base, ancho) {
   await p.click(enHoja('button[type="submit"]'));
   await p.waitForTimeout(700);
   const [idCargo, cargo] = await porTipo(p, "Pantalón cargo");
-  ok(cargo && cargo.grupo === "abajo" && cargo.colores[0].id === "verde-oliva", "«Otro»: Pantalón cargo verde oliva");
-  ok(/Pantalón cargo verde oliva/.test(await txt(p, "#ro-lista")), "aparece en la grilla");
+  ok(cargo && cargo.grupo === "abajo" && cargo.colores[0].id === "verde-oliva", "«Otro»: Pantalón Cargo Verde Oliva");
+  ok(/Pantalón Cargo Verde Oliva/.test(await txt(p, "#ro-lista")), "aparece en la grilla");
 
   // Grupos, filtros, buscar y ordenar.
   await p.click('[data-ro-grupo="abajo"]');
@@ -172,7 +172,7 @@ async function fase1(browser, base, ancho) {
   ok((await p.$$("#ro-lista .ro-card")).length === 1, "buscar «polera»");
   await p.fill("#ro-q", "basement");
   await p.waitForTimeout(300);
-  ok(/Polera roja/.test(await txt(p, "#ro-lista")), "buscar por marca");
+  ok(/Polera Roja/.test(await txt(p, "#ro-lista")), "buscar por marca");
   await p.fill("#ro-q", "zzz");
   await p.waitForTimeout(300);
   ok(/No encontré nada con eso/.test(await txt(p, "#ro-lista")), "nada con eso: lo dice");
@@ -183,13 +183,13 @@ async function fase1(browser, base, ancho) {
   await p.click('.ro-hoja-filtro [data-ro-valor="nombre"]');
   await p.waitForTimeout(300);
   const titulos = await p.$$eval("#ro-lista .ro-card-t", els => els.map(e => e.textContent));
-  ok(titulos.join("|") === "Jean azul marino|Pantalón cargo verde oliva|Polera roja", `ordenar por nombre (${titulos.join(", ")})`);
+  ok(titulos.join("|") === "Jean Azul Marino|Pantalón Cargo Verde Oliva|Polera Roja Basement", `ordenar por nombre (${titulos.join(", ")})`);
   ok(await sobra(p) <= 0, "nada se sale a lo ancho");
 
   // La ficha.
   await p.click(`a[href="#ropa-prenda/${idPolera}"]`);
   await p.waitForTimeout(500);
-  ok(/Polera roja/.test(await txt(p, "#rop-app h1")) && /Arriba · Polera/.test(await txt(p, ".ro-ficha-sub")), "la ficha: nombre y grupo");
+  ok(/Polera Roja/.test(await txt(p, "#rop-app h1")) && /Arriba · Polera/.test(await txt(p, ".ro-ficha-sub")), "la ficha: nombre y grupo");
   ok(/Rojo/.test(await txt(p, ".ro-infos")) && /Casual/.test(await txt(p, ".ro-infos")) && /Formal: 2 de 5 · Informal/.test(await txt(p, ".ro-infos")), "colores, estilo y qué tan formal");
   ok(/Todavía no te la pusiste/.test(await txt(p, ".ro-uso")) && /Algodón/.test(await txt(p, ".ro-datos")) && /Basement/.test(await txt(p, ".ro-datos")), "cuánto la usas y sus datos");
   await p.click('[data-rop="puse"]');
@@ -239,7 +239,7 @@ async function fase1(browser, base, ancho) {
   ok(!/Jean/.test(await txt(p, "#ro-lista")) && /Ya no las tengo \(1\)/.test(await txt(p, "#ro-pie")), "sale del ropero y queda en «Ya no las tengo»");
   await p.click('#ro-pie [data-ro="fuera"]');
   await p.waitForTimeout(250);
-  ok(/Las que ya no tienes/.test(await txt(p, "#ro-lista")) && /Jean azul marino/.test(await txt(p, "#ro-lista")), "la lista de las que ya no tienes");
+  ok(/Las que ya no tienes/.test(await txt(p, "#ro-lista")) && /Jean Azul Marino/.test(await txt(p, "#ro-lista")), "la lista de las que ya no tienes");
   await p.click(`a[href="#ropa-prenda/${idJean}"]`);
   await p.waitForTimeout(400);
   await p.click('[data-rop="volver"]');
@@ -493,7 +493,7 @@ async function compu(browser, base) {
     return { cols: cs.gridTemplateColumns.split(" ").length, info: `${cs.display} «${cs.gridTemplateColumns}» de ${el.clientWidth}px` };
   });
   ok(cols >= 4, `la grilla usa el ancho (${cols} columnas)${cols >= 4 ? "" : `: ${info}`}`);
-  ok(/Saco azul marino/.test(await txt(p, "#ro-lista")) && /Cinturón café/.test(await txt(p, "#ro-lista")), "las prendas sin foto, con su nombre");
+  ok(/Saco Azul Marino/.test(await txt(p, "#ro-lista")) && /Cinturón Café/.test(await txt(p, "#ro-lista")), "las prendas sin foto, con su nombre");
   ok(await sobra(p) <= 0, "nada se sale a lo ancho");
   await captura(p, "ropa-grilla-1280.png");
   ok(!p.errores.length, `sin errores de página${p.errores.length ? `: ${p.errores[0]}` : ""}`);

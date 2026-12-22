@@ -191,8 +191,62 @@ test("poner: solo sin fondo; pendiente si faltó el cupo; una versión que no ex
   assert.deepEqual(F.porHacer([p], "recorte"), [], "si solo quieres sin fondo, ya está");
   assert.equal(F.poner(p, { tienda: TIE }).versiones.recorte.falta, undefined, "al tener la de tienda, ya no falta");
   assert.equal(F.poner(PRENDA(F.poner(PRENDA(), { recorte: REC, tienda: null })), {}, "tienda").fotos[0].id, "rec", "no hay de tienda: la mejor que haya");
-  assert.deepEqual(F.porHacer([PRENDA(F.poner(PRENDA(), { recorte: REC, tienda: null }))], "tienda"), [], "la que el filtro no quiso no insiste sola");
+  // La que el filtro no quiso: no insiste sola… si se probó con el planchado de ahora (D-183).
+  const no = PRENDA(F.poner(PRENDA(), { recorte: Object.assign({ plancha: F.PLANCHA }, REC), tienda: null }));
+  assert.equal(no.versiones.recorte.plancha, F.PLANCHA);
+  assert.deepEqual(F.porHacer([no], "tienda"), []);
+  assert.equal(PRENDA(F.poner(no, {}, "original")).versiones.recorte.plancha, F.PLANCHA, "y al cambiar cuál se ve, sigue sin insistir");
+  const deAntes = PRENDA(F.poner(PRENDA(), { recorte: REC, tienda: null }));
+  assert.deepEqual(F.porHacer([deAntes], "tienda").map(x => x.id), ["p1"], "con el de antes, vale probar otra vez");
+  assert.deepEqual(F.porHacer([deAntes], "recorte"), []);
+  assert.equal(F.poner(no, { tienda: TIE }).versiones.recorte.plancha, undefined);
   assert.equal(F.poner(PRENDA({ fotos: [] }), { tienda: TIE }), null);
   const varias = F.poner(PRENDA({ fotos: [{ id: "mia", mini: "M", ancho: 1, alto: 1 }, { id: "otra", mini: "O", ancho: 2, alto: 3 }] }), { tienda: TIE });
   assert.deepEqual(varias.fotos.map(f => f.id), ["tie", "otra"], "si hubiera más fotos, siguen");
+});
+
+test("la etiqueta de la marca (D-183): se tapan las letras de la cintura, y lo demás no cambia", () => {
+  // Un pantalón de 300 × 500 con: letras claras y finas arriba al medio (la
+  // etiqueta), un cierre fino más abajo y una costura al costado.
+  const W = 400, H = 600, caja = { x: 50, y: 50, ancho: 300, alto: 500 };
+  const pinta = (d, i, x0, y0, w, h, c) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { d[i(x, y)] = c; d[i(x, y) + 1] = c; d[i(x, y) + 2] = c; } };
+  const d = recorte(W, H, caja, [30, 30, 32], (e, i) => {
+    for (let k = 0; k < 6; k++) pinta(e, i, 180 + k * 7, 58, 2, 8, 230);   // "GEORGE"
+    pinta(e, i, 199, 120, 2, 60, 200);                                    // el cierre
+    pinta(e, i, 60, 56, 2, 60, 200);                                      // una costura al costado
+  });
+  const antes = new Uint8ClampedArray(d), en = (x, y) => (y * W + x) * 4;
+  assert.equal(F.taparEtiqueta(d, W, H, caja, "abajo"), true);
+  for (let k = 0; k < 6; k++) assert.ok(d[en(180 + k * 7, 61)] < 45, "las letras toman el color de la tela");
+  assert.equal(d[en(199, 150)], 200, "el cierre, igual");
+  assert.equal(d[en(60, 60)], 200, "la costura del costado, igual");
+  let cambios = 0;
+  for (let i = 0; i < d.length; i++) if (d[i] !== antes[i]) cambios++;
+  assert.ok(cambios > 0 && cambios < 3000, `cambia muy poco (${cambios} de ${d.length})`);
+  for (let i = 3; i < d.length; i += 4) assert.equal(d[i], antes[i], "la transparencia no se toca");
+  // Sin etiqueta, o en zapatos y accesorios, nada que tapar.
+  assert.equal(F.taparEtiqueta(recorte(W, H, caja, [30, 30, 32]), W, H, caja, "abajo"), false);
+  assert.equal(F.taparEtiqueta(new Uint8ClampedArray(antes), W, H, caja, "zapatos"), false);
+  assert.equal(F.taparEtiqueta(null, W, H, caja, "abajo"), false);
+  assert.equal(F.taparEtiqueta(new Uint8ClampedArray(antes), W, H, { x: 50, y: 50, ancho: 10, alto: 10 }, "abajo"), false);
+  // En una polera, la del cuello.
+  const p = recorte(W, H, caja, [240, 240, 238], (e, i) => { for (let k = 0; k < 4; k++) pinta(e, i, 188 + k * 7, 66, 2, 9, 30); });
+  assert.equal(F.taparEtiqueta(p, W, H, caja, "arriba"), true);
+  assert.ok(p[en(188, 70)] > 220);
+});
+
+test("lo negro, gris o blanco, sin el tono del foco del cuarto (D-183)", () => {
+  const m = (L, a, b) => ({ caja: { x: 0, y: 0, ancho: 1, alto: 1 }, L, a, b, croma: Math.hypot(a, b) });
+  const aj = F.sinTinte(m(14, 1.6, 6), "negro");
+  assert.ok(aj && aj.db < -4 && aj.dL === 0, "un negro que salió café");
+  assert.equal(F.sinTinte(m(14, 0.5, 1), "negro"), null, "si ya es negro, nada");
+  assert.equal(F.sinTinte(m(50, 1, 8), "azul-jean"), null, "lo de color no se toca");
+  assert.equal(F.sinTinte(m(50, 1, 8), ""), null);
+  assert.equal(F.sinTinte(m(30, 10, 24), "negro"), null, "si es muy café, no es el foco");
+  // Aplicado: el café oscuro queda negro.
+  const lab = F.mirar(recorte(100, 100, { x: 10, y: 10, ancho: 80, alto: 80 }, [44, 36, 28]), 100, 100);
+  const d = recorte(100, 100, { x: 10, y: 10, ancho: 80, alto: 80 }, [44, 36, 28]);
+  F.ajustarColor(d, F.sinTinte(lab, "negro"));
+  const y = F.mirar(d, 100, 100);
+  assert.ok(lab.croma > 6 && y.croma < 2 && Math.abs(y.L - lab.L) < 1.5, `de croma ${lab.croma.toFixed(1)} a ${y.croma.toFixed(1)}, con la misma luz`);
 });

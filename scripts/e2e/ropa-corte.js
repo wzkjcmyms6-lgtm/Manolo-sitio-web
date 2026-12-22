@@ -182,14 +182,14 @@ async function sinIA(browser, base) {
   await guardar(p);
   const d2 = (await docs(p))[id];
   ok(d2.colores.map(c => c.id).join() === "verde-oliva,azul-marino" && d2.corte === "pegado" && d2.tela === "Algodón pima", "guardado: los colores nuevos, lo demás igual");
-  ok(/Polera verde oliva/.test(await txt(p, ".ro-ficha-t")), "la ficha ya dice «Polera verde oliva»");
+  ok(/Polera Verde Oliva/.test(await txt(p, ".ro-ficha-t")), "la ficha ya dice «Polera Verde Oliva»");
 
   // Buscar por el corte.
   await irA(p, "ropa");
   for (const [q, si] of [["pegada", true], ["pegado", true], ["manga corta", true], ["suelta", false]]) {
     await p.fill("#ro-q", q);
     await p.waitForTimeout(350);
-    ok(/Polera verde oliva/.test(await txt(p, "#ro-lista")) === si, `buscar «${q}»: ${si ? "la encuentra" : "no es esa"}`);
+    ok(/Polera Verde Oliva/.test(await txt(p, "#ro-lista")) === si, `buscar «${q}»: ${si ? "la encuentra" : "no es esa"}`);
   }
   await p.fill("#ro-q", "");
   sinErrores(p);

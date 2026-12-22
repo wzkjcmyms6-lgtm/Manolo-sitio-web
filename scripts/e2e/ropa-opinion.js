@@ -137,7 +137,7 @@ async function repaso(browser, base) {
   const ve = await txt(p, "#rco-app .rop-ve li:first-child");
   ok(/^Tienes 8 prendas/.test(ve) && /cada polera te da más outfits/.test(ve), "«Lo que ve»: el número de Manolo con lo que comenta tu estilista");
   const sug = await p.$$eval("#rco-app .rop-sug", els => els.map(el => el.innerText.replace(/\s+/g, " ")));
-  ok(sug.length === 2 && /Chino beige/.test(sug[0]) && /Con tu ropa: \d+ outfits? nuevos? \(lo cuenta Manolo\)/.test(sug[0]), `«Lo que sumaría»: con cuántos outfits nuevos (${sug[0].match(/Con tu ropa:[^(]*/)})`);
+  ok(sug.length === 2 && /Chino Beige/.test(sug[0]) && /Con tu ropa: \d+ outfits? nuevos? \(lo cuenta Manolo\)/.test(sug[0]), `«Lo que sumaría»: con cuántos outfits nuevos (${sug[0].match(/Con tu ropa:[^(]*/)})`);
   ok((await p.$$("#rco-app .rop-sug:first-child .rop-va a")).length === 3, "con las fotos de tu ropa con la que va");
   ok(await p.$eval("#rco-app .rop-sug:first-child a[target=_blank]", a => /pinterest\.com\/search\/pins\/\?q=chino/.test(a.href)), "«Ver opciones en Pinterest»");
   await p.click('#rco-app .rop-sug:first-child [data-rop-o="lista"]');
@@ -182,13 +182,13 @@ async function opinarArmar(browser, base) {
   const c = pf.de("/opinar")[0].cuerpo;
   ok(clave(c.outfit) === clave(["pol", "jean", "zap"]) && c.ocasion === "Casual" && /^Hoy \(lunes 23 de noviembre\)/.test(c.clima), "va tu outfit, la ocasión y el clima");
   ok(/Yo cambiaría algo/.test(await txt(p, ".rop-hoja-opinar .rop-veredicto")) && /siempre funciona/.test(await txt(p, ".rop-hoja-opinar .rop-funciona")), "el veredicto y qué funciona");
-  ok((await p.$$(".rop-hoja-opinar .rop-cambio .ro-foto")).length === 2 && /Sale Zapatillas blancas/.test(await txt(p, ".rop-hoja-opinar .rop-cambio")) && /Entra Zapatos negros/.test(await txt(p, ".rop-hoja-opinar .rop-cambio")), "el cambio, con las fotos (sale → entra)");
+  ok((await p.$$(".rop-hoja-opinar .rop-cambio .ro-foto")).length === 2 && /Sale Zapatillas Blancas/.test(await txt(p, ".rop-hoja-opinar .rop-cambio")) && /Entra Zapatos Negros/.test(await txt(p, ".rop-hoja-opinar .rop-cambio")), "el cambio, con las fotos (sale → entra)");
   ok(/Mete la polera/.test(await txt(p, ".rop-hoja-opinar .rin-consejo")), "y un consejo");
   await captura(p, "opinar-390.png");
   await p.click('.rop-hoja-opinar [data-rop-h="cambiar"]');
   await p.waitForTimeout(500);
   ok(clave(await elegidas(p)) === clave(["pol", "jean", "zn"]) && !(await p.$(".rop-hoja-opinar:not([hidden])")), "«Cambiar»: lo aplica en un toque (y cierra la hoja)");
-  ok(/Zapatillas blancas por Zapatos negros/.test(await toast(p)), "con su aviso");
+  ok(/Zapatillas Blancas por Zapatos Negros/.test(await toast(p)), "con su aviso");
   await deshacer(p);
   ok(clave(await elegidas(p)) === clave(["pol", "jean", "zap"]), "Deshacer: como estaba");
   // Lo mismo otra vez: sin pagar de nuevo; "Preguntarle otra vez", sí.

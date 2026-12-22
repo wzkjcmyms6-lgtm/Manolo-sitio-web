@@ -20,6 +20,18 @@ const MAX_TEXTO = 600;       // lo que escribes (como el puente)
 const GRUPOS = ["arriba", "abajo", "cuerpo", "abrigos", "zapatos", "accesorios"];
 // Para tocar cuando la conversación está vacía (se escriben en el cuadro; no se mandan solos).
 const EJEMPLOS = ["Hace frío: una chompa y una chamarra encima", "Mañana tengo una reunión formal", "¿Con qué combino mis zapatillas blancas?"];
+// Con lo tuyo (D-181, D-182): una prenda por su nombre ("el Jean Azul Gap") y
+// una persona que te inspira, para que se vea cómo pedirlo.
+const pideCon = prenda => (prenda ? `Haz outfits con ${prenda}` : EJEMPLOS[0]);
+const pideComo = persona => (persona ? `Vísteme como ${persona}` : "");
+const ejemplos = (prenda, persona) => [pideCon(prenda), pideComo(persona) || EJEMPLOS[1], prenda ? EJEMPLOS[0] : EJEMPLOS[2]];
+// La prenda del ejemplo: una con marca, de abajo si hay, la que más te pones y,
+// si empatan, la de nombre más corto.
+function prendaEjemplo(ropero, usos) {
+  const n = p => { const u = usos && usos.get ? usos.get(p.id) : null; return u ? u.n : 0; }, orden = { abajo: 0, arriba: 1, abrigos: 2, zapatos: 3, cuerpo: 4, accesorios: 5 };
+  return (ropero || []).filter(p => p.estado === "activa" && (p.colores || []).length)
+    .sort((a, b) => !!b.marca - !!a.marca || orden[a.grupo] - orden[b.grupo] || n(b) - n(a) || String(a.nombre || "").length - String(b.nombre || "").length || (b.creado || 0) - (a.creado || 0) || (a.id < b.id ? -1 : 1))[0] || null;
+}
 
 const obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const texto = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
@@ -42,7 +54,8 @@ function titulo(t) {
 function outfitDe(o) {
   const x = obj(o);
   const prendas = ids(x.prendas).slice(0, 8);
-  return prendas.length >= 2 ? { prendas, nombre: texto(x.nombre, 40), porque: texto(x.porque, 200), capas: texto(x.capas, 160) } : null;
+  const personas = ids(x.personas).slice(0, 4);   // de quién salió la idea (D-182)
+  return prendas.length >= 2 ? Object.assign({ prendas, nombre: texto(x.nombre, 40), porque: texto(x.porque, 200), capas: texto(x.capas, 160) }, personas.length ? { personas, idea: texto(x.idea, 200) } : {}) : null;
 }
 function faltaDe(f) {
   const x = obj(f);
@@ -137,7 +150,7 @@ const otraOpcion = nombre => (texto(nombre, 40) ? `Dame otra opción distinta de
 // ---- Tu ropa para el puente: lo que tienes, con lo que está para lavar marcado ----
 // (prendas ya normalizadas por RopaMotor; lo que ya no tienes no va).
 const roperoParaCharla = ropero => (ropero || []).filter(p => p && (p.estado === "activa" || p.estado === "lavar")).map(p => ({
-  id: p.id, grupo: p.grupo, tipo: p.tipo, colores: (p.colores || []).map(c => (c && typeof c === "object" ? c.id : c)).filter(Boolean),
+  id: p.id, nombre: p.nombre || "", grupo: p.grupo, tipo: p.tipo, colores: (p.colores || []).map(c => (c && typeof c === "object" ? c.id : c)).filter(Boolean),
   estampado: p.estampado || "", tela: p.tela || "", corte: p.corte || "", manga: p.manga || "", estilo: (p.estilo || []).slice(), clima: (p.clima || []).slice(),
   formalidad: p.formalidad == null ? null : p.formalidad, marca: p.marca || "", lavar: p.estado === "lavar"
 }));
@@ -198,7 +211,7 @@ function cuando(ms, ahora) {
 }
 
 return {
-  MAX_MENSAJES, MAX_MEMORIA, PARA_IA, MAX_TEXTO, EJEMPLOS, texto, titulo, mensaje, normalizar, ordenar, llena, sinRespuesta, historial, fechaLocal, deHoy, delDia, armadoHoy, armadoTexto, otraOpcion,
+  MAX_MENSAJES, MAX_MEMORIA, PARA_IA, MAX_TEXTO, EJEMPLOS, ejemplos, pideCon, prendaEjemplo, texto, titulo, mensaje, normalizar, ordenar, llena, sinRespuesta, historial, fechaLocal, deHoy, delDia, armadoHoy, armadoTexto, otraOpcion,
   roperoParaCharla, presupuestoTexto, claveMemoria, memoria, recordar, olvidar, recuerda, cuando
 };
 });

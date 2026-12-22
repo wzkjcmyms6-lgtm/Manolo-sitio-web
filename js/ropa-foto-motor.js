@@ -19,6 +19,11 @@
 //   ajuste(real, tienda, color) → cuánto correr el color de la foto de tienda
 //                                 para que sea el de tu prenda, o null.
 //   ajustarColor(datos, aj)     → lo corre, solo en la tela (ni letras ni flores).
+//   sinTinte(m, color)          → a lo negro, gris o blanco, sacarle el tono del
+//                                 foco del cuarto (algo negro sale café).
+//   taparEtiqueta(datos, w, h, caja, grupo) → tapa la etiqueta de la marca (la
+//                                 de adentro de la cintura o del cuello): lo
+//                                 más probable, por ella el filtro la rechaza.
 //   recortes(caja)              → la prenda entera y dos partes de cerca: con
 //                                 esas el modelo conserva cuello, bolsillos y
 //                                 letras.
@@ -158,6 +163,73 @@ function ajustarColor(datos, aj) {
   return datos;
 }
 
+// Lo negro, gris o blanco no tiene tono: el que se ve es de la luz del cuarto.
+// En la foto sin fondo se le saca (lo de color no se toca: ahí no se sabe).
+function sinTinte(m, color) {
+  if (!m || !m.caja || !NEUTROS.includes(color) || m.croma < 2.5 || m.croma > 18) return null;
+  return { L: m.L, a: m.a, b: m.b, dL: 0, da: -m.a * TONO, db: -m.b * TONO };
+}
+
+// ---- La etiqueta de la marca ----
+// El modelo de imágenes rechazó la mitad de los pedidos con prendas de verdad
+// (2026-12-22); lo más probable, por la etiqueta. Está arriba al medio, por
+// dentro: una franja angosta pegada al borde de la cintura o del cuello. Ahí,
+// los trazos finos (las letras y el logo) toman el color de la tela de al
+// lado; lo demás de la prenda no cambia. → si tapó algo.
+// [desde, hasta (del ancho), cuánto baja desde el borde (del alto)]
+const DONDE_ETIQUETA = { abajo: [0.28, 0.72, 0.045], arriba: [0.38, 0.62, 0.1], cuerpo: [0.38, 0.62, 0.08], abrigos: [0.36, 0.64, 0.12] };
+function taparEtiqueta(datos, ancho, alto, caja, grupo) {
+  const z = DONDE_ETIQUETA[grupo], W = ancho | 0, H = alto | 0;
+  if (!z || !caja || !datos || datos.length < W * H * 4) return false;
+  const x0 = Math.max(0, Math.round(caja.x + caja.ancho * z[0])), x1 = Math.min(W, Math.round(caja.x + caja.ancho * z[1]));
+  // El borde de arriba de la prenda en cada columna (la cintura puede estar torcida).
+  const baja = Math.round(caja.alto * z[2]), tope0 = Math.min(H, Math.round(caja.y + caja.alto * 0.25)), borde = [];
+  for (let x = x0; x < x1; x++) { let y = Math.max(0, caja.y); while (y < tope0 && datos[(y * W + x) * 4 + 3] <= 200) y++; borde.push(y); }
+  const y0 = Math.min(...borde), y1 = Math.min(H, Math.max(...borde.filter(y => y < tope0).concat(y0)) + baja), w = x1 - x0, h = y1 - y0, n = w * h;
+  if (w < 12 || h < 8) return false;
+  const r = Math.max(2, Math.round(caja.ancho * 0.009)), L = new Float32Array(n), usa = new Uint8Array(n);
+  let suma = 0, cuantos = 0;
+  for (let k = 0; k < n; k++) {
+    const i = ((y0 + ((k / w) | 0)) * W + x0 + k % w) * 4;
+    if (datos[i + 3] > 200) { usa[k] = 1; L[k] = 0.299 * datos[i] + 0.587 * datos[i + 1] + 0.114 * datos[i + 2]; suma += L[k]; cuantos++; }
+  }
+  if (cuantos < n * 0.2) return false;
+  for (let k = 0; k < n; k++) if (!usa[k]) L[k] = suma / cuantos;   // afuera de la prenda: ni claro ni oscuro
+  // El más oscuro (o el más claro) alrededor, primero a lo ancho y después a lo alto.
+  const lado = (f, mejor) => {
+    const t = new Float32Array(n), o = new Float32Array(n);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = f[y * w + x]; for (let q = Math.max(0, x - r); q <= Math.min(w - 1, x + r); q++) v = mejor(v, f[y * w + q]); t[y * w + x] = v; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = t[y * w + x]; for (let q = Math.max(0, y - r); q <= Math.min(h - 1, y + r); q++) v = mejor(v, t[q * w + x]); o[y * w + x] = v; }
+    return o;
+  };
+  const sinClaros = lado(lado(L, Math.min), Math.max), sinOscuros = lado(lado(L, Math.max), Math.min);
+  const fino = new Uint8Array(n);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = y * w + x;
+    if (!usa[k] || y + y0 > borde[x] + baja || (L[k] - sinClaros[k] < 13 && sinOscuros[k] - L[k] < 13)) continue;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < h && xx >= 0 && xx < w) fino[yy * w + xx] = 1; }
+  }
+  // Cada punto fino toma el promedio de la tela que tiene más cerca.
+  let tapados = 0;
+  const nuevos = [];
+  for (let k = 0; k < n; k++) {
+    if (!fino[k] || !usa[k]) continue;
+    const y = (k / w) | 0, x = k % w;
+    for (let R = r; R <= r * 5; R += r) {
+      let cr = 0, cg = 0, cb = 0, c = 0;
+      for (let yy = Math.max(0, y - R); yy <= Math.min(h - 1, y + R); yy += 2) for (let xx = Math.max(0, x - R); xx <= Math.min(w - 1, x + R); xx += 2) {
+        const j = yy * w + xx;
+        if (fino[j] || !usa[j]) continue;
+        const i = ((yy + y0) * W + xx + x0) * 4;
+        cr += datos[i]; cg += datos[i + 1]; cb += datos[i + 2]; c++;
+      }
+      if (c >= 6) { nuevos.push(((y + y0) * W + x + x0) * 4, cr / c, cg / c, cb / c); tapados++; break; }
+    }
+  }
+  for (let q = 0; q < nuevos.length; q += 4) { datos[nuevos[q]] = nuevos[q + 1]; datos[nuevos[q] + 1] = nuevos[q + 2]; datos[nuevos[q] + 2] = nuevos[q + 3]; }
+  return tapados > 0;
+}
+
 // ---- El fondo ----
 // Blanco, salvo que la prenda sea blanca o casi: ahí gris claro. En una foto
 // de casa lo blanco sale más oscuro (sombra) que en la de tienda.
@@ -260,15 +332,18 @@ function poner(p, nuevas, cual, minis) {
     v[k] = { id: x.id, ancho: x.ancho || 0, alto: x.alto || 0, fecha: x.fecha || "", fondo: x.fondo === "claro" ? "claro" : "" };
     if (n[k]) m[k] = n[k].mini || "";
   });
-  if (v.recorte && !v.tienda && (n.recorte || antes.recorte).falta) v.recorte.falta = true;
+  if (v.recorte && !v.tienda) ["falta", "plancha"].forEach(k => { const x = (n.recorte || antes.recorte)[k]; if (x) v.recorte[k] = x; });
   const ver = cual && v[cual] ? cual : v.tienda ? "tienda" : v.recorte ? "recorte" : "original";
   const nueva = { id: v[ver].id, mini: m[ver] || "", ancho: v[ver].ancho, alto: v[ver].alto };
   return { fotos: [nueva].concat(p.fotos.slice(1).map(x => ({ id: x.id, mini: x.mini || "", ancho: x.ancho || 0, alto: x.alto || 0 }))), versiones: v };
 }
-// Las que todavía tienen la foto con fondo (o quedó pendiente la de tienda).
-// modo: "tienda" (planchadas) o "recorte" (solo sin fondo).
+// La versión del planchado: 2, con la etiqueta de la marca tapada (D-183). Si
+// se probó con esta y no salió, no insiste; con una de antes, vale probar otra vez.
+const PLANCHA = 2;
+// Las que todavía tienen la foto con fondo, o quedaron sin planchar. modo:
+// "tienda" (planchadas) o "recorte" (solo sin fondo).
 const porHacer = (prendas, modo) => prendas.filter(p => p.estado !== "fuera" && p.fotos.length && !p.versiones.tienda
-  && (!p.versiones.recorte || (modo !== "recorte" && p.versiones.recorte.falta)));
+  && (!p.versiones.recorte || (modo !== "recorte" && (p.versiones.recorte.falta || !(p.versiones.recorte.plancha >= PLANCHA)))));
 
 // ---- El catálogo ----
 // El orden por color del video: los claros, los cálidos, los fríos, los cafés
@@ -307,5 +382,5 @@ function secciones(prendas) {
   return out;
 }
 
-return { LADO, MARGEN, BLANCO, CLARO, GRIS_PEDIDO, DE_A_DOS, MODOS, recortes, datosPara, poner, mirar, piezas, ajuste, ajustarColor, labARgb, fondoDe, colocar, limpiarBorde, versiones, version, porHacer, POR_COLOR, enOrden, plural, secciones };
+return { LADO, MARGEN, BLANCO, CLARO, GRIS_PEDIDO, DE_A_DOS, MODOS, PLANCHA, recortes, datosPara, poner, mirar, piezas, ajuste, ajustarColor, sinTinte, taparEtiqueta, labARgb, fondoDe, colocar, limpiarBorde, versiones, version, porHacer, POR_COLOR, enOrden, plural, secciones };
 });

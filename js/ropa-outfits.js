@@ -23,12 +23,16 @@
 // Tus favoritos (D-163): el ♥ en cada opción, en grande, en tus guardados y en
 // un día del calendario; "Tus favoritos" va antes de "Guardados" (que ya no
 // los repite) y le llegan primero a la IA.
+// Como alguien que te inspira (D-182): "Con el estilo de" (el tuyo, una
+// persona o una mezcla); la IA y las reglas arman así, siempre con tu ropa, y
+// cada opción dice de quién sale la idea (js/ropa-personas.js).
 // Datos: js/ropa-outfits-datos.js; clima: js/ropa-clima.js (Open-Meteo, sin
 // tu ubicación); ajustes (ciudad, cómo sientes el frío): meta/ropa_ajustes.
 (function () {
 "use strict";
 const M = window.RopaMotor, O = window.RopaOutfitMotor, C = window.RopaClima, D = window.RopaDatos, DO = window.RopaOutfitsDatos, DI = window.RopaInspDatos, AR = window.RopaArmarMotor;
 const IA = () => window.RopaIA, A = () => window.RopaApp, I = () => window.RopaInspMotor;
+const PM = window.RopaPersonasMotor, DP = () => window.RopaPersonasDatos, RPe = () => window.RopaPersonas;
 const app = document.getElementById("rof-app");
 if (!M || !O || !C || !D || !DO || !DI || !AR || !app || !window.Lectura) return;
 const { esc } = window.Lectura;
@@ -48,8 +52,17 @@ const est = {
   dia: null,                 // "hoy" | "manana" (de noche, mañana)
   ocasion: (leerLocal("manolo.ropa.ocasion") || "casual"),
   opciones: [], reserva: [], vistas: [], nota: "", clave: "", origen: "",
-  armando: false, mes: null, ocasionNueva: ""
+  armando: false, mes: null, ocasionNueva: "",
+  estilo: (v => (Array.isArray(v) ? v : []))(leerLocal("manolo.ropa.personas"))   // a quién parecerte (D-182): [] es el tuyo
 };
+// A quién parecerte hoy: { ids, mio, personas, mezcla, nombre, clave }.
+const eleccion = () => (PM && DP() ? PM.elegir(est.estilo, DP().lista()) : { ids: [], mio: true, personas: [], mezcla: false, nombre: "El mío", clave: "" });
+function elegirEstilo(ids) {
+  est.estilo = ids;
+  guardarLocal("manolo.ropa.personas", ids);
+  recuperarOpciones();
+  render();
+}
 const ajustes = () => DI.ajustes() || {};
 // Tus ocasiones (meta/ropa_ajustes.ocasiones) y la elegida (si la quitaste, Casual).
 const propias = () => O.ocasionesPropias(ajustes().ocasiones);
@@ -284,11 +297,11 @@ function estilistaHTML() {
   if (!RE || !IA() || !(IA().estilista() || IA().sinInternet())) return "";
   const sin = IA().sinInternet() || !IA().estilista();
   const n = DE ? DE.lista().length : 0;
-  const hoy = armadoHoy();
+  const hoy = armadoHoy(), p = window.RopaEstilistaMotor.prendaEjemplo(D.lista(), D.usos());
   return `<section class="tmp-card roe-pide" aria-labelledby="roe-pide-t">
     <h2 class="ro-sub" id="roe-pide-t">${icono("sparkle")}<span>Tu estilista</span></h2>
     <form class="roe-pide-form" data-rof-pide novalidate>
-      <label class="roe-pide-label" for="rof-pide">${sin ? "Sin internet: tu estilista necesita conexión." : "Pídelo con tus palabras. Por ejemplo: «Hace frío: una chompa y una chamarra encima»."}</label>
+      <label class="roe-pide-label" for="rof-pide">${sin ? "Sin internet: tu estilista necesita conexión." : `Pídelo con tus palabras. Por ejemplo: «${esc(window.RopaEstilistaMotor.pideCon(p ? M.laPrenda(p) : ""))}».`}</label>
       <div class="roe-pide-fila">
         <input class="lib-input" id="rof-pide" name="texto" maxlength="600" placeholder="Escribe o dicta aquí" autocomplete="off" enterkeyhint="send"${sin ? " disabled" : ""}>
         <button type="submit" class="lib-btn roe-enviar" aria-label="Enviar a tu estilista"${sin ? " disabled" : ""}>${icono("send")}</button>
@@ -303,6 +316,52 @@ function ocasionesHTML() {
     `<label class="ro-op-chip"><input type="radio" name="rof-ocasion" value="${esc(o.id)}"${est.ocasion === o.id ? " checked" : ""}><span>${esc(o.nombre)}</span></label>`).join("")}
     <button type="button" class="ro-op-chip rof-oc-nueva" data-rof="ocasion-nueva" aria-haspopup="dialog">+ Otra</button></div></fieldset>`;
 }
+// "Con el estilo de" (D-182): el tuyo, una de las personas que te inspiran o una
+// mezcla. Sin ninguna, un botón para agregar a la primera.
+function estilosHTML() {
+  const xs = DP() && PM ? DP().lista().filter(PM.lista) : [], puede = !!(RPe() && RPe().disponible());
+  if (!xs.length && !puede) return "";
+  const el = eleccion(), op = (v, cuerpo, si) => `<label class="ro-op-chip${v ? " rof-de" : ""}"><input type="radio" name="rof-estilo" value="${esc(v)}"${si ? " checked" : ""}><span>${cuerpo}</span></label>`;
+  return `<fieldset class="ro-campo rof-ocasion"><legend>Con el estilo de</legend><div class="ro-opciones">
+    ${op("", "El mío", !el.personas.length)}
+    ${xs.map(p => op(p.id, `${RPe() ? RPe().cara(p) : ""}${esc(p.nombre)}`, !el.mezcla && el.ids[0] === p.id)).join("")}
+    ${xs.length ? `<button type="button" class="ro-op-chip rof-oc-nueva${el.mezcla ? " is-on" : ""}" data-rof="mezcla" aria-haspopup="dialog" aria-pressed="${el.mezcla}">${el.mezcla ? `Mezcla: ${esc(el.nombre)}` : "Una mezcla"}</button>` : ""}
+    ${puede ? `<button type="button" class="ro-op-chip rof-oc-nueva" data-rof="persona-nueva" aria-haspopup="dialog">+ ${xs.length ? "Otra persona" : "Alguien que me inspira"}</button>` : ""}</div></fieldset>`;
+}
+// La mezcla: quiénes van (el tuyo también puede). Al menos dos.
+function elegirMezcla(desde) {
+  const h = A().hoja("rof-hoja-mezcla"), xs = DP().lista().filter(PM.lista), el = eleccion();
+  const van = new Set(el.mezcla ? el.ids : el.personas.length ? [PM.MIO, el.ids[0]] : xs.length > 1 ? xs.slice(0, 2).map(p => p.id) : [PM.MIO, xs[0].id]);
+  h.mostrar("Una mezcla de", `<form class="rin-form" novalidate><ul class="rof-mezcla">${[{ id: PM.MIO, nombre: "El mío" }].concat(xs).map(p =>
+    `<li><label>${p.id === PM.MIO ? `<span class="rpe-cara" aria-hidden="true">${icono("ropa")}</span>` : RPe().cara(p)}<span>${esc(p.nombre)}</span><input type="checkbox" name="de" value="${esc(p.id)}"${van.has(p.id) ? " checked" : ""}></label></li>`).join("")}</ul>
+    <p class="rin-error" data-rof-mz-error role="alert" hidden></p>
+    <button type="submit" class="lib-btn">Listo</button></form>`);
+  if (desde) h.volver = desde;
+  pintarIconos(h.el);
+  h.el.onclick = null; h.el.oninput = null;
+  const error = t => { const x = h.el.querySelector("[data-rof-mz-error]"); if (x) { x.textContent = t; x.hidden = !t; } };
+  h.el.onchange = () => error("");
+  h.el.onsubmit = e => {
+    e.preventDefault();
+    const ids = [...h.el.querySelectorAll("[name=de]:checked")].map(x => x.value);
+    if (ids.length < 2) { error("Elige al menos dos."); return; }
+    if (ids.length > PM.MAX_MEZCLA) { error(`Elige hasta ${PM.MAX_MEZCLA}.`); return; }
+    h.cerrar();
+    elegirEstilo(ids);
+  };
+}
+// De quién sale la idea de un outfit (o nada).
+const ideaDe = o => (RPe() ? RPe().ideaHTML(o) : "");
+// En una hoja: "Idea de…" la cierra y abre a esa persona.
+function abrirIdea(e, h) {
+  const b = e.target.closest("[data-rpe-de]");
+  if (!b) return false;
+  const v = h.volver;
+  h.volver = null;
+  h.cerrar();
+  if (RPe()) RPe().ver(b.dataset.rpeDe, v);
+  return true;
+}
 function opcionesHTML() {
   if (!est.opciones.length) return "";
   const manana = est.dia === "manana";
@@ -313,6 +372,7 @@ function opcionesHTML() {
       ${fotosOpcionHTML(o, i)}
       ${o.porque ? `<p class="rof-porque">${esc(o.porque)}</p>` : ""}
       ${o.capas ? `<p class="rd-nota rof-capas">${esc(o.capas)}</p>` : ""}
+      ${ideaDe(o)}
       ${x ? inspHTML(x) : ""}
       <div class="rof-op-bot">
         <button type="button" class="lib-btn" data-rof-op="puse" data-i="${i}">${icono("check")}${manana ? "Para mañana" : "Me lo pongo"}</button>
@@ -421,6 +481,7 @@ function render() {
     ${hoyHTML()}
     ${sinRopa ? `<div class="run-vacio"><span class="icon" data-icon="ropa"></span><p><b>Primero, tu ropa.</b></p><p>Agrega tus prendas al ropero (con el +) y aquí armo tus outfits.</p><a class="lib-btn" href="#ropa">Ir al ropero</a></div>`
       : `${ocasionesHTML()}
+      ${estilosHTML()}
       <button type="button" class="lib-btn rof-armar" data-rof="${est.opciones.length ? "otras" : "armar"}"${est.armando ? " disabled" : ""}>${icono("sparkle")}${est.armando ? "Armando…" : est.opciones.length ? "Otras opciones" : b ? "Armar con esta prenda" : "¿Qué me pongo?"}</button>
       <p class="rd-nota rof-con">${iaOutfits() ? "Con la IA, solo con tu ropa." : "Con reglas, solo con tu ropa (sin IA, gratis)."}</p>
       ${armar_() ? `<a class="lib-btn-sec rof-mio" href="#ropa-armar">${icono("edit")}Armar el mío</a>` : ""}
@@ -439,7 +500,7 @@ function render() {
 }
 
 // ---------- Armar ----------
-const claveDe = () => [fechaDelDia(), ciudad().lat, ciudad().lon, est.ocasion, base() || ""].join("|");
+const claveDe = () => [fechaDelDia(), ciudad().lat, ciudad().lon, est.ocasion, base() || ""].concat(eleccion().clave || []).join("|");
 // Las opciones de cada día, ciudad, ocasión y prenda (D-159): al volver a una
 // (otra ocasión, mañana y hoy otra vez), siguen ahí sin pedirlas de nuevo. Se
 // guardan las de hoy en adelante, como mucho 12 (antes, solo la última).
@@ -471,9 +532,12 @@ function opcionesDelDia(fecha) {
 }
 // Lo que necesitan las reglas (y para revisar lo que contesta la IA).
 function ctxArmar(evitar) {
-  const x = elDia();
-  return { nec: x ? x.nec : NEC_SIN_CLIMA, ocasion: est.ocasion, ocasiones: propias(), usos: D.usos(), hoy: D.hoy(), outfits: DO.lista(), estilo: estiloCtx(), base: base(), evitar: evitar || [], n: 5 };
+  const x = elDia(), el = eleccion();
+  return { nec: x ? x.nec : NEC_SIN_CLIMA, ocasion: est.ocasion, ocasiones: propias(), usos: D.usos(), hoy: D.hoy(), outfits: DO.lista(), estilo: el.mio ? estiloCtx() : null,
+    personas: el.personas.length ? PM.puntos(el.personas, D.lista()) : null, base: base(), evitar: evitar || [], n: 5 };
 }
+// Las que salen con reglas (y, si elegiste a alguien, de quién sale cada una).
+const conReglas = r => { const el = eleccion(); return r.opciones.map(o => Object.assign({ origen: "reglas" }, o, el.personas.length ? PM.idea(o.prendas.map(id => D.una(id)).filter(Boolean), el.personas) : {})); };
 async function armar(otras) {
   if (est.armando) return;
   recuperarOpciones();
@@ -486,14 +550,15 @@ async function armar(otras) {
   let opciones = [], nota = "", porIA = false;
   if (iaOutfits()) {
     try {
-      const g = I() && I().estiloGuardado(ajustes().estilo);
+      const el = eleccion(), g = el.mio && I() && I().estiloGuardado(ajustes().estilo);
       const r = await IA().outfits({
         ropero: O.roperoParaIA(ropero), clima: x ? C.paraIA(ciudad(), x.d, x.nec) : "Sin el clima de hoy.", necesidades: ctx.nec,
         ocasion: ocasionIA(), estilo: g ? g.resumen : "", recientes: O.recientes(D.usosDocs(), D.hoy()),
         gustan: DO.gustan(15).map(o => o.prendas), noGustan: DO.lista().filter(o => o.gusto === "no").slice(0, 15).map(o => o.prendas),
-        evitar: ctx.evitar, base: base()
+        evitar: ctx.evitar, base: base(), ...(el.personas.length ? { personas: PM.paraIA(el.personas) } : {})
       });
-      opciones = O.validas(r.outfits, ropero, ctx).slice(0, 5).map(o => Object.assign({ origen: "ia" }, o));
+      // Si elegiste a una sola persona, la idea sale de ella aunque no lo diga.
+      opciones = O.validas(r.outfits, ropero, ctx).slice(0, 5).map(o => Object.assign({ origen: "ia" }, el.personas.length && !el.mezcla ? { personas: [el.ids[0]] } : {}, o));
       nota = r.nota || "";
       porIA = opciones.length > 0;
       if (!porIA) aviso("La IA no armó nada que se pueda poner: estas son con reglas.");
@@ -501,7 +566,7 @@ async function armar(otras) {
   }
   if (!porIA) {
     const r = O.armar(ropero, ctx);
-    opciones = r.opciones.map(o => Object.assign({ origen: "reglas" }, o));
+    opciones = conReglas(r);
     if (!opciones.length) aviso(r.falta);
   }
   est.armando = false;
@@ -520,7 +585,7 @@ async function armar(otras) {
 // Lo que se guarda con el outfit.
 function datosDe(o) {
   const x = elDia(), insp = inspDe(o);
-  return { ocasion: est.ocasion, origen: o.origen, nombre: o.nombre, porque: o.porque, capas: o.capas, ciudad: ciudad().nombre, clima: x ? C.resumen(x.d) : "", inspiracionId: insp ? insp.id : "" };
+  return { ocasion: est.ocasion, origen: o.origen, nombre: o.nombre, porque: o.porque, capas: o.capas, ciudad: ciudad().nombre, clima: x ? C.resumen(x.d) : "", inspiracionId: insp ? insp.id : "", personas: o.personas || [], idea: o.idea || "" };
 }
 function sacar(i) { est.opciones.splice(i, 1); guardarOpciones(); render(); }
 // "Otra opción" (y después de "No me gusta"): cambia esa sola. Primero las
@@ -535,7 +600,7 @@ function otraOpcion(i) {
   if (!o) {
     const vistas = est.vistas.concat(est.opciones.map(x => principales(x.prendas)));
     const r = O.armar(D.lista(), ctxArmar(vistas));
-    const nuevas = r.opciones.map(x => Object.assign({ origen: "reglas" }, x));
+    const nuevas = conReglas(r);
     o = nuevas.shift();
     est.reserva = nuevas;
   }
@@ -574,6 +639,8 @@ app.addEventListener("click", e => {
   else if (a === "ciudad") elegirCiudad(b);
   else if (a === "reclima") pedirClima(true);
   else if (a === "ocasion-nueva") nuevaOcasion(b);
+  else if (a === "mezcla") elegirMezcla(b);
+  else if (a === "persona-nueva") RPe().agregar(b);
   else if (a === "falta-x") ocultarAviso(b.dataset.k);
   else if (a === "puesto") RP().abrir(b);
 });
@@ -587,6 +654,13 @@ app.addEventListener("submit", e => {
   if (window.RopaEstilista && window.RopaEstilista.pedir(campo.value)) campo.value = "";
 });
 app.addEventListener("change", e => {
+  if (e.target.name === "rof-estilo") {
+    const v = e.target.value;
+    elegirEstilo(v ? [v] : []);
+    const x = app.querySelector("[name=rof-estilo]:checked");
+    if (x) x.focus({ preventScroll: true });
+    return;
+  }
   if (e.target.name !== "rof-ocasion") return;
   est.ocasion = e.target.value;
   guardarLocal("manolo.ropa.ocasion", est.ocasion);
@@ -679,6 +753,7 @@ function verGuardado(id, desde) {
   h.mostrar(o.nombre || "Outfit", `<div class="rof-hoja-o">${tableroHTML(o.prendas)}
     ${o.porque ? `<p class="rof-porque">${esc(o.porque)}</p>` : ""}
     ${o.capas ? `<p class="rd-nota">${esc(o.capas)}</p>` : ""}
+    ${ideaDe(o)}
     <p class="rd-nota">${[nombreOcasion(o.ocasion), o.ciudad, o.clima].filter(Boolean).map(esc).join(" · ")}</p>
     ${o.puesto.length ? `<p class="rd-nota">Te lo pusiste ${plural(o.puesto.length, "vez", "veces")}; la última, el ${esc(M.fechaLarga(o.puesto[o.puesto.length - 1]))}.</p>` : ""}
     <div class="rof-op-bot">
@@ -694,6 +769,7 @@ function verGuardado(id, desde) {
   fotosGrandes(h.el);
   h.el.onchange = null; h.el.onsubmit = null;
   h.el.onclick = e => {
+    if (abrirIdea(e, h)) return;
     const b = e.target.closest("[data-rof-h]");
     if (!b) { if (e.target.closest(".rof-tab")) { h.volver = null; h.cerrar(); } return; }
     const a = b.dataset.rofH;
@@ -713,6 +789,7 @@ function verDia(f, desde) {
   const h = A().hoja("rof-hoja-dia");
   h.mostrar(M.fechaLarga(f).replace(/^./, s => s.toUpperCase()), `<div class="rof-hoja-o">
     ${o && o.nombre ? `<p><b>${esc(o.nombre)}</b>${o.ciudad ? ` · ${esc(o.ciudad)}` : ""}</p>` : ""}
+    ${o ? ideaDe(o) : ""}
     <div data-rof-mifoto></div>
     ${ids.length ? tableroHTML(ids) : `<p class="rd-nota">Ese día no anotaste nada.</p>`}
     ${(o ? o.prendas : ids).filter(x => D.una(x)).length >= 2 ? favHTML(o ? o.prendas : ids, 'data-rof-d="fav"', true) : ""}</div>`);
@@ -727,6 +804,7 @@ function verDia(f, desde) {
     if (u && c && c.isConnected) c.innerHTML = `<figure class="rof-mifoto"><img src="${esc(u)}" alt="Tu foto de ese día"><button type="button" class="link-btn" data-rof-d="sin-foto">Quitar mi foto</button></figure>`;
   });
   h.el.onclick = e => {
+    if (abrirIdea(e, h)) return;
     if (e.target.closest('[data-rof-d="sin-foto"]')) {
       DO.quitarFotoDia(f).catch(fallo);
       h.cerrar();
@@ -751,6 +829,7 @@ function verOpcion(i, desde) {
     ${tableroHTML(o.prendas)}
     ${o.porque ? `<p class="rof-porque">${esc(o.porque)}</p>` : ""}
     ${o.capas ? `<p class="rd-nota rof-capas">${esc(o.capas)}</p>` : ""}
+    ${ideaDe(o)}
     ${x ? inspHTML(x, true) : ""}
     <div class="rof-op-bot">
       <button type="button" class="lib-btn" data-rof-v="puse">${icono("check")}${manana ? "Para mañana" : "Me lo pongo"}</button>
@@ -767,6 +846,7 @@ function verOpcion(i, desde) {
   fotosGrandes(h.el);
   h.el.onchange = null; h.el.onsubmit = null;
   h.el.onclick = e => {
+    if (abrirIdea(e, h)) return;
     const b = e.target.closest("[data-rof-v]");
     if (!b) { if (e.target.closest(".rof-tab")) { h.volver = null; h.cerrar(); } return; }
     const a = b.dataset.rofV;
@@ -809,6 +889,15 @@ function climaParaIA() {
 function contexto() {
   const x = elDia();
   return { dia: est.dia || "hoy", fecha: fechaDelDia(), nec: x ? x.nec : null, clima: x ? C.resumen(x.d) : "", ciudad: ciudad().nombre, ocasion: est.ocasion };
+}
+
+// "Vísteme así hoy" (D-182, desde una persona): aquí, con su estilo, y arma.
+let pedidoEstilo = false;
+function como(ids) {
+  est.estilo = ids;
+  guardarLocal("manolo.ropa.personas", ids);
+  pedidoEstilo = true;
+  if (pantalla() === "ropa-outfits" && !base()) alEntrar(); else location.hash = "ropa-outfits";
 }
 
 // ---------- La ciudad (buscar; las recientes a un toque) ----------
@@ -870,8 +959,10 @@ function alEntrar() {
     if (pantalla() !== "ropa-outfits") return;
     recuperarOpciones();
     render();
-    // "¿Con qué combino esto?": arma solo, si todavía no hay opciones con esa prenda.
-    if (base() && !est.opciones.length && !est.armando && D.cargada()) armar(false);
+    // "¿Con qué combino esto?" y "Vísteme así hoy": arma solo, si todavía no hay opciones así.
+    if ((base() || pedidoEstilo) && !est.opciones.length && !est.armando && D.cargada()) armar(false);
+    else if (pedidoEstilo) { const ops = app.querySelector(".rof-ops"); if (ops) ops.scrollIntoView({ block: "start", behavior: "smooth" }); }
+    pedidoEstilo = false;
   });
 }
 window.addEventListener("hashchange", alEntrar);
@@ -886,7 +977,9 @@ DI.al(() => {
 });
 if (IA()) IA().alCambiar(() => { if (pantalla() === "ropa-outfits") render(); });
 if (window.RopaEstilistaDatos) window.RopaEstilistaDatos.al(() => { if (pantalla() === "ropa-outfits") render(); });
+// Las personas que te inspiran: si una llega (o se borra), cambian las opciones guardadas de esa elección.
+if (DP()) DP().al(() => { if (pantalla() === "ropa-outfits") { recuperarOpciones(); render(); } });
 // Tu lista de deseos (el aviso del día no muestra lo que ya compraste o ya no quieres).
 if (window.RopaComprasDatos) window.RopaComprasDatos.al(() => { if (pantalla() === "ropa-outfits") render(); });
-window.RopaOutfits = { render, armar, elegirCiudad, tableroHTML, ver: verPrendas, contexto, pedirClima, climaParaIA, opcionesDelDia };
+window.RopaOutfits = { render, armar, como, elegirCiudad, tableroHTML, ver: verPrendas, contexto, pedirClima, climaParaIA, opcionesDelDia };
 })();

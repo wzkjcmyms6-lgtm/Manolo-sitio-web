@@ -248,7 +248,7 @@ async function conReglas(browser, base, seed) {
   // El calendario: el viernes.
   await p.click('[data-rof-cal="2026-11-20"]');
   await p.waitForTimeout(400);
-  ok(/Viernes 20 de noviembre/.test(await txt(p, ".rof-hoja-dia")) && /Polera blanca · Pantalón de tela beige · Zapatillas blancas/.test(await txt(p, ".rof-hoja-dia")), "el calendario: lo que te pusiste el viernes");
+  ok(/Viernes 20 de noviembre/.test(await txt(p, ".rof-hoja-dia")) && /Polera Blanca · Pantalón de Tela Beige · Zapatillas Blancas/.test(await txt(p, ".rof-hoja-dia")), "el calendario: lo que te pusiste el viernes");
   await p.keyboard.press("Escape");
   await p.click('[data-rof-mes="-1"]');
   await p.waitForTimeout(200);
@@ -316,7 +316,7 @@ async function combinar(browser, base, seed) {
   ok(await p.isVisible('#rop-app a[href="#ropa-outfits/con/jean"]'), "la ficha: «¿Con qué combino esto?»");
   await p.click('#rop-app a[href="#ropa-outfits/con/jean"]');
   await p.waitForSelector(".rof-op", { timeout: 6000 }).catch(() => {});
-  ok(/Combinando con Jean azul/.test(await txt(p, ".rof-base")), "dice con qué prenda");
+  ok(/Combinando con Jean Azul/.test(await txt(p, ".rof-base")), "dice con qué prenda");
   const ops = await opciones(p);
   ok(ops.length === 3 && ops.every(o => o.includes("jean")), "arma solo: el jean va en las tres");
   await p.waitForTimeout(900);   // que termine de deslizarse a las opciones

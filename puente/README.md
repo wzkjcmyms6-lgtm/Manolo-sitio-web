@@ -23,7 +23,8 @@ calcula la app —`h1`, `h2`…— sin cambiarlos, sugiere prendas y dice qué n
 comprar y qué dejar); Perfumes (D-170): `/perfume` (busca en internet los
 datos de un perfume por su nombre y trae la foto del frasco); "Tu año"
 (D-174): `/libro` (tu año como un libro, solo con cifras); `/puesto` (D-180:
-con una foto tuya, qué prendas de tu ropero llevas); las fotos de la ropa, con
+con una foto tuya, qué prendas de tu ropero llevas); `/persona` (D-182: cómo se
+viste alguien que te inspira); las fotos de la ropa, con
 el cupo gratis de Cloudflare (D-179; no gastan del tope): `POST /recortar` y
 `/tienda`; Pinterest (solo lectura, sin la IA):
 `POST /pinterest/tablero`, `/pinterest/pin`, `/pinterest/imagen`. `/quien`
@@ -34,7 +35,9 @@ D-159; 7: los latidos, D-162; 8: Pinterest con cara de navegador, D-168; 9:
 los datos de un perfume, D-170; 10: la foto del frasco, solo la de ese
 perfume y revisada, D-171; 11: los perfumes parecidos con una frase, D-172;
 12: tu año como un libro, D-174; 13: las fotos de la ropa, D-179, y qué llevas
-puesto, D-180); la app usa lo nuevo solo si el puente lo tiene.
+puesto, D-180; 14: el nombre de cada prenda, D-181, las personas que te
+inspiran, D-182, y la etiqueta tapada, D-183); la app usa lo nuevo solo si el
+puente lo tiene.
 
 **Las fotos de la ropa (versión 13, D-179).** Con dos cosas de la cuenta de
 Cloudflare del dueño, en el plan gratis (al pasarse da error: nunca cobra).
@@ -44,12 +47,15 @@ Cloudflare del dueño, en el plan gratis (al pasarse da error: nunca cobra).
   "foreground"`). 5.000 por mes gratis; al pasarse, 429 `cupo-fondo`. La foto
   pasa de largo, sin decodificarla (el plan gratis da 10 ms de CPU).
 - `POST /tienda`: un formulario (`multipart`) con `prenda` (JSON: grupo, tipo,
-  colores, estampado, corte, manga, `clara`, `calidad`, `semilla`) y de 1 a 3
+  colores, estampado, corte, manga, `clara`, `calidad`, `semilla`, `sinLetras`)
+  y de 1 a 3
   `foto` (de menos de 512 px: la prenda recortada, entera y dos de cerca). El
   pedido al modelo va en inglés (`textoTienda`). Modelos: FLUX.2 klein 4B
-  (`rapida`) y 9B (`mejor`); si el filtro de uno la rechaza (3030; no gasta),
-  prueba con el otro y, si tampoco, una vez más con otra semilla (422
-  `filtro`). A lo que sale se le quita el fondo: vuelve webp con
+  (`rapida`) y 9B (`mejor`). Si el filtro la rechaza (3030; no gasta), prueba
+  otra vez con otra semilla (`ordenTienda`, D-183): dos con la rápida; con
+  `sinLetras` (la app ya tapó la etiqueta de la marca, y se le pide que no la
+  dibuje), dos con la rápida y al final con la mejor; si pediste la mejor, esa,
+  la rápida y esa. Si ninguna, 422 `filtro`. A lo que sale se le quita el fondo: vuelve webp con
   transparencia, y en `X-Calidad` y `X-Quedan`, con cuál se hizo y cuántas
   quedan.
 - **El cupo**: 10.000 "neuronas" por día (vuelve a las 00:00 UTC, las 20:00 de
@@ -68,6 +74,22 @@ p2…): `{ hayPersona, prendas: [{ grupo, tipo, colores, id, seguro: alto | medi
 | bajo, otras: [ids] }], nota, gasto, costo }`, cada prenda una sola vez, hasta
 8. Sus instrucciones: mirar solo la ropa y no decir nada de la persona. Unos 3
 a 5 centavos.
+
+**Personas que me inspiran (versión 14, D-182).** `POST /persona` con una de
+tres cosas: `{ nombre }` (alguien conocido o un personaje: la IA usa lo que sabe
+y, si no está segura, busca con `web_search`, hasta 3 veces; termina llamando a
+`guardar_estilo`), `{ fotos: [{ imagen, tipo }] }` (hasta 4: solo la ropa, nunca
+quién es ni cómo es) o `{ texto }` (lo que contaste, ordenado). Contesta `{
+persona: { conoce, quien, resumen, claves, colores, prendas, estilo,
+formalidad, consejos }, gasto, costo }`; si no la conoce, `conoce: false` y lo
+demás vacío. Unos 2 a 6 centavos, una vez por persona. En `/outfits` y
+`/charla`, `personas: [{ id, nombre, resumen, claves, colores, prendas,
+formalidad, consejos }]` (hasta 4 y 8): van con una referencia (i1, i2…) y cada
+outfit vuelve con `personas` (tus ids) e `idea`.
+
+**Los nombres (versión 14, D-181).** Cada prenda del ropero puede traer
+`nombre` («Jean Azul Gap», sin repetir): la IA lo ve junto a su referencia, lo
+entiende a medias y lo usa en sus textos.
 
 **Tu año como un libro (versión 12, D-174).** `POST /libro` con `{ anio,
 completo, cifras, etapas: [{ nombre, cifras }], tipo }`: solo cifras ("996 km

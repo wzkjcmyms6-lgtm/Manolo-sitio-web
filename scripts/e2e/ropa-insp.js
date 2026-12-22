@@ -261,12 +261,12 @@ async function conPinterest(browser, base, jpegs, seedRopa) {
   await ir(p, `ropa-pin/${camel}`);
   await p.waitForTimeout(600);
   const vista = await txt(p, "#rinp-app .rin-vista");
-  ok(/Casual de invierno/.test(vista) && /Abrigo camel largo/.test(vista) && /Chompa crema cuello alto/.test(vista) && /Jean azul recto/.test(vista) && /Botines cafés/.test(vista), `lo que se ve, con nombres de verdad (${vista.slice(0, 120)})`);
+  ok(/Casual de invierno/.test(vista) && /Abrigo Camel Largo/.test(vista) && /Chompa Crema Cuello Alto/.test(vista) && /Jean Azul Recto/.test(vista) && /Botines Cafés/.test(vista), `lo que se ve, con nombres de verdad (${vista.slice(0, 120)})`);
   ok(/De tu tablero de Pinterest/.test(await txt(p, "#rinp-app .ro-ficha-sub")) && await p.$eval("#rinp-app .rin-ver", a => a.href === `https://www.pinterest.com/pin/${a.ownerDocument.location.hash.split("pin-")[1]}/` && a.target === "_blank"), "«Ver en Pinterest» abre el pin aparte");
   let look = await txt(p, "#rinp-app .rin-look");
-  ok(/Lo más parecido de tu ropero/.test(look) && /Abrigo beige/.test(look) && /Chompa blanca/.test(look) && /Jean azul/.test(look), `sin pedirle nada a la IA: lo más parecido de tu ropero (${look.slice(0, 160)})`);
-  ok(/Te falta/.test(look) && /Botines cafés/.test(look) && !/Bufanda/.test(look.split("Te falta")[1] || ""), "y lo que te falta (los accesorios no se piden)");
-  ok(await p.$eval("#rinp-app .rin-buscar", a => a.href === "https://www.pinterest.com/search/pins/?q=Botines%20caf%C3%A9s" && a.target === "_blank"), "«Ver ideas» busca en Pinterest (solo un link)");
+  ok(/Lo más parecido de tu ropero/.test(look) && /Abrigo Beige/.test(look) && /Chompa Blanca/.test(look) && /Jean Azul/.test(look), `sin pedirle nada a la IA: lo más parecido de tu ropero (${look.slice(0, 160)})`);
+  ok(/Te falta/.test(look) && /Botines Cafés/.test(look) && !/Bufanda/.test(look.split("Te falta")[1] || ""), "y lo que te falta (los accesorios no se piden)");
+  ok(await p.$eval("#rinp-app .rin-buscar", a => a.href === "https://www.pinterest.com/search/pins/?q=botines%20caf%C3%A9s" && a.target === "_blank"), "«Ver ideas» busca en Pinterest (solo un link)");
   ok(!est.de("/look").length, "eso no gasta: no se le pidió nada a la IA");
   await captura(p, "insp-pin-reglas-390.png");
   // Con la IA.
@@ -327,7 +327,7 @@ async function conPinterest(browser, base, jpegs, seedRopa) {
   await p.waitForTimeout(400);
   ds = await inspiraciones(p);
   ok(ds["pin-555"] && ds["pin-555"].via === "link" && ds["pin-555"].fotos.length === 1 && await p.isVisible("#panel-ropa-pin"), "pegar el link de un pin: se guarda con su imagen y abre su ficha");
-  ok(/De un link de Pinterest/.test(await txt(p, "#rinp-app .ro-ficha-sub")) && /Abrigo camel largo/.test(await txt(p, "#rinp-app .rin-vista")), "y la IA ya lo miró");
+  ok(/De un link de Pinterest/.test(await txt(p, "#rinp-app .ro-ficha-sub")) && /Abrigo Camel Largo/.test(await txt(p, "#rinp-app .rin-vista")), "y la IA ya lo miró");
   // Mi estilo con la IA, y corregido.
   await ir(p, "ropa-inspiracion");
   await p.waitForTimeout(400);
@@ -357,7 +357,7 @@ async function conPinterest(browser, base, jpegs, seedRopa) {
   await p.waitForTimeout(500);
   await p.click('#rinp-app [data-rinp="armar"]');
   await p.waitForTimeout(600);
-  ok(/tope del mes/.test(await toast(p)) && /Lo más parecido de tu ropero/.test(await txt(p, "#rinp-app .rin-look")) && /Chamarra camel/.test(await txt(p, "#rinp-app .rin-look")), "con el tope lleno: lo dice y queda lo más parecido (sin IA)");
+  ok(/tope del mes/.test(await toast(p)) && /Lo más parecido de tu ropero/.test(await txt(p, "#rinp-app .rin-look")) && /Chamarra Camel/.test(await txt(p, "#rinp-app .rin-look")), "con el tope lleno: lo dice y queda lo más parecido (sin IA)");
   // Ajustes: el tablero conectado; desconectar con Deshacer.
   await ir(p, "ropa-ajustes");
   await p.waitForTimeout(500);

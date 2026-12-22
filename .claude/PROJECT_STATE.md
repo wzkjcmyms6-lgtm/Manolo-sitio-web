@@ -1,7 +1,20 @@
 # Estado del proyecto
 
-Actualizado: 2026-12-22 (Ropa como una tienda y "¿Qué llevo puesto?", D-179 y
-D-180).
+Actualizado: 2026-12-22 (los nombres de las prendas, "Personas que me
+inspiran" y las que quedaban sin planchar, D-181 a D-183).
+
+- **Tus prendas con su nombre y personas que te inspiran (2026-12-22)**: cada
+  prenda se llama por lo que es, su color y su marca ("Jean Azul Gap"), sin
+  repetir, y la IA las conoce así ("haz outfits con el Jean Azul Gap"); a las
+  que no tienen marca se les pone de un toque (`js/ropa-marcas.js`).
+  **"Personas que me inspiran"** (Inspiración): un famoso con su nombre, un
+  amigo con fotos de sus outfits (solo la ropa; su nombre no se manda) o
+  contándolo; dice cómo se viste y se corrige; "Con el estilo de" en Outfits
+  (uno, otro o una mezcla) y con el estilista; qué tienes y qué te falta
+  (`ropa_personas`, `js/ropa-personas*.js`, puente versión 14 instalado).
+  Las prendas que el modelo de imágenes rechazaba van de nuevo con la etiqueta
+  tapada, y las que ya habían quedado sin planchar se rehacen con un botón.
+  `docs/ROPA.md` (D-181, D-182, D-183). Falta que el dueño lo pruebe.
 
 - **Ropa como una tienda (2026-12-22)**: el dueño mandó un video de un ropero
   digital. Cada foto queda sin fondo y planchada, sobre blanco (gris claro si
@@ -14,8 +27,7 @@ D-180).
   lo revisa y queda anotado para sus números y su calendario.
   `js/ropa-foto-motor.js`, `js/ropa-foto.js`, `js/ropa-puesto-motor.js`,
   `js/ropa-puesto.js`; `docs/ROPA.md`, `puente/README.md` (D-179, D-180). Falta
-  que el dueño lo pruebe en el iPhone (ahí están sus fotos). Pendiente de su
-  sí: "Personas que me inspiran".
+  que el dueño lo pruebe en el iPhone (ahí están sus fotos).
 
 - **Más emojis para las categorías de Finanzas (2026-12-21)**: el selector
   pasó de 199 emojis en una lista a 637 en 25 temas, con buscador ("taxi",

@@ -133,7 +133,7 @@ test("lo que contesta la IA se limpia antes de llegar al formulario", async () =
   assert.deepEqual(L.limpiarPrenda(null).colores, []);
   // Y la app lo entiende tal cual.
   const n = R.normalizar("x", p);
-  assert.equal(R.titulo(n), "Jean azul");
+  assert.equal(R.titulo(n), "Jean Azul Levi's");
 });
 
 test("la foto que manda Manolo", async () => {
@@ -698,8 +698,8 @@ test("foto de tienda: el cupo gratis de cada día (la mejor, la rápida o nada) 
 
 test("foto de tienda: lo que llega se limpia y el pedido dice qué prenda es, sin inventarle nada", async () => {
   const L = await cargar();
-  const p = L.entradaTienda({ grupo: "arriba", tipo: "Polera", colores: ["blanco", "verde", "neón"], estampado: "logo", manga: "corta", corte: "regular", clara: true, calidad: "mejor", semilla: 12, nombre: "Mi polera", id: "p_1", notas: "secreta" });
-  assert.deepEqual(p, { grupo: "arriba", tipo: "Polera", colores: ["blanco", "verde"], estampado: "logo", corte: "regular", manga: "corta", clara: true, calidad: "mejor", semilla: 12 });
+  const p = L.entradaTienda({ grupo: "arriba", tipo: "Polera", colores: ["blanco", "verde", "neón"], estampado: "logo", manga: "corta", corte: "regular", clara: true, sinLetras: false, calidad: "mejor", semilla: 12, nombre: "Mi polera", id: "p_1", notas: "secreta" });
+  assert.deepEqual(p, { grupo: "arriba", tipo: "Polera", colores: ["blanco", "verde"], estampado: "logo", corte: "regular", manga: "corta", clara: true, sinLetras: false, calidad: "mejor", semilla: 12 });
   const t = L.textoTienda(p, 3);
   assert.match(t, /^Online store catalog photo of one single garment: white short-sleeve t-shirt\./);
   assert.match(t, /image 0 shows it whole; the others are close-ups/);
@@ -714,7 +714,7 @@ test("foto de tienda: lo que llega se limpia y el pedido dice qué prenda es, si
   assert.match(L.textoTienda(L.entradaTienda({ grupo: "abrigos", tipo: "Chamarra", colores: ["negro"] }), 3), /sleeves straight down/);
   assert.match(L.textoTienda(L.entradaTienda({ grupo: "abajo", tipo: 'Pantalón "cargo"', colores: [] }), 3), /garment: pants \("Pantalón cargo"\)/, "un tipo tuyo va como lo escribiste");
   // Lo raro o vacío no rompe nada.
-  assert.deepEqual(L.entradaTienda(null), { grupo: "arriba", tipo: "", colores: [], estampado: "", corte: "", manga: "", clara: false, calidad: "rapida", semilla: 7 });
+  assert.deepEqual(L.entradaTienda(null), { grupo: "arriba", tipo: "", colores: [], estampado: "", corte: "", manga: "", clara: false, sinLetras: false, calidad: "rapida", semilla: 7 });
   assert.match(L.textoTienda(L.entradaTienda("x"), 1), /garment: top\./);
 });
 
@@ -792,4 +792,125 @@ test("¿qué llevo puesto?: lo que contesta la IA, con tus ids y sin repetir", a
   assert.equal(L.limpiarPuesto({ hayPersona: false, prendas: [{ grupo: "arriba", ref: "p1" }] }, refs).prendas.length, 0);
   assert.deepEqual(L.limpiarPuesto(null, refs), { hayPersona: false, prendas: [], nota: "" });
   assert.equal(L.limpiarPuesto({ hayPersona: true, prendas: Array.from({ length: 20 }, () => ({ grupo: "accesorios", tipo: "Reloj" })) }, refs).prendas.length, L.MAX_PUESTAS);
+});
+
+// ======== Los nombres de tus prendas (D-181) y las personas que te inspiran (D-182), versión 14 ========
+const GAP = { id: "idGap1", nombre: "Jean Azul Gap", grupo: "abajo", tipo: "Jean", colores: ["azul-jean"], corte: "recto", marca: "Gap" };
+const GENTE = [
+  { id: "per_a", nombre: "Actor de Prueba", resumen: "Básicos bien cortados", claves: ["neutros", "cortes rectos"], colores: ["blanco", "azul-jean", "violeta"], prendas: [{ grupo: "arriba", tipo: "Polera", colores: ["blanco"], detalle: "lisa" }, { grupo: "luna" }], consejos: ["la polera por dentro"] },
+  { id: "per_b", nombre: "", resumen: "Todo negro y suelto.", claves: [], colores: ["negro"], prendas: [], consejos: [] },
+  { id: "mal id", resumen: "x" }, { id: "per_c", resumen: "" }, { id: "per_a", resumen: "repetida" }
+];
+
+test("los nombres (D-181): la IA ve «Jean Azul Gap», y no se repite lo que ya dice", async () => {
+  const L = await cargar();
+  const e = L.entradaOutfits({ ropero: [GAP, ...ROPERO_E.slice(0, 2)] });
+  assert.equal(e.ropero[0].nombre, "Jean Azul Gap");
+  const { texto } = L.textoRopero(e.ropero);
+  assert.match(texto, /^p1 · «Jean Azul Gap» · abajo · corte recto · azul jean$/m, "el tipo y la marca ya están en el nombre");
+  assert.match(texto, /^p2 · arriba · Polera · corte pegado/m, "la app de antes no manda el nombre: como siempre");
+  const raro = L.textoRopero([L.entradaOutfits({ ropero: [Object.assign({}, GAP, { nombre: "Mi favorito", marca: "Gap" }), ...ROPERO_E.slice(0, 2)] }).ropero[0]]).texto;
+  assert.match(raro, /«Mi favorito» · abajo · Jean · corte recto · azul jean · Gap/);
+  assert.equal(L.entradaOutfits({ ropero: [Object.assign({}, GAP, { nombre: "x".repeat(200) }), ...ROPERO_E.slice(0, 2)] }).ropero[0].nombre.length, 90);
+  [L.instruccionesOutfits(), L.instruccionesCharla(), L.instruccionesOpinar(), L.instruccionesOpinion(), L.instruccionesLook()].forEach(i => assert.match(i, /llámala por su nombre tal cual \(por ejemplo, Jean Azul Gap\), nunca por la referencia/));
+  assert.match(L.instruccionesCharla(), /con el Jean Azul Gap"\), van en todos los outfits/);
+});
+
+test("personas que inspiran (D-182): los tres modos, el esquema y las instrucciones (solo la ropa)", async () => {
+  const L = await cargar();
+  revisarEsquema(L.ESQUEMA_PERSONA, "persona");
+  const h = L.herramientaEstilo();
+  assert.deepEqual([h.name, h.strict, h.input_schema === L.ESQUEMA_PERSONA], ["guardar_estilo", true, true]);
+  assert.deepEqual(L.herramientasPersona(false), [{ type: "web_search_20260209", name: "web_search", max_uses: 3 }], "solo buscar, hasta 3 veces");
+  assert.equal(L.herramientasPersona(true)[0].type, "web_search_20250305");
+  const foto = { tipo: "image/jpeg", imagen: "A".repeat(4000) };
+  assert.deepEqual(L.entradaPersona({ nombre: "  Harvey   Specter " }), { modo: "nombre", fotos: [], texto: "", nombre: "Harvey Specter" });
+  const fotos = L.entradaPersona({ nombre: "Mi amigo Carlos", fotos: [foto, foto, { imagen: "corta" }, foto, foto, foto] });
+  assert.deepEqual([fotos.modo, fotos.fotos.length, fotos.nombre], ["fotos", 3, ""], "con fotos, el nombre no se usa (de las 4 primeras, las que sirven)");
+  assert.deepEqual(L.entradaPersona({ nombre: "Ana", texto: "Usa todo negro, muy suelto." }), { modo: "texto", fotos: [], texto: "Usa todo negro, muy suelto.", nombre: "" });
+  assert.equal(L.entradaPersona({ nombre: "A" }), null);
+  assert.equal(L.entradaPersona(null), null);
+  ["nombre", "fotos", "texto"].forEach(m => {
+    const i = L.instruccionesPersona(m);
+    assert.match(i, /Nunca describas a esa persona \(ni su cara, ni su cuerpo, ni su edad, ni su vida\)/);
+    assert.ok(!/Manolo/.test(i));
+    assert.ok(i.includes("Jean"), "con los tipos de la app");
+  });
+  assert.match(L.instruccionesPersona("nombre"), /conoce = false y lo demás vacío: no inventes[\s\S]*guardar_estilo UNA vez/);
+  assert.match(L.instruccionesPersona("fotos"), /no digas ni adivines quién es/);
+  assert.ok(!/web_search|guardar_estilo/.test(L.instruccionesPersona("fotos") + L.instruccionesPersona("texto")), "con fotos o con texto no se busca nada");
+  assert.equal(L.textoPersona({ modo: "nombre", nombre: "Harvey Specter" }), "¿Cómo se viste Harvey Specter?");
+  assert.equal(L.textoPersona({ modo: "fotos", nombre: "" }), "¿Cómo se viste esta persona? Solo la ropa.");
+  // Lo que contesta, limpio.
+  const p = L.limpiarPersona({ conoce: true, quien: "actor", resumen: " Básicos  bien cortados. ", claves: ["neutros", "neutros", ""], colores: ["blanco", "violeta"], prendas: GENTE[0].prendas, estilo: ["casual", "raro"], formalidad: 2, consejos: ["a", "b", "c", "d"] });
+  assert.deepEqual([p.conoce, p.resumen, p.claves, p.colores, p.prendas.length, p.estilo, p.formalidad, p.consejos], [true, "Básicos bien cortados.", ["neutros"], ["blanco"], 1, ["casual"], 2, ["a", "b", "c"]]);
+  assert.equal(L.limpiarPersona({ conoce: true, resumen: "" }).conoce, false, "sin resumen, no se sabe");
+  assert.deepEqual(L.limpiarPersona({ conoce: false, resumen: "Inventado", prendas: GENTE[0].prendas }).prendas, [], "si no la conoce, no queda nada inventado");
+  assert.equal(L.limpiarPersona(null).conoce, false);
+});
+
+test("outfits como alguien (D-182): el pedido, el esquema y de quién sale cada idea", async () => {
+  const L = await cargar();
+  const ropero = [GAP, ...ROPERO_E.slice(0, 2)];
+  const e = L.entradaOutfits({ ropero, personas: GENTE });
+  assert.deepEqual(e.personas.map(p => [p.ref, p.id, p.nombre]), [["i1", "per_a", "Actor de Prueba"], ["i2", "per_b", ""]], "sin las raras, vacías o repetidas");
+  const { refs } = L.textoRopero(e.ropero);
+  const t = L.textoOutfits(e, refs);
+  assert.match(t, /Hoy quiero una mezcla de cómo se visten estas personas que me inspiran, con mi ropa:\ni1 · Actor de Prueba: Básicos bien cortados\. Claves: neutros, cortes rectos\. Colores: blanco, azul jean\. Suele llevar: polera blanco lisa\. Trucos: la polera por dentro\.\ni2: Todo negro y suelto\. Colores: negro\./);
+  assert.ok(!/per_a|per_b/.test(t), "la IA no ve los ids");
+  assert.match(L.textoOutfits(L.entradaOutfits({ ropero, personas: GENTE.slice(0, 1) }), refs), /Hoy quiero vestirme como esta persona que me inspira, con mi ropa:\ni1/);
+  assert.match(L.textoOutfits(L.entradaOutfits({ ropero, personas: GENTE.slice(0, 1), estilo: "Sobrio." }), refs), /Mi estilo: Sobrio\.\nHoy quiero una mezcla de cómo se visten estas personas que me inspiran y de mi estilo/);
+  // Sin personas, todo como siempre.
+  const sin = L.entradaOutfits({ ropero });
+  assert.deepEqual(sin.personas, []);
+  assert.ok(!/inspira/.test(L.textoOutfits(sin, refs)));
+  assert.equal(L.esquemaOutfits(false), L.ESQUEMA_OUTFITS);
+  assert.match(L.instruccionesOutfits(true), /Nunca escribas i1, i2… en un texto\./);
+  assert.match(L.instruccionesCharla(true), /di su nombre y, si no lo tiene, «esa persona»/);
+  assert.ok(!/i1, i2/.test(L.instruccionesOutfits(false)));
+  // Con personas, cada outfit dice de quién sale.
+  const esq = L.esquemaOutfits(true);
+  revisarEsquema(esq, "outfits con personas");
+  assert.ok(esq.properties.outfits.items.required.includes("de") && esq.properties.outfits.items.required.includes("idea"));
+  assert.ok(!L.ESQUEMA_OUTFITS.properties.outfits.items.required.includes("de"), "el de siempre no cambia");
+  assert.match(L.instruccionesOutfits(true), /sigue de verdad cómo se viste esa persona/);
+  const o = (de, idea) => ({ nombre: "Uno", prendas: ["p1", "p2"], porque: "", capas: "", de, idea });
+  const r = L.limpiarOutfits({ outfits: [o(["i1"], "Polera blanca con jean recto"), o(["I2", "i1", "i9"], "Una mezcla"), o([], "nada"), o("i1", "mal")], nota: "" }, refs, e.personas).outfits;
+  assert.deepEqual(r.map(x => [x.personas, x.idea]), [[["per_a"], "Polera blanca con jean recto"], [["per_b", "per_a"], "Una mezcla"], [undefined, undefined], [undefined, undefined]]);
+  assert.deepEqual(Object.keys(L.limpiarOutfits({ outfits: [o(["i1"], "x")], nota: "" }, refs).outfits[0]), ["nombre", "prendas", "porque", "capas"], "sin personas, sin idea");
+});
+
+test("conversar (D-182): «vísteme como…», con las personas que te inspiran", async () => {
+  const L = await cargar();
+  const e = L.entradaCharla({ mensaje: "Vísteme como el actor, con el jean azul gap", ropero: [GAP, ...ROPERO_E], personas: GENTE });
+  const { texto, refs } = L.textoRopero(e.ropero);
+  const b = L.bloquesCharla(e, refs);
+  assert.match(b.contexto, /Personas que me inspiran \(solo si te pido vestirme como una\):\ni1 · Actor de Prueba: Básicos/);
+  assert.match(texto, /p1 · «Jean Azul Gap»/);
+  assert.match(L.instruccionesCharla(true), /de = su referencia e idea = qué toma de esa persona/);
+  assert.match(L.instruccionesCharla(false), /vestirse como alguien conocido y sabes cómo se viste/, "aunque no la tenga agregada");
+  assert.ok(!/i1, i2/.test(L.instruccionesCharla(false)));
+  revisarEsquema(L.esquemaCharla(true), "charla con personas");
+  assert.equal(L.esquemaCharla(false), L.ESQUEMA_CHARLA);
+  const r = L.limpiarCharla({ respuesta: "Va:", outfits: [{ nombre: "Uno", prendas: ["p1", "p2"], porque: "", capas: "", de: ["i1"], idea: "Lo básico" }, { nombre: "Dos", prendas: ["p1", "p3"], porque: "", capas: "", de: [], idea: "" }], faltan: [], recordar: [] }, refs, e);
+  assert.deepEqual(r.outfits.map(o => [o.personas, o.idea]), [[["per_a"], "Lo básico"], [undefined, undefined]]);
+  const sin = L.entradaCharla({ mensaje: "Hola", ropero: ROPERO_E });
+  assert.deepEqual(sin.personas, []);
+  assert.ok(!/Personas que me inspiran/.test(L.bloquesCharla(sin, L.textoRopero(sin.ropero).refs).contexto));
+});
+
+test("foto de tienda (D-183): con la etiqueta tapada, y en qué orden se prueba si el filtro la rechaza", async () => {
+  const L = await cargar();
+  const p = L.entradaTienda({ grupo: "abajo", tipo: "Jean", colores: ["negro"], sinLetras: true });
+  const con = L.textoTienda(Object.assign({}, p, { sinLetras: false }), 3), sin = L.textoTienda(p, 3);
+  assert.match(con, /pattern, prints, logos, lettering, collar/);
+  assert.ok(!/unbranded/.test(con));
+  assert.match(sin, /pattern, prints, collar/);
+  assert.match(sin, /It is unbranded: the inside of the waistband or neck is plain fabric, with no label, no tag and no text anywhere\./);
+  // Lo rechazado no gasta: primero el rápido, y el mejor (12 veces más caro) recién al final.
+  assert.deepEqual(L.ordenTienda({ calidad: "rapida" }, 0), ["rapida", "rapida"]);
+  assert.deepEqual(L.ordenTienda({ calidad: "rapida", sinLetras: true }, 0), ["rapida", "rapida", "mejor"]);
+  assert.deepEqual(L.ordenTienda({ calidad: "rapida", sinLetras: true }, 9000), ["rapida", "rapida", "rapida"], "si para el mejor no alcanza, otra vez el rápido");
+  assert.deepEqual(L.ordenTienda({ calidad: "mejor" }, 0), ["mejor", "rapida", "mejor"]);
+  assert.deepEqual(L.ordenTienda({ calidad: "rapida" }, 9950), [], "sin cupo, nada");
 });

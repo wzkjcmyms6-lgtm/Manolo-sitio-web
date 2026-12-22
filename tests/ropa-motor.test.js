@@ -57,16 +57,16 @@ test("color de una foto: dos colores y las sombras de un mismo color", () => {
 
 test("el nombre de la prenda concuerda con el color", () => {
   const p = (tipo, color) => R.normalizar("x", { grupo: "arriba", tipo, colores: [{ id: color }] });
-  assert.equal(R.titulo(p("Polera", "blanco")), "Polera blanca");
-  assert.equal(R.titulo(p("Pantalón", "negro")), "Pantalón negro");
-  assert.equal(R.titulo(p("Zapatillas", "negro")), "Zapatillas negras");
-  assert.equal(R.titulo(p("Zapatos", "cafe")), "Zapatos cafés");
-  assert.equal(R.titulo(p("Chamarra", "azul-marino")), "Chamarra azul marino");
-  assert.equal(R.titulo(p("Guantes", "gris")), "Guantes grises");
-  assert.equal(R.titulo(p("Jean", "azul-jean")), "Jean azul");
-  assert.equal(R.titulo(p("Pantalón", "azul-jean")), "Pantalón azul jean");
+  assert.equal(R.titulo(p("Polera", "blanco")), "Polera Blanca");
+  assert.equal(R.titulo(p("Pantalón", "negro")), "Pantalón Negro");
+  assert.equal(R.titulo(p("Zapatillas", "negro")), "Zapatillas Negras");
+  assert.equal(R.titulo(p("Zapatos", "cafe")), "Zapatos Cafés");
+  assert.equal(R.titulo(p("Chamarra", "azul-marino")), "Chamarra Azul Marino");
+  assert.equal(R.titulo(p("Guantes", "gris")), "Guantes Grises");
+  assert.equal(R.titulo(p("Jean", "azul-jean")), "Jean Azul");
+  assert.equal(R.titulo(p("Pantalón", "azul-jean")), "Pantalón Azul Jean");
   assert.equal(R.titulo(R.normalizar("x", { grupo: "abajo", tipo: "Jean" })), "Jean");
-  assert.equal(R.titulo(R.normalizar("x", { grupo: "abajo", tipo: "Pantalón cargo", colores: [{ id: "verde-oliva" }] })), "Pantalón cargo verde oliva");
+  assert.equal(R.titulo(R.normalizar("x", { grupo: "abajo", tipo: "Pantalón cargo", colores: [{ id: "verde-oliva" }] })), "Pantalón Cargo Verde Oliva");
 });
 
 test("normalizar: lo viejo o a medias queda completo y limpio", () => {
@@ -119,7 +119,7 @@ test("el corte y las mangas: por grupo y con el nombre que va con la prenda (D-1
   assert.equal(viejo.manga, "");
   // En el renglón de la tarjeta, primero el corte.
   assert.equal(R.detalle(R.normalizar("c6", { grupo: "arriba", tipo: "Polera", corte: "pegado", tela: "algodón", estilo: ["casual"], clima: ["frio", "templado"], marca: "adidas" })),
-    "Pegada · Algodón · Casual · Frío y templado · Adidas");
+    "Pegada · Algodón · Casual · Frío y templado");
 });
 
 test("lo que escribes queda con mayúscula; la talla en letras, toda en mayúscula (D-154)", () => {
@@ -213,14 +213,97 @@ test("las familias de color de tu ropero y el resumen", () => {
   assert.deepEqual(R.resumen(ropero), { total: 3, porGrupo: { arriba: 1, abajo: 1, cuerpo: 0, abrigos: 1, zapatos: 0, accesorios: 0 }, lavar: 1, fuera: 1 });
 });
 
-test("el color concuerda también con lo que escribe la IA (D-164): «Camisa de lino blanca»", () => {
+test("el color concuerda también con lo que escribe la IA (D-164): «Camisa de Lino Blanca»", () => {
   const R = require("../js/ropa-motor.js");
-  assert.equal(R.titulo({ tipo: "Camisa de lino", colores: [{ id: "blanco" }] }), "Camisa de lino blanca", "por su primera palabra");
-  assert.equal(R.titulo({ tipo: "Chamarra impermeable", colores: [{ id: "negro" }] }), "Chamarra impermeable negra");
-  assert.equal(R.titulo({ tipo: "Pantalón de tela", colores: [{ id: "negro" }] }), "Pantalón de tela negro");
-  assert.equal(R.titulo({ tipo: "Botines", colores: [{ id: "negro" }] }), "Botines negros");
-  assert.equal(R.titulo({ tipo: "Sandalias de cuero", colores: [{ id: "blanco" }] }), "Sandalias de cuero blancas", "por cómo termina");
-  assert.equal(R.titulo({ tipo: "Gabardina", colores: [{ id: "negro" }] }), "Gabardina negra");
-  assert.equal(R.titulo({ tipo: "Blazer", colores: [{ id: "negro" }] }), "Blazer negro");
+  assert.equal(R.titulo({ tipo: "Camisa de lino", colores: [{ id: "blanco" }] }), "Camisa de Lino Blanca", "por su primera palabra");
+  assert.equal(R.titulo({ tipo: "Chamarra impermeable", colores: [{ id: "negro" }] }), "Chamarra Impermeable Negra");
+  assert.equal(R.titulo({ tipo: "Pantalón de tela", colores: [{ id: "negro" }] }), "Pantalón de Tela Negro");
+  assert.equal(R.titulo({ tipo: "Botines", colores: [{ id: "negro" }] }), "Botines Negros");
+  assert.equal(R.titulo({ tipo: "Sandalias de cuero", colores: [{ id: "blanco" }] }), "Sandalias de Cuero Blancas", "por cómo termina");
+  assert.equal(R.titulo({ tipo: "Gabardina", colores: [{ id: "negro" }] }), "Gabardina Negra");
+  assert.equal(R.titulo({ tipo: "Blazer", colores: [{ id: "negro" }] }), "Blazer Negro");
   assert.equal(R.generoDe("Polera"), "f");
+});
+
+test("las marcas, bien escritas (D-181)", () => {
+  assert.equal(R.marca("GAP"), "Gap");
+  assert.equal(R.marca("  gap "), "Gap");
+  assert.equal(R.marca("levis"), "Levi's");
+  assert.equal(R.marca("LEVI’S"), "Levi's");
+  assert.equal(R.marca("h y m"), "H&M");
+  assert.equal(R.marca("pull and bear"), "Pull&Bear");
+  assert.equal(R.marca("north face"), "The North Face");
+  assert.equal(R.marca("aeropostale"), "Aéropostale");
+  assert.equal(R.marca("punto blanco"), "Punto Blanco", "las demás, como las escribes, con mayúsculas");
+  assert.equal(R.marca("la casa de la polera"), "La Casa de la Polera");
+  assert.equal(R.marca("GU"), "GU");
+  assert.equal(R.marca(""), "");
+  assert.equal(R.marca(null), "");
+  assert.equal(new Set(R.MARCAS).size, R.MARCAS.length, "sin repetir");
+  assert.equal(R.normalizar("x", { marca: "zara" }).marca, "Zara");
+  // "No tiene marca": solo si de verdad no hay una.
+  assert.equal(R.normalizar("x", { sinMarca: true }).sinMarca, true);
+  assert.equal(R.normalizar("x", { sinMarca: true, marca: "Gap" }).sinMarca, false);
+});
+
+test("el nombre (D-181): qué es, su color y su marca, con mayúsculas", () => {
+  const n = d => R.nombreBase(R.normalizar("x", Object.assign({ grupo: "abajo", tipo: "Jean" }, d)));
+  assert.equal(n({ colores: ["azul-jean"], marca: "gap" }), "Jean Azul Gap");
+  assert.equal(n({ colores: ["azul-jean"] }), "Jean Azul");
+  assert.equal(n({ marca: "gap" }), "Jean Gap");
+  assert.equal(n({ tipo: "Pantalón de tela", colores: ["azul-marino"], marca: "massimo dutti" }), "Pantalón de Tela Azul Marino Massimo Dutti");
+  assert.equal(n({ grupo: "arriba", tipo: "Chompa con capucha", colores: ["gris-oscuro"], marca: "NIKE" }), "Chompa con Capucha Gris Oscuro Nike");
+  assert.equal(n({ grupo: "zapatos", tipo: "Zapatillas", colores: ["blanco"], marca: "nike" }), "Zapatillas Blancas Nike");
+  assert.equal(n({ grupo: "arriba", tipo: "Polera negra", colores: ["negro"] }), "Polera Negra", "si el tipo ya dice el color, una vez");
+  assert.equal(n({ grupo: "arriba", tipo: "Polera Lacoste", colores: ["verde"], marca: "Lacoste" }), "Polera Lacoste Verde", "y la marca, una vez");
+  assert.equal(R.nombreBase({}), "Prenda");
+  assert.equal(R.nombreBase(null), "Prenda");
+  const j = R.normalizar("x", { grupo: "abajo", tipo: "Jean", colores: ["azul-jean"], marca: "gap" }), z = R.normalizar("z", { grupo: "zapatos", tipo: "Zapatillas", colores: ["negro"] });
+  assert.equal(R.tuPrenda(j), "tu Jean Azul Gap");
+  assert.equal(R.tuPrenda(z), "tus Zapatillas Negras");
+  assert.equal(R.laPrenda(j), "el Jean Azul Gap");
+  assert.equal(R.laPrenda(z), "las Zapatillas Negras");
+});
+
+test("en tu ropero, ningún nombre se repite (D-181)", () => {
+  const jean = (id, d) => R.normalizar(id, Object.assign({ grupo: "abajo", tipo: "Jean", colores: ["azul-jean"], marca: "Gap" }, d));
+  const nombres = xs => R.nombrar(xs).map(p => p.nombre);
+  assert.deepEqual(nombres([jean("a"), jean("b", { marca: "Zara" })]), ["Jean Azul Gap", "Jean Azul Zara"], "si ya son distintos, nada más");
+  assert.deepEqual(nombres([jean("a", { corte: "recto" }), jean("b", { corte: "pitillo" })]), ["Jean Azul Gap Recto", "Jean Azul Gap Pitillo"], "el corte");
+  assert.deepEqual(nombres([jean("a", { corte: "recto" }), jean("b")]), ["Jean Azul Gap Recto", "Jean Azul Gap"], "si solo una lo tiene, alcanza");
+  assert.deepEqual(nombres([jean("nuevo", { creado: 9 }), jean("viejo", { creado: 2 }), jean("medio", { creado: 5 })]), ["Jean Azul Gap 3", "Jean Azul Gap", "Jean Azul Gap 2"], "sin nada que las distinga: un número, y la más antigua sin número");
+  // Lo que mejor las distingue: las mangas separan a las tres, el corte solo a dos.
+  const pol = (id, d) => R.normalizar(id, Object.assign({ grupo: "arriba", tipo: "Polera", colores: ["blanco"] }, d));
+  assert.deepEqual(nombres([pol("a", { corte: "pegado", manga: "sin" }), pol("b", { corte: "pegado", manga: "corta" }), pol("c", { corte: "suelto", manga: "larga" })]),
+    ["Polera Blanca sin Mangas", "Polera Blanca Manga Corta", "Polera Blanca Manga Larga"]);
+  assert.deepEqual(nombres([pol("a", { estampado: "rayas" }), pol("b", { estampado: "liso" })]), ["Polera Blanca a Rayas", "Polera Blanca"]);
+  const zap = (id, colores) => R.normalizar(id, { grupo: "zapatos", tipo: "Zapatillas", colores, marca: "Nike" });
+  assert.deepEqual(nombres([zap("a", ["negro", "blanco"]), zap("b", ["negro"])]), ["Zapatillas Negras Nike con Blanco", "Zapatillas Negras Nike"], "el otro color");
+  const cho = (id, tela) => R.normalizar(id, { grupo: "arriba", tipo: "Chompa", colores: ["gris"], tela });
+  assert.deepEqual(nombres([cho("a", "lana"), cho("b", "algodón")]), ["Chompa Gris de Lana", "Chompa Gris de Algodón"]);
+  // Tres con dos cortes: lo que las distingue y, si todavía se repite, un número.
+  assert.deepEqual(nombres([jean("a", { corte: "recto", creado: 1 }), jean("b", { corte: "recto", creado: 2 }), jean("c", { corte: "ancho", creado: 3 })]), ["Jean Azul Gap Recto", "Jean Azul Gap Recto 2", "Jean Azul Gap Ancho"]);
+  // Las que ya no tienes no cuentan; las de lavar, sí.
+  assert.deepEqual(nombres([jean("a", { estado: "fuera" }), jean("b"), jean("c", { estado: "lavar", creado: 5 })]), ["Jean Azul Gap", "Jean Azul Gap", "Jean Azul Gap 2"]);
+  // Se busca por el nombre completo, y el título es ese.
+  const ropero = R.nombrar([jean("a", { corte: "recto" }), jean("b", { corte: "pitillo" }), jean("c", { marca: "Zara" })]);
+  assert.deepEqual(R.buscar(ropero, "jean azul gap").map(p => p.id), ["a", "b"]);
+  assert.deepEqual(R.buscar(ropero, "jean azul gap recto").map(p => p.id), ["a"]);
+  assert.equal(R.titulo(ropero[0]), "Jean Azul Gap Recto");
+  // Con 300 prendas iguales, también (y rápido).
+  const muchas = nombres(Array.from({ length: 300 }, (_, i) => jean(`p${i}`, { creado: i })));
+  assert.equal(new Set(muchas).size, 300);
+});
+
+test("poner la marca de un toque (D-181): las tuyas primero", () => {
+  const p = (id, grupo, marca, d) => R.normalizar(id, Object.assign({ grupo, tipo: grupo === "abajo" ? "Jean" : "Polera", marca }, d));
+  const mias = [p("a", "abajo", "Wrangler"), p("b", "arriba", "Nike"), p("c", "arriba", "Nike"), p("d", "arriba", "La 21"), p("e", "abajo", "")];
+  assert.deepEqual(R.sugerirMarcas("", mias, "abajo", 5), ["Wrangler", "Nike", "La 21", "Gap", "Zara"], "las de ese grupo, las que más tienes y las comunes");
+  assert.deepEqual(R.sugerirMarcas("", mias, "arriba", 3), ["Nike", "La 21", "Wrangler"]);
+  assert.equal(R.sugerirMarcas("", [], "abajo").length, 8, "sin ninguna: las comunes");
+  assert.equal(R.sugerirMarcas("ga", mias, "abajo")[0], "Gap");
+  assert.ok(R.sugerirMarcas("hil", mias, "abajo").includes("Tommy Hilfiger"), "por cualquiera de sus palabras");
+  assert.deepEqual(R.sugerirMarcas("zzz", mias, "abajo"), []);
+  const xs = [p("z1", "zapatos", "", { tipo: "Botas" }), p("j1", "abajo", "", { creado: 1 }), p("j2", "abajo", "", { creado: 2 }), p("g", "abajo", "Gap"), p("n", "arriba", "", { sinMarca: true }), p("f", "arriba", "", { estado: "fuera" }), p("l", "arriba", "", { estado: "lavar" })];
+  assert.deepEqual(R.sinMarca(xs).map(x => x.id), ["l", "j2", "j1", "z1"], "sin las que tienen, las que dijiste que no y las que ya no tienes");
 });

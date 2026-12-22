@@ -40,7 +40,7 @@ function laminas(prendas) {
 }
 // Tu ropero en datos (sin tu nombre, tus notas ni tus precios).
 const paraIA = prendas => prendas.filter(mia).map(p => ({
-  id: p.id, grupo: p.grupo, tipo: p.tipo, colores: p.colores.map(c => c.id), estampado: p.estampado, tela: p.tela, corte: p.corte, manga: p.manga, marca: p.marca, estilo: [], clima: [], formalidad: null
+  id: p.id, nombre: M.titulo(p), grupo: p.grupo, tipo: p.tipo, colores: p.colores.map(c => c.id), estampado: p.estampado, tela: p.tela, corte: p.corte, manga: p.manga, marca: p.marca, estilo: [], clima: [], formalidad: null
 }));
 
 // ---- Lo que dijo la IA, para revisar ----
@@ -91,7 +91,7 @@ function frase(lista) {
   if (!si) return `Veo ${cuantas(no, "prenda", "prendas")}, pero no sé cuál de las tuyas ${no === 1 ? "es" : "son"}.`;
   return `Reconocí ${cuantas(si, "prenda", "prendas")}; ${no === 1 ? "de una no estoy seguro" : `de ${no} no estoy seguro`}.`;
 }
-// Cómo se llama lo que no está en tu ropero: "Chamarra negra".
+// Cómo se llama lo que no está en tu ropero: "Chamarra Negra".
 const nombreDe = x => M.titulo(M.normalizar("", { grupo: x.grupo, tipo: x.tipo, colores: x.colores.map(id => ({ id })) }));
 
 return { MAX_LAMINAS, laminas, paraIA, propuesta, parecidas, poner, quitar, sumar, ids, cambios, frase, nombreDe };

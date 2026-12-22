@@ -170,6 +170,7 @@ async function agregarYFicha(browser, base) {
   await p.fill(enForm('[name="compra"]'), HOY);
   await elegirFoto(p);
   await p.waitForSelector(enForm(".pf-form-img img"), { timeout: 6000 });
+  await p.waitForTimeout(300);   // la hoja, al pintarse, acomoda el cursor: con la máquina cargada se cruzaba con lo que escribe la prueba
   ok(await p.$eval(enForm('[name="nombre"]'), i => i.value) === "La nuit de l'homme", "poner la foto no borra lo escrito (y le pone mayúscula)");
   // Notas: varias de una vez con coma, y con Enter.
   await p.fill(enForm('[data-pf-nota-input="salida"]'), "cardamomo, bergamota");

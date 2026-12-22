@@ -24,12 +24,14 @@ const fechaOk = f => typeof f === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f);
 const ORIGENES = ["ia", "reglas", "inspiracion", "manual", "foto"];   // foto: "¿Qué llevo puesto?" (D-180)
 const txt = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
 
+// De quién salió la idea (D-182): { personas [ids], idea } (o nada).
+const ideaDe = x => { const personas = [...new Set((Array.isArray(x.personas) ? x.personas : []).filter(p => typeof p === "string" && p))].slice(0, 4); return personas.length ? { personas, idea: txt(x.idea, 200) } : {}; };
 // Lo guardado → { id, prendas, ocasion, origen, nombre, porque, capas, ciudad,
-// clima, inspiracionId, guardado, gusto, puesto [fechas], para, favorito,
+// clima, inspiracionId, personas, idea, guardado, gusto, puesto [fechas], para, favorito,
 // favoritoFecha, creado }.
 function normalizar(id, d) {
   const x = d && typeof d === "object" ? d : {};
-  return {
+  return Object.assign({
     id,
     prendas: [...new Set((Array.isArray(x.prendas) ? x.prendas : []).filter(p => typeof p === "string"))],
     ocasion: txt(x.ocasion, 20), origen: ORIGENES.includes(x.origen) ? x.origen : "reglas",
@@ -39,7 +41,7 @@ function normalizar(id, d) {
     puesto: (Array.isArray(x.puesto) ? x.puesto : []).filter(fechaOk).sort(), para: fechaOk(x.para) ? x.para : "",
     favorito: x.favorito === true, favoritoFecha: typeof x.favoritoFecha === "number" ? x.favoritoFecha : 0,
     creado: typeof x.creado === "number" ? x.creado : 0
-  };
+  }, ideaDe(x));
 }
 let todos = [], cargada = false;
 const crudos = new Map();
@@ -58,14 +60,14 @@ function escuchar() {
 if (typeof onAuthReady === "function") onAuthReady(escuchar);
 
 const deCombo = ids => { const k = O.clave(ids); return todos.find(o => O.clave(o.prendas) === k) || null; };
-// Lo que se guarda de una opción: { ocasion, origen, nombre, porque, capas, ciudad, clima, inspiracionId }.
+// Lo que se guarda de una opción: { ocasion, origen, nombre, porque, capas, ciudad, clima, inspiracionId, personas, idea }.
 function datosDe(ids, datos) {
   const d = datos || {};
-  return {
+  return Object.assign({
     v: 1, prendas: [...new Set(ids)], ocasion: txt(d.ocasion, 20), origen: ORIGENES.includes(d.origen) ? d.origen : "reglas",
     nombre: txt(d.nombre, 40), porque: txt(d.porque, 200), capas: txt(d.capas, 160), ciudad: txt(d.ciudad, 60), clima: txt(d.clima, 160),
     inspiracionId: typeof d.inspiracionId === "string" ? d.inspiracionId : ""
-  };
+  }, ideaDe(d));
 }
 // El outfit de esas prendas (el que ya existe, o uno nuevo). → { ref, nuevo }
 function refDe(ids, datos, extra) {

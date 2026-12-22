@@ -1,9 +1,10 @@
 // ---------- Ropa: la lógica del ropero (sin pantalla, D-145 / D-146) ----------
 // Grupos y tipos de prenda, colores con nombre en español (y sacar el color
-// de una foto, sin IA), el nombre de cada prenda ("Polera blanca",
-// "Zapatillas negras"), normalizar y revisar lo que se guarda, filtros,
-// búsqueda, orden y las veces que te pusiste cada prenda. El corte y las
-// mangas (D-154) y los textos que escribes, siempre con mayúscula.
+// de una foto, sin IA), el nombre de cada prenda (D-181: "Jean Azul Gap",
+// "Zapatillas Negras Nike"; en tu ropero, ninguno se repite), las marcas bien
+// escritas, normalizar y revisar lo que se guarda, filtros, búsqueda, orden y
+// las veces que te pusiste cada prenda. El corte y las mangas (D-154) y los
+// textos que escribes, siempre con mayúscula.
 // Datos en users/{uid}/ropa y users/{uid}/ropa_usos (docs/ROPA.md).
 // Pruebas: tests/ropa-motor.test.js.
 (function (root, factory) {
@@ -124,6 +125,26 @@ const talla = s => {
   const t = String(s == null ? "" : s).trim();
   return t && t.split(/[\s/-]+/).every(x => /^\d+([.,]\d+)?$/.test(x) || /^\d*[a-z]{1,4}$/i.test(x)) ? t.toUpperCase() : mayus(t);
 };
+// Cada palabra con mayúscula, menos las que unen ("Pantalón de Tela", "Polera
+// con Cuello"). Lo que ya viene en mayúsculas queda ("GU").
+const UNEN = new Set(["de", "del", "la", "las", "el", "los", "y", "e", "o", "u", "con", "sin", "en", "a", "al", "para", "por"]);
+const mayusCada = s => String(s == null ? "" : s).replace(/\s+/g, " ").trim().split(" ").map((w, i) => (i && UNEN.has(w.toLowerCase()) ? w.toLowerCase()
+  : w.replace(/(^|[&./(-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()))).join(" ");
+
+// ---- Marcas ----
+// Las más conocidas, bien escritas: se ofrecen al llenar la marca, y si
+// escribes "GAP", "levis" o "h y m", queda "Gap", "Levi's" y "H&M". Las demás,
+// como las escribes (con mayúscula en cada palabra).
+const MARCAS = ["Abercrombie & Fitch", "Adidas", "Aéropostale", "Aldo", "American Eagle", "Armani Exchange", "Asics", "Banana Republic", "Bershka", "Billabong", "Boss", "Calvin Klein", "Carhartt",
+  "Casio", "Champion", "Clarks", "Columbia", "Converse", "Crocs", "DC Shoes", "Denizen", "Dickies", "Diesel", "Dockers", "Dr. Martens", "Emporio Armani", "Express", "Fila", "Forever 21", "Fossil", "Gap",
+  "George", "Guess", "H&M", "Hanes", "Hollister", "Hugo Boss", "Hurley", "J.Crew", "Jack & Jones", "Jordan", "Kenneth Cole", "Lacoste", "Lee", "Levi's", "Lucky Brand", "Manaco", "Mango", "Massimo Dutti", "Michael Kors",
+  "Nautica", "New Balance", "Nike", "Oakley", "Old Navy", "Patagonia", "Pierre Cardin", "Polo Ralph Lauren", "Primark", "Pull&Bear", "Puma", "Quiksilver", "Ralph Lauren", "Ray-Ban", "Reebok", "Rip Curl", "Rusty",
+  "Scotch & Soda", "Shein", "Skechers", "Springfield", "Steve Madden", "Stradivarius", "Superdry", "The North Face", "Timberland", "Tommy Hilfiger", "Totto", "Umbro", "Under Armour", "Uniqlo", "Vans", "Volcom", "Wrangler", "Zara"];
+const claveMarca = s => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&|\by\b|\band\b/g, "").replace(/[^a-z0-9]/g, "");
+const MARCA_OK = new Map(MARCAS.map(m => [claveMarca(m), m]).concat([["northface", "The North Face"], ["drmartins", "Dr. Martens"], ["underarmor", "Under Armour"], ["ckjeans", "Calvin Klein"], ["calvinkleinjeans", "Calvin Klein"], ["levistrauss", "Levi's"]]));
+// Las que más se usan, para ofrecer algo si todavía no pusiste ninguna.
+const MARCAS_COMUNES = ["Gap", "Zara", "H&M", "Levi's", "Nike", "Adidas", "Tommy Hilfiger", "Old Navy"];
+const marca = s => { const t = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return MARCA_OK.get(claveMarca(t)) || mayusCada(t); };
 
 // ---- Color de una foto (sin IA) ----
 function hexARgb(hex) {
@@ -216,6 +237,7 @@ function versionesDe(v) {
     if (f && typeof f === "object" && typeof f.id === "string" && f.id) {
       o[k] = { id: f.id, mini: typeof f.mini === "string" ? f.mini : "", ancho: f.ancho || 0, alto: f.alto || 0, fecha: fechaOk(f.fecha) ? f.fecha : "", fondo: f.fondo === "claro" ? "claro" : "" };
       if (k === "recorte" && f.falta === true) o[k].falta = true;
+      if (k === "recorte" && f.plancha > 0) o[k].plancha = Math.floor(f.plancha);   // con qué planchado se probó y no salió (D-183)
     }
   });
   return o;
@@ -250,7 +272,8 @@ function normalizar(id, d) {
     estilo: lista(x.estilo, ID_ESTILOS),
     clima: lista(x.clima, ID_CLIMAS),
     formalidad: f >= 1 && f <= 5 ? Math.round(f) : null,
-    marca: mayus(texto(x.marca, 40)),
+    marca: marca(texto(x.marca, 40)),
+    sinMarca: x.sinMarca === true && !texto(x.marca, 40),   // dijiste que no tiene (D-181)
     talla: talla(texto(x.talla, 12)),
     precio: numOk(x.precio),
     compra: fechaOk(x.compra) ? x.compra : "",
@@ -273,19 +296,80 @@ function validar(d) {
   if (d && d.compra && !fechaOk(d.compra)) e.push({ campo: "compra", texto: "Revisa la fecha." });
   return e;
 }
-// "Polera blanca", "Zapatillas negras", "Pantalón azul marino"; sin repetir
-// ("Jean azul", no "Jean azul jean").
-function titulo(p) {
-  let c = p && p.colores && p.colores[0] ? colorPara(p.colores[0].id, p.tipo) : "";
-  const t = p ? p.tipo : "";
-  if (c && t && c.split(" ").length > 1 && plano(c).includes(plano(t.split(" ")[0]))) c = c.split(" ")[0];
-  return [t, c].filter(Boolean).join(" ") || "Prenda";
+// ---- El nombre (D-181) ----
+// Qué es, su color y su marca, con mayúsculas: "Jean Azul Gap", "Zapatillas
+// Negras Nike", "Pantalón de Tela Azul Marino"; sin repetir ("Jean Azul", no
+// "Jean Azul Jean"). Así lo ves, y así le dices a tu estilista cuál es.
+function nombreBase(p) {
+  const x = p || {}, tipo = x.tipo || "", t = plano(tipo);
+  let c = x.colores && x.colores[0] ? colorPara(x.colores[0].id, tipo) : "";
+  if (c && tipo && c.split(" ").length > 1 && plano(c).includes(plano(tipo.split(" ")[0]))) c = c.split(" ")[0];
+  if (c && t.split(" ").includes(plano(c))) c = "";                         // "Polera negra", escrita así
+  const m = x.marca && !` ${t} `.includes(` ${plano(x.marca)} `) ? x.marca : "";
+  return [mayusCada(tipo), mayusCada(c), m].filter(Boolean).join(" ") || "Prenda";
 }
-// Un renglón con lo más importante: "Pegada · Algodón · Casual · Frío y templado".
+// Lo que distingue a dos que se llaman igual, en este orden.
+const ESTAMPADO_N = { rayas: "a Rayas", cuadros: "a Cuadros", puntos: "a Puntos", floral: "Floral", estampado: "con Estampado", logo: "con Logo" };
+const RASGOS = [
+  p => nombreCorte(p.corte, p.tipo),
+  p => ESTAMPADO_N[p.estampado] || "",
+  p => ({ sin: "sin Mangas", corta: "Manga Corta", larga: "Manga Larga" })[p.manga] || "",
+  p => (p.colores && p.colores[1] ? `con ${mayusCada(nombreColor(p.colores[1].id))}` : ""),
+  p => (p.tela && !plano(p.tipo).includes(plano(p.tela)) ? `de ${mayusCada(p.tela)}` : "")
+];
+// Un nombre para cada una de tus prendas, sin repetir: si dos se llaman igual
+// se suma lo que mejor las distingue ("Jean Azul Gap Recto") y, si nada las
+// distingue, un número ("Jean Azul Gap 2"; la más antigua queda sin número).
+// Las que ya no tienes no cuentan. Lo deja en p.nombre → la misma lista.
+function nombrar(prendas) {
+  const iguales = new Map();
+  prendas.forEach(p => {
+    p.nombre = nombreBase(p);
+    if (p.estado === "fuera") return;
+    const k = plano(p.nombre);
+    iguales.set(k, (iguales.get(k) || []).concat([p]));
+  });
+  iguales.forEach(xs => {
+    if (xs.length < 2) return;
+    const suyas = xs.slice().sort((a, b) => (a.creado || 0) - (b.creado || 0) || (a.id < b.id ? -1 : 1));
+    let mejor = null;
+    RASGOS.forEach(r => { const vs = suyas.map(r), n = new Set(vs).size; if (n > 1 && (!mejor || n > mejor.n)) mejor = { n, vs }; });
+    const van = new Map();
+    suyas.forEach((p, i) => {
+      const nombre = [p.nombre, mejor ? mejor.vs[i] : ""].filter(Boolean).join(" "), n = (van.get(nombre) || 0) + 1;
+      van.set(nombre, n);
+      p.nombre = n > 1 ? `${nombre} ${n}` : nombre;
+    });
+  });
+  return prendas;
+}
+const titulo = p => (p && p.nombre) || nombreBase(p);
+// Para poner la marca de un toque (D-181). Sin escribir nada, las tuyas (primero
+// las que más tienes en ese grupo) y, si son pocas, las comunes; al escribir,
+// las que empiezan así (las tuyas primero) y después las que lo tienen adentro.
+function sugerirMarcas(q, prendas, grupo, max) {
+  const k = claveMarca(q), n = max || 8, cuenta = new Map();
+  (prendas || []).forEach(p => { if (p.marca) cuenta.set(p.marca, (cuenta.get(p.marca) || 0) + (p.grupo === grupo ? 100 : 1)); });
+  const tuyas = [...cuenta.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es")).map(x => x[0]);
+  const con = xs => tuyas.concat(xs.filter(m => !cuenta.has(m)));
+  if (!k) return con(MARCAS_COMUNES).slice(0, n);
+  const empieza = m => claveMarca(m).startsWith(k) || m.split(/\s+/).some(w => claveMarca(w).startsWith(k));
+  const todas = con(MARCAS);
+  return todas.filter(empieza).concat(todas.filter(m => !empieza(m) && claveMarca(m).includes(k))).slice(0, n);
+}
+// Las que todavía no tienen marca (ni dijiste que no tienen), por grupo y tipo.
+const sinMarca = prendas => (prendas || []).filter(p => p.estado !== "fuera" && !p.marca && !p.sinMarca)
+  .sort((a, b) => GRUPOS.findIndex(g => g.id === a.grupo) - GRUPOS.findIndex(g => g.id === b.grupo) || a.tipo.localeCompare(b.tipo, "es") || (b.creado || 0) - (a.creado || 0) || (a.id < b.id ? -1 : 1));
+// "tu Jean Azul Gap", "tus Zapatillas Negras".
+const tuPrenda = p => `${/p$/.test(generoDe(p.tipo)) ? "tus" : "tu"} ${titulo(p)}`;
+// "el Jean Azul Gap", "las Zapatillas Negras" (para el ejemplo de tu estilista).
+const laPrenda = p => `${{ m: "el", f: "la", mp: "los", fp: "las" }[generoDe(p.tipo)]} ${titulo(p)}`;
+// Un renglón con lo más importante: "Pegada · Algodón · Casual · Frío y
+// templado" (la marca va en el nombre).
 function detalle(p) {
   const climas = p.clima.map(c => nombreDe(CLIMAS, c).toLowerCase());
   const clima = climas.length ? cap(climas.length > 1 ? `${climas.slice(0, -1).join(", ")} y ${climas[climas.length - 1]}` : climas[0]) : "";
-  return [nombreCorte(p.corte, p.tipo), p.tela, p.estilo.map(s => nombreDe(ESTILOS, s))[0], clima, p.marca].filter(Boolean).join(" · ");
+  return [nombreCorte(p.corte, p.tipo), p.tela, p.estilo.map(s => nombreDe(ESTILOS, s))[0], clima].filter(Boolean).join(" · ");
 }
 
 // ---- Las veces que te la pusiste ----
@@ -376,7 +460,7 @@ function resumen(xs) {
 
 return {
   GRUPOS, GRUPO, CLIMAS, ESTILOS, ESTAMPADOS, TELAS, FORMALIDAD, ESTADOS, COLORES, COLOR, ORDENES, CORTES, CORTES_DE, MANGAS, CON_MANGA,
-  nombreDe, generoDe, colorPara, nombreColor, nombreCorte, nombreManga, mayus, talla, hexARgb, rgbALab, colorCercano, coloresDeFoto,
-  versionesDe, idsFotos, normalizar, validar, titulo, detalle, usos, costoPorUso, fechaLarga, buscar, filtrar, ordenar, familias, resumen, plano
+  MARCAS, nombreDe, generoDe, colorPara, nombreColor, nombreCorte, nombreManga, mayus, mayusCada, marca, talla, hexARgb, rgbALab, colorCercano, coloresDeFoto,
+  versionesDe, idsFotos, normalizar, validar, nombreBase, nombrar, titulo, tuPrenda, laPrenda, sugerirMarcas, sinMarca, detalle, usos, costoPorUso, fechaLarga, buscar, filtrar, ordenar, familias, resumen, plano
 };
 });

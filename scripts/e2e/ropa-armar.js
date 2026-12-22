@@ -170,7 +170,7 @@ async function armarElMio(browser, base) {
   // Para lavar: se ve, avisa.
   ok(/Para lavar/.test(await txt(p, '#roar-app [data-roar-p="sucia"]')), "lo que está para lavar se ve (apagado)");
   await tocarPrenda(p, "sucia");
-  ok((await avisos(p))[0] === "Está para lavar: Polera negra.", "y si la eliges, avisa");
+  ok((await avisos(p))[0] === "Está para lavar: Polera Negra.", "y si la eliges, avisa");
   await p.click('#roar-app [data-roar-x="sucia"]');
   await p.waitForTimeout(150);
   ok((await elegidas(p)).join() === "pol", "✕ la saca");
@@ -193,7 +193,7 @@ async function armarElMio(browser, base) {
   ok((await avisos(p)).join(" | ") === "Hace frío (9° a la mañana): ¿sumas algo de abrigo?", "con lo de abajo y los zapatos, solo queda el frío");
   await parte(p, "abrigos");
   await tocarPrenda(p, "cha");
-  ok((await avisos(p)).join(" | ") === "Al mediodía sube a 20°: chamarra verde oliva es para la mañana.", `con la chamarra: las capas del día (${(await avisos(p)).join(" | ")})`);
+  ok((await avisos(p)).join(" | ") === "Al mediodía sube a 20°: tu Chamarra Verde Oliva es para la mañana.", `con la chamarra: las capas del día (${(await avisos(p)).join(" | ")})`);
   await parte(p, "arriba");
   await tocarPrenda(p, "cho");
   ok((await elegidas(p)).join() === "cha,cho,pol,jean,zap", `en capas: la chamarra, la chompa, la polera, el jean y las zapatillas (${(await elegidas(p)).join(",")})`);

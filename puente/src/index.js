@@ -11,7 +11,9 @@
 // /inspiracion, /look, /estilo, /outfits, /charla, /opinar, /opinion y
 // /perfume (D-170: busca en internet los datos de un perfume y trae la foto
 // del frasco; D-171: solo la de ese perfume, y la IA la mira antes de usarla)
-// y /puesto (D-180: con una foto tuya, qué prendas de tu ropero llevas)
+// y /puesto (D-180: con una foto tuya, qué prendas de tu ropero llevas) y
+// /persona (D-182: cómo se viste alguien que te inspira, por su nombre, por
+// fotos de sus outfits o por lo que cuentas)
 // (con ?latidos=1, la respuesta sale enseguida y late mientras la
 // IA piensa: conLatidos); fotos de la ropa (D-179), con los modelos de la
 // cuenta de Cloudflare (cupo gratis, sin gastar del tope): POST /recortar (la
@@ -24,7 +26,7 @@ import * as L from "./logica.js";
 import * as P from "./pinterest.js";
 
 // Lo que este puente sabe hacer (la app lo mira para mostrar o no lo nuevo).
-const VERSION = 13;   // 2: Pinterest e inspiración (D-148); 3: outfits (D-149); 4: el corte y las mangas (D-154); 5: el estilista (D-157); 6: recuerda lo del día (D-159); 7: latidos (D-162); 8: Pinterest con cara de navegador (D-168); 9: los datos de un perfume (D-170); 10: la foto del frasco, solo la de ese perfume y revisada (D-171); 11: los perfumes parecidos, con una frase cada uno (D-172); 12: tu año como un libro (D-174); 13: la ropa sin fondo y como en una tienda (D-179) y qué llevas puesto (D-180)
+const VERSION = 14;   // 2: Pinterest e inspiración (D-148); 3: outfits (D-149); 4: el corte y las mangas (D-154); 5: el estilista (D-157); 6: recuerda lo del día (D-159); 7: latidos (D-162); 8: Pinterest con cara de navegador (D-168); 9: los datos de un perfume (D-170); 10: la foto del frasco, solo la de ese perfume y revisada (D-171); 11: los perfumes parecidos, con una frase cada uno (D-172); 12: tu año como un libro (D-174); 13: la ropa sin fondo y como en una tienda (D-179) y qué llevas puesto (D-180); 14: los nombres de tus prendas (D-181) y las personas que te inspiran (D-182)
 
 let jwks = null;   // { llaves, vence }
 async function llaves() {
@@ -168,10 +170,10 @@ async function outfits(env, cuerpo) {
   if (!e) return [400, { error: "datos", mensaje: "Hace falta tu ropero para armar outfits." }];
   const { texto, refs } = L.textoRopero(e.ropero);
   const r = await preguntar(env, {
-    system: L.instruccionesOutfits(), esquema: L.ESQUEMA_OUTFITS, esfuerzo: "medium", que: "armar tus outfits",
+    system: L.instruccionesOutfits(e.personas.length > 0), esquema: L.esquemaOutfits(e.personas.length > 0), esfuerzo: "medium", que: "armar tus outfits",
     contenido: [{ type: "text", text: texto, cache_control: { type: "ephemeral" } }, { type: "text", text: L.textoOutfits(e, refs) }]
   });
-  return r.cuerpo ? [r.status, r.cuerpo] : [200, Object.assign(L.limpiarOutfits(r.datos, refs), { gasto: r.gasto })];
+  return r.cuerpo ? [r.status, r.cuerpo] : [200, Object.assign(L.limpiarOutfits(r.datos, refs, e.personas), { gasto: r.gasto })];
 }
 
 // "¿Qué llevo puesto?" (D-180): el ropero y sus láminas primero (en caché: si
@@ -225,8 +227,9 @@ async function generar(env, p, fotos, calidad, semilla) {
 }
 // "Como de tienda": llegan la prenda recortada (entera y, si van, dos de
 // cerca: con esas conserva el cuello, los bolsillos y las letras) y sus datos.
-// Si el filtro de un modelo la rechaza (a veces se confunde, y eso no gasta),
-// prueba con el otro y, si tampoco, una vez más con otra semilla.
+// Si el filtro del modelo la rechaza (a veces se confunde, sobre todo con la
+// etiqueta de la marca, y eso no gasta), prueba de nuevo con otra semilla o con
+// el otro modelo (L.ordenTienda).
 async function tienda(env, request, h, json, ctx) {
   if (!env.AI || !env.IMAGES) return json(503, { error: "falta-imagenes", mensaje: "Falta actualizar el puente para las fotos." });
   const f = await request.formData().catch(() => null);
@@ -239,11 +242,10 @@ async function tienda(env, request, h, json, ctx) {
   const usadas = Number(await env.GASTO.get(clave)) || 0;
   const anotar = n => { const w = env.GASTO.put(clave, String(n), { expirationTtl: 3 * 86400 }).catch(() => {}); if (ctx && ctx.waitUntil) ctx.waitUntil(w); return w; };
   const sinCupo = () => { const [status, error, mensaje] = L.errorImagen("3036"); return json(status, { error, mensaje, vuelve: L.vuelveCupo(ahora) }); };
-  const pedida = L.calidadTienda(p.calidad, usadas);
-  if (!pedida) return sinCupo();
-  const otra = L.calidadTienda(pedida === "mejor" ? "rapida" : "mejor", usadas);
-  let bytes = null, falla = null, calidad = pedida;
-  for (const [i, c] of [pedida, otra, pedida].entries()) {
+  const orden = L.ordenTienda(p, usadas);
+  if (!orden.length) return sinCupo();
+  let bytes = null, falla = null, calidad = orden[0];
+  for (const [i, c] of orden.entries()) {
     calidad = c;
     try { bytes = await generar(env, p, fotos, c, p.semilla + i * 101); }
     catch (e) {
@@ -276,7 +278,7 @@ async function charla(env, cuerpo) {
   const b = L.bloquesCharla(e, refs);
   const turnos = b.turnos.map((t, i) => Object.assign({ type: "text", text: t }, i === b.turnos.length - 1 ? { cache_control: { type: "ephemeral" } } : {}));
   const r = await preguntar(env, {
-    system: L.instruccionesCharla(), esquema: L.ESQUEMA_CHARLA, esfuerzo: "medium", que: "contestarte",
+    system: L.instruccionesCharla(e.personas.length > 0), esquema: L.esquemaCharla(e.personas.length > 0), esfuerzo: "medium", que: "contestarte",
     contenido: [{ type: "text", text: texto, cache_control: { type: "ephemeral" } }, { type: "text", text: b.contexto }].concat(turnos, [{ type: "text", text: b.mensaje }])
   });
   return r.cuerpo ? [r.status, r.cuerpo] : [200, Object.assign(L.limpiarCharla(r.datos, refs, e), { gasto: r.gasto })];
@@ -304,25 +306,26 @@ async function opinion(env, cuerpo) {
   return r.cuerpo ? [r.status, r.cuerpo] : [200, Object.assign(L.limpiarOpinion(r.datos, refs, e), { gasto: r.gasto })];
 }
 
-// ---- Perfumes (D-170): sus datos por el nombre, buscando en internet ----
+// ---- Buscar en internet (los perfumes, D-170, y las personas, D-182) ----
 // La IA busca (web_search, y si hace falta abre la página con web_fetch) y al
-// final llama a guardar_ficha (estricta: siempre con el esquema). Si el
-// servidor pausa la búsqueda (pause_turn), se le devuelve tal cual para que
-// siga. Todo lo que costó (palabras y búsquedas) se suma al gasto del mes.
-async function buscarPerfume(env, e) {
+// final llama a su herramienta (guardar_ficha o guardar_estilo; estricta:
+// siempre con el esquema). Si el servidor pausa la búsqueda (pause_turn), se
+// le devuelve tal cual para que siga. → { ficha, contenido, usd, ia } (lo que
+// costó, palabras y búsquedas, todavía sin sumar al mes) o { status, cuerpo }.
+async function buscar(env, { system, texto, busquedas, herramienta, que, sinFicha }) {
   const g = await estadoGasto(env);
   if (g.usd >= g.tope) return { status: 402, cuerpo: { error: "tope", mensaje: `Llegaste al tope del mes (US$ ${g.tope}). La IA vuelve el mes que viene, o sube el tope en Ajustes de Ropa.`, gasto: g } };
   const ia = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-  const messages = [{ role: "user", content: L.textoPerfume(e) }];
+  const messages = [{ role: "user", content: texto }];
   let usd = 0, r = null, ficha = null, contenido = [], basica = false;
   const crear = () => ia.beta.messages.create({
     model: env.MODELO,
     max_tokens: 16000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    system: L.instruccionesPerfume(),
+    system,
     output_config: { effort: "low" },
-    tools: L.herramientasBusqueda(basica).concat([L.herramientaFicha()]),
+    tools: busquedas(basica).concat([herramienta]),
     tool_choice: { type: "auto" },
     messages
   });
@@ -338,22 +341,44 @@ async function buscarPerfume(env, e) {
         r = await crear();
       }
     } catch (err) {
-      const [status, error, mensaje] = errorIA(err, "buscar ese perfume");
+      const [status, error, mensaje] = errorIA(err, que);
       console.log("IA:", err && err.status, err && err.message);
       const gasto = usd > 0 ? await sumarGasto(env, usd) : undefined;
       return { status, cuerpo: Object.assign({ error, mensaje }, gasto ? { gasto } : {}) };
     }
     usd += L.costo(r.usage);
     contenido = contenido.concat(r.content || []);
-    const uso = (r.content || []).find(b => b && b.type === "tool_use" && b.name === L.HERRAMIENTA_FICHA);
+    const uso = (r.content || []).find(b => b && b.type === "tool_use" && b.name === herramienta.name);
     if (uso) ficha = uso.input;
     else if (r.stop_reason === "pause_turn") messages.push({ role: "assistant", content: r.content });
     else break;
   }
-  if (r && r.stop_reason === "refusal") return { status: 422, cuerpo: { error: "rechazo", mensaje: "La IA no quiso buscar ese perfume.", gasto: await sumarGasto(env, usd) } };
-  if (!ficha || typeof ficha !== "object") return { status: 502, cuerpo: { error: "respuesta", mensaje: "La IA no pudo armar la ficha. Intenta de nuevo.", gasto: await sumarGasto(env, usd) } };
-  // Lo gastado se suma después, junto con lo de revisar la foto.
+  if (r && r.stop_reason === "refusal") return { status: 422, cuerpo: { error: "rechazo", mensaje: `La IA no quiso ${que}.`, gasto: await sumarGasto(env, usd) } };
+  if (!ficha || typeof ficha !== "object") return { status: 502, cuerpo: { error: "respuesta", mensaje: sinFicha, gasto: await sumarGasto(env, usd) } };
   return { ficha, contenido, usd, ia };
+}
+// ---- Perfumes (D-170): sus datos por el nombre ----
+const buscarPerfume = (env, e) => buscar(env, {
+  system: L.instruccionesPerfume(), texto: L.textoPerfume(e), busquedas: L.herramientasBusqueda, herramienta: L.herramientaFicha(), que: "buscar ese perfume", sinFicha: "La IA no pudo armar la ficha. Intenta de nuevo."
+});
+// ---- Personas que me inspiran (D-182): cómo se viste alguien ----
+// Por su nombre (lo que la IA sabe y, si hace falta, lo que encuentra en
+// internet), por fotos de sus outfits (solo la ropa) o por lo que cuentas.
+async function persona(env, cuerpo) {
+  const e = L.entradaPersona(cuerpo);
+  if (!e) return [400, { error: "datos", mensaje: "Escribe su nombre o sube fotos de sus outfits." }];
+  if (e.modo === "nombre") {
+    const r = await buscar(env, {
+      system: L.instruccionesPersona("nombre"), texto: L.textoPersona(e), busquedas: L.herramientasPersona, herramienta: L.herramientaEstilo(), que: "decir cómo se viste", sinFicha: "La IA no pudo decir cómo se viste. Intenta de nuevo."
+    });
+    if (r.cuerpo) return [r.status, r.cuerpo];
+    return [200, { persona: L.limpiarPersona(r.ficha), gasto: await sumarGasto(env, r.usd), costo: L.redondo(r.usd) }];
+  }
+  const r = await preguntar(env, {
+    system: L.instruccionesPersona(e.modo), esquema: L.ESQUEMA_PERSONA, esfuerzo: "low", que: "decir cómo se viste",
+    contenido: e.fotos.map(imagen).concat([{ type: "text", text: L.textoPersona(e) }])
+  });
+  return r.cuerpo ? [r.status, r.cuerpo] : [200, { persona: L.limpiarPersona(r.datos), gasto: r.gasto, costo: r.costo }];
 }
 // Los bytes de una imagen → base64 (de a pedazos: una foto grande no entra de una).
 function aBase64(buf) {
@@ -442,6 +467,7 @@ async function perfume(env, cuerpo) {
   const p = L.limpiarPerfume(r.ficha);
   if (!p.encontrado) return [404, { error: "no-encontrado", mensaje: `No encontré «${e.nombre}» en internet. Revisa cómo se escribe (y la marca) o llénalo a mano.`, gasto: await sumarGasto(env, r.usd), costo: L.redondo(r.usd) }];
   const urls = L.urlsDe(r.contenido);
+  // Lo gastado se suma después, junto con lo de revisar la foto.
   const f = await fotoPerfume(env, r.ia, p, urls).catch(() => ({ foto: null, usd: 0 }));
   const usd = r.usd + f.usd;
   return [200, { perfume: p, fuentes: L.fuentesPerfume(p, urls), foto: f.foto, gasto: await sumarGasto(env, usd), costo: L.redondo(usd) }];
@@ -585,7 +611,7 @@ export default {
       if (post && ruta === "/recortar") return await recortar(env, request, h, json);
       if (post && ruta === "/tienda") return await tienda(env, request, h, json, ctx);
       if (!env.ANTHROPIC_API_KEY || !env.MODELO) return json(503, { error: "falta-clave", mensaje: "Falta conectar la IA: la clave va en Cloudflare." });
-      const ia = { "/describir": describir, "/inspiracion": inspiracion, "/look": look, "/estilo": estilo, "/outfits": outfits, "/charla": charla, "/opinar": opinar, "/opinion": opinion, "/perfume": perfume, "/libro": libro, "/puesto": puesto }[ruta];
+      const ia = { "/describir": describir, "/inspiracion": inspiracion, "/look": look, "/estilo": estilo, "/outfits": outfits, "/charla": charla, "/opinar": opinar, "/opinion": opinion, "/perfume": perfume, "/libro": libro, "/puesto": puesto, "/persona": persona }[ruta];
       if (post && ia) {
         const cuerpo = await leer();
         if (url.searchParams.get("latidos") === "1") return conLatidos(ia(env, cuerpo), h, ctx, Number(env.LATIDO_MS) || 0);

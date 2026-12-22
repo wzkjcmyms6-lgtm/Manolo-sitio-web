@@ -117,6 +117,7 @@ function puntosPrenda(p, rol, ctx) {
   }
   if (rol === "abrigo" && (n.viento || n.lluvia === "si") && /rompevientos|parka|chamarra/.test(M.plano(p.tipo))) s += 0.8;
   if (ctx.estilo && rol !== "accesorio") s += puntosEstilo(p, ctx.estilo);
+  if (ctx.personas) s += ctx.personas.get(p.id) || 0;   // a quién parecerte hoy (D-182)
   return s + puntosUso(p, ctx);
 }
 
@@ -179,7 +180,9 @@ function puntosCombo(items, ctx, g) {
 // ropero: prendas normalizadas (RopaMotor.normalizar); ctx: { nec (de
 // RopaClima.necesidades), ocasion (id), ocasiones (las tuyas), usos (Map de
 // RopaMotor.usos), hoy, outfits (los guardados, para los gustos), estilo ({
-// colores, estilos } de tus inspiraciones, o nada), base (id: va sí o sí),
+// colores, estilos } de tus inspiraciones, o nada), personas (Map: cuánto es
+// cada prenda del estilo de quien te inspira, RopaPersonasMotor.puntos, D-182),
+// base (id: va sí o sí),
 // evitar ([[ids]]: lo que ya viste), n }. → { opciones: [{ prendas, puntos,
 // nombre, porque, capas }], falta } (falta: lo que impide armar, en palabras).
 const TOPE = { arriba: 10, abajo: 8, cuerpo: 6, zapatos: 6, abrigos: 6 };
@@ -278,7 +281,7 @@ function porque(items, c, g) {
   r.push(tuyo ? `con el ${M.nombreColor(tuyo.id).toLowerCase()} de tus inspiraciones`
     : fs.length ? (fs.length === 1 ? `colores neutros con un toque de ${M.nombreColor(fs[0].id).toLowerCase()}` : "dos colores que se lucen") : "colores neutros que combinan solos");
   const estreno = items.find(p => p.grupo !== "accesorios" && !(c.usos && c.usos.get(p.id)));
-  if (estreno && !ya) r.push(`estrenas ${M.titulo(estreno).toLowerCase()}`);
+  if (estreno && !ya) r.push(`estrenas ${M.tuPrenda(estreno)}`);
   if ((oc.como || oc.id !== "casual") && r.length < 3) r.push(`va bien para ${oc.nombre.toLowerCase()}`);
   const t = r.slice(0, 2).join("; ");
   return t ? t.charAt(0).toUpperCase() + t.slice(1) + "." : "";
@@ -286,7 +289,7 @@ function porque(items, c, g) {
 // Cómo llevar las capas (si las hay).
 function capas(items, nec) {
   const abrigo = items.find(p => p.grupo === "abrigos");
-  if (abrigo && nec.capas) return `Para la mañana, ${M.titulo(abrigo).toLowerCase()}; al mediodía ya no hace falta.`;
+  if (abrigo && nec.capas) return `Para la mañana, ${M.tuPrenda(abrigo)}; al mediodía ya no hace falta.`;
   return "";
 }
 
@@ -294,7 +297,7 @@ function capas(items, nec) {
 // Lo que se le manda (sin notas, talla, precio ni fotos; sin lo que está para
 // lavar ni lo que ya no tienes).
 const roperoParaIA = ropero => (ropero || []).filter(p => p.estado === "activa").map(p => ({
-  id: p.id, grupo: p.grupo, tipo: p.tipo, colores: p.colores.map(x => x.id), estampado: p.estampado, tela: p.tela, corte: p.corte || "", manga: p.manga || "",
+  id: p.id, nombre: M.titulo(p), grupo: p.grupo, tipo: p.tipo, colores: p.colores.map(x => x.id), estampado: p.estampado, tela: p.tela, corte: p.corte || "", manga: p.manga || "",
   estilo: p.estilo.slice(), clima: p.clima.slice(), formalidad: p.formalidad, marca: p.marca, lavar: false
 }));
 // Lo que te pusiste en los últimos días (para no repetir).
