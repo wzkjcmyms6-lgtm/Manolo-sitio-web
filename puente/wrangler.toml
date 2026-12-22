@@ -14,6 +14,15 @@ ORIGENES = "https://wzkjcmyms6-lgtm.github.io"
 binding = "GASTO"
 id = "b8e6711c3f51447ea2543e9130d275be"
 
+# Las fotos de la ropa (D-179): modelos de imágenes (cupo gratis de cada día) y
+# quitar el fondo (5.000 gratis por mes). En el plan gratis, al pasarse da
+# error: nunca cobra.
+[ai]
+binding = "AI"
+
+[images]
+binding = "IMAGES"
+
 # Sin tareas programadas (la prueba de Pinterest del 2026-11-26, D-168, ya se quitó).
 [triggers]
 crons = []

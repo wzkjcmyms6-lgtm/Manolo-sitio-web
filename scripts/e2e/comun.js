@@ -157,4 +157,23 @@ function auditarContraste() {
   return malos;
 }
 
-module.exports = { chromium, servidor, abrir, ok, captura, terminar, auditarContraste, sumarFallo: () => fallos++ };
+// Una imagen PNG con transparencia, hecha a mano (para un puente de mentira que
+// devuelve prendas recortadas): color(x, y) → [r, g, b, a].
+function png(ancho, alto, color) {
+  const zlib = require("zlib");
+  const crudo = Buffer.alloc((ancho * 4 + 1) * alto);
+  for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) crudo.set(color(x, y), y * (ancho * 4 + 1) + 1 + x * 4);
+  const parte = (tipo, datos) => {
+    const b = Buffer.alloc(datos.length + 12);
+    b.writeUInt32BE(datos.length, 0);
+    b.write(tipo, 4, "latin1");
+    datos.copy(b, 8);
+    b.writeUInt32BE(zlib.crc32(b.subarray(4, datos.length + 8)), datos.length + 8);
+    return b;
+  };
+  const cab = Buffer.alloc(13);
+  cab.writeUInt32BE(ancho, 0); cab.writeUInt32BE(alto, 4); cab.set([8, 6, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), parte("IHDR", cab), parte("IDAT", zlib.deflateSync(crudo)), parte("IEND", Buffer.alloc(0))]);
+}
+
+module.exports = { png, chromium, servidor, abrir, ok, captura, terminar, auditarContraste, sumarFallo: () => fallos++ };

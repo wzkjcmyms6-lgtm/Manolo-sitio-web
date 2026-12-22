@@ -7,10 +7,12 @@
 // pasa a la siguiente foto. Editar usa el mismo formulario. "Lo compré" (de
 // la lista de deseos, D-150): con foto o sin foto, el formulario ya viene con
 // lo que querías y la fecha de hoy; al guardar, avisa (para marcarlo comprado).
+// Mientras lo revisas, la foto queda sin fondo y como de tienda (D-179,
+// js/ropa-foto.js); si guardas antes, se termina sola.
 (function () {
 "use strict";
 const M = window.RopaMotor, D = window.RopaDatos, A = () => window.RopaApp;
-const IA = () => window.RopaIA;
+const IA = () => window.RopaIA, RF = () => window.RopaFoto;
 const iaLista = () => !!(IA() && IA().disponible());
 if (!M || !D || !window.Lectura || !document.getElementById("ro-app")) return;
 const { esc } = window.Lectura;
@@ -42,6 +44,7 @@ function coloresDe(mini) {
 let cola = [], i = 0, editando = null, datos = null, guardadas = 0, ocupado = false;
 let fotoNueva = null;   // al editar: la foto nueva (se borra si no guardas)
 let relleno = null, despues = null;   // "Lo compré": lo que ya viene puesto y qué hacer al guardar
+let cancelar = null;   // qué hacer si se cierra sin guardar (nueva(), D-180)
 const vacio = () => ({ grupo: "arriba", tipo: "", colores: [], estampado: "liso", tela: "", corte: "", manga: "", estilo: [], clima: [], formalidad: null, marca: "", talla: "", precio: "", compra: "", notas: "", fotos: [] });
 let cambiando = null;   // el color que estás cambiando (su lugar en la lista), o null si agregas uno (D-154)
 let antes = null;   // el corte o las mangas que ya estaban elegidas al empezar el toque
@@ -54,7 +57,11 @@ const H = () => A().hoja("ro-hoja-form");
 function agregar(desde) {
   const h = A().hoja("ro-hoja-mas");
   const insp = window.RopaInsp;
-  h.mostrar("Agregar", `<h4 class="ro-mas-t">A tu ropero</h4>
+  const puesto = window.RopaPuesto;
+  h.mostrar("Agregar", `${puesto && puesto.disponible() && D.lista().length ? `<h4 class="ro-mas-t">Lo que llevas hoy</h4>
+    <div class="run-mas-opciones ro-mas-ops">
+    <button type="button" class="run-mas-op" data-ro-puesto><span class="icon" data-icon="sparkle"></span><span><b>¿Qué llevo puesto?</b><small>Sácate una foto y anoto tus prendas</small></span></button></div>` : ""}
+    <h4 class="ro-mas-t">A tu ropero</h4>
     <div class="run-mas-opciones ro-mas-ops">
     <label class="run-mas-op ro-mas-foto"><span class="icon" data-icon="camera"></span><span><b>Sacar o elegir fotos</b><small>Una prenda por foto; puedes elegir varias a la vez</small></span>
       <input type="file" accept="image/*" multiple class="lug-oculto" data-ro-fotos aria-label="Sacar o elegir fotos de tus prendas"></label>
@@ -78,6 +85,7 @@ function agregar(desde) {
   };
   h.el.onclick = e => {
     if (e.target.closest("[data-ro-sinfoto]")) { h.cerrar(); setTimeout(() => empezar([]), 230); }
+    else if (e.target.closest("[data-ro-puesto]")) { h.cerrar(); setTimeout(() => puesto.abrir(desde), 230); }
     else if (e.target.closest("[data-rin-link]")) { h.cerrar(); setTimeout(() => insp.pegarLink(desde), 230); }
   };
 }
@@ -91,7 +99,7 @@ document.addEventListener("click", e => {
 function empezar(archivos, prefill, alGuardar) {
   cola = archivos.map(archivo => ({ archivo, reg: null, colores: null }));
   i = 0; editando = null; guardadas = 0;
-  relleno = prefill || null; despues = alGuardar || null;
+  relleno = prefill || null; despues = alGuardar || null; cancelar = null;
   abrirActual();
 }
 // "Lo compré": a tu ropero, con o sin foto. prefill: { grupo, tipo, colores
@@ -117,6 +125,30 @@ function comprar(prefill, alGuardar, desde) {
   };
   h.el.onclick = e => { if (e.target.closest("[data-ro-sinfoto]")) { h.cerrar(); setTimeout(() => empezar([], datosDe(), alGuardar), 230); } };
 }
+// Una que la IA vio puesta y no está en tu ropero ("¿Qué llevo puesto?", D-180):
+// con foto o sin foto, con lo que se vio ya puesto. alGuardar(id) o, si no la
+// guardas, alCancelar().
+function nueva(prefill, alGuardar, alCancelar) {
+  const h = A().hoja("ro-hoja-mas");
+  let eligio = false;
+  h.mostrar("Agregarla a tu ropero", `<p class="rd-nota ro-compre-nota">Sácale una foto a la prenda sola o guárdala sin foto (la pones después).</p>
+    <div class="run-mas-opciones ro-mas-ops">
+    <label class="run-mas-op ro-mas-foto"><span class="icon" data-icon="camera"></span><span><b>Sacar o elegir la foto</b><small>La prenda sola, sobre un fondo liso</small></span>
+      <input type="file" accept="image/*" class="lug-oculto" data-ro-fotos aria-label="Sacar o elegir la foto de la prenda"></label>
+    <button type="button" class="run-mas-op" data-ro-sinfoto><span class="icon" data-icon="edit"></span><span><b>Sin foto</b><small>Solo los datos</small></span></button>
+  </div>`);
+  h.volver = null;
+  h.alCerrar = () => { if (!eligio) alCancelar(); };
+  const seguir = archivos => { eligio = true; h.cerrar(); setTimeout(() => { empezar(archivos, prefill, alGuardar); cancelar = alCancelar; }, 230); };
+  h.el.onchange = e => {
+    const inp = e.target.closest("[data-ro-fotos]");
+    if (!inp || !inp.files || !inp.files.length) return;
+    const archivos = [...inp.files].filter(f => /^image\//.test(f.type || "image/")).slice(0, 1);
+    inp.value = "";
+    if (archivos.length) seguir(archivos);
+  };
+  h.el.onclick = e => { if (e.target.closest("[data-ro-sinfoto]")) seguir([]); };
+}
 // Prepara la foto i (achicar y guardar en el teléfono como borrador), su color
 // y, si la IA está conectada, le pide que la describa (sin esperar).
 function preparar(x) {
@@ -135,12 +167,23 @@ function preparar(x) {
           // Abriste Manolo sin internet: la IA lo avisa (D-152).
           x.iaSinInternet = true;
         }
+        if (x.reg && !x.fotos) empezarFotos(x);
+        if (x.iaPromesa && x.darDatos) x.iaPromesa.then(() => { if (x.ia) x.darDatos(desdeIA(x.ia)); });
         return x;
       })
       .catch(err => { console.warn("Ropa: foto", err); x.error = (err && err.message) || "No pude leer esa foto."; return x; });
   }
   return x.preparando;
 }
+// La foto sin fondo y como de tienda (D-179): empieza ya. Qué prenda es lo dice
+// la IA o, si no puede, tú al guardar (darDatos).
+function empezarFotos(x) {
+  if (!RF()) return;
+  const datosDe = new Promise(res => { x.darDatos = res; });
+  x.fotos = RF().empezar(x.reg, datosDe);
+  if (x.fotos) x.fotos.alCambiar = () => { if (trabajo() === x.fotos) pintarFoto(); };
+}
+const trabajo = () => (editando ? fotoNueva && fotoNueva.fotos : cola[i] && cola[i].fotos) || null;
 // Lo que dijo la IA → los campos del formulario.
 function desdeIA(p) {
   const o = { grupo: p.grupo, tipo: p.tipo, estampado: p.estampado || "liso", tela: M.mayus(p.tela), corte: p.corte || "", manga: p.manga || "",
@@ -189,9 +232,18 @@ const titulo = () => (editando ? "Editar prenda" : cola.length > 1 ? `Prenda ${i
 // borran del teléfono.
 function descartarBorradores() {
   if (!D.Fotos) return;
-  if (editando) { if (fotoNueva && !fotoNueva.guardada) D.Fotos.borrar(fotoNueva.id).catch(() => {}); fotoNueva = null; return; }
-  cola.slice(i).forEach(x => { if (x.reg && !x.guardada) D.Fotos.borrar(x.reg.id).catch(() => {}); });
+  if (editando) { if (fotoNueva && !fotoNueva.guardada) borrarNueva(fotoNueva); fotoNueva = null; return; }
+  cola.slice(i).forEach(x => { if (x.reg && !x.guardada) borrarNueva(x); });
   cola = [];
+  const c = cancelar;
+  cancelar = null;
+  if (c) c();
+}
+
+// Una foto que no se guardó, con las que se hicieron de ella.
+function borrarNueva(x) {
+  D.Fotos.borrar(x.id || x.reg.id).catch(() => {});
+  if (x.fotos && RF()) RF().descartar(x.fotos);
 }
 
 // ---------- El formulario ----------
@@ -227,7 +279,7 @@ function formulario() {
   const av = d.iaAviso;
   const deFoto = x && x.colores && x.colores.length && !editando && !av;
   const html = `<form class="ro-form" novalidate>
-    ${foto ? `<div class="ro-form-foto"><img src="${esc(foto.mini)}" data-foto="${esc(foto.id)}" alt="La foto de la prenda"></div>` : ""}
+    ${foto ? `<div class="ro-form-foto${foto.cual ? " is-limpia" : ""}${foto.fondo ? " is-clara" : ""}"><img src="${esc(foto.mini)}" data-foto="${esc(foto.id)}" alt="La foto de la prenda"></div><div class="rft-form" data-ro-foto-estado></div>` : ""}
     ${x && x.error ? `<p class="lib-error">${esc(x.error)} Puedes guardarla sin foto o saltarla.</p>` : ""}
     ${av ? `<p class="ro-ia-aviso" role="status">${icono("sparkle")}Lo llenó la IA: revísalo antes de guardar.</p>` : ""}
     ${av && av.varias ? `<p class="ro-ia-ojo">En la foto hay varias prendas: la IA describió la principal. Mejor una prenda por foto.</p>` : ""}
@@ -268,13 +320,28 @@ function formulario() {
   const panel = h.el.querySelector(".budget-sheet-panel");
   if (panel) panel.scrollTop = 0;
   const img = h.el.querySelector("img[data-foto]");
-  if (img && D.Fotos) D.Fotos.url(img.dataset.foto).then(u => { if (u && img.isConnected) img.src = u; });
+  if (img && D.Fotos) D.Fotos.url(img.dataset.foto).then(u => { if (u && img.isConnected && img.dataset.foto === foto.id) img.src = u; });
+  pintarFoto();
   h.el.onchange = alCambiar;
   h.el.oninput = e => { if (e.target.name === "tipoOtro") quitarError("tipo"); };
   h.el.onclick = alClic;
   h.el.onpointerdown = e => { const r = quitable(e.target); antes = r && r.checked ? r : null; };
   h.el.onpointercancel = () => { antes = null; };   // el dedo se arrastró para desplazar: no fue un toque
   h.el.onsubmit = e => { e.preventDefault(); guardar(); };
+}
+// La foto del formulario y cómo va la de tienda (D-179), sin tocar lo demás.
+function pintarFoto() {
+  const f = form(), caja = f && f.querySelector(".ro-form-foto"), est = f && f.querySelector("[data-ro-foto-estado]"), t = trabajo();
+  if (!caja || !est || !t) return;
+  const v = RF().formHTML(t), foto = v.foto || datos.fotos[0], img = caja.querySelector("img");
+  est.innerHTML = v.html;
+  caja.classList.toggle("is-limpia", !!v.foto);
+  caja.classList.toggle("is-clara", !!(v.foto && v.foto.fondo));
+  if (img && img.dataset.foto !== foto.id) {
+    img.dataset.foto = foto.id;
+    img.src = foto.mini;
+    D.Fotos.url(foto.id).then(u => { if (u && img.isConnected && img.dataset.foto === foto.id) img.src = u; });
+  }
 }
 function form() { return H().el.querySelector(".ro-form"); }
 function quitarError(campo) { const m = form() && form().querySelector(`[data-err="${campo}"]`); if (m) { m.hidden = true; m.textContent = ""; } }
@@ -312,6 +379,9 @@ function alCambiar(e) {
     leer();
     pintarCortes();
     quitarError("tipo");
+    // Ya se sabe qué prenda es (si la IA no pudo): se puede planchar.
+    const x = editando ? fotoNueva : cola[i];
+    if (x && x.darDatos && datos.tipo) x.darDatos(Object.assign({}, datos));
   } else if (t.name === "formalidad") {
     const s = form().querySelector("[data-ro-formal-t]");
     if (s) s.textContent = M.FORMALIDAD[Number(t.value)] || "";
@@ -364,6 +434,14 @@ function cerrarPaleta(foco) {
 }
 const chip = k => `[data-ro-color-cambiar="${k}"]`;
 function alClic(e) {
+  const queda = e.target.closest("[data-rft-queda]");
+  if (queda) {
+    trabajo().cual = queda.dataset.rftQueda;
+    pintarFoto();
+    const b = form().querySelector(".rft-cual .is-sel");
+    if (b) b.focus({ preventScroll: true });
+    return;
+  }
   const q = e.target.closest("[data-ro-quitar]");
   if (q) { datos.colores = datos.colores.filter(c => c.id !== q.dataset.roQuitar); cerrarPaleta(datos.colores.length ? chip(0) : "[data-ro-paleta]"); return; }
   const cam = e.target.closest("[data-ro-color-cambiar]");
@@ -403,7 +481,7 @@ function alClic(e) {
   }
   if (e.target.closest("[data-ro-saltar]")) {
     const x = cola[i];
-    if (x && x.reg && D.Fotos) D.Fotos.borrar(x.reg.id).catch(() => {});
+    if (x && x.reg && D.Fotos) borrarNueva(x);
     if (x) x.guardada = true;   // ya no hay que borrarla al cerrar
     siguiente();
   }
@@ -424,20 +502,29 @@ function guardar() {
   if (errores.length) { mostrarErrores(errores); return; }
   ocupado = true;
   const x = cola[i];
-  const anteriores = editando ? (D.una(editando) || { fotos: [] }).fotos.map(f => f.id) : [];
-  D.guardar(editando, d).then(id => {
+  const anteriores = editando && D.una(editando) ? M.idsFotos(D.una(editando)) : [];
+  // Sus fotos sin fondo y de tienda (D-179): si ya están, van con la prenda; si
+  // no, se ponen solas cuando terminen. Si cambiaste la foto, las de antes no van.
+  const t = trabajo(), g = Object.assign({}, d), listas = !!(t && t.listo && t.resultado);
+  if (t) (x || fotoNueva).darDatos(g);
+  if (listas) Object.assign(g, window.RopaFotoMotor.poner({ fotos: d.fotos, versiones: {} }, t.resultado, t.cual));
+  else if (editando && fotoNueva) g.versiones = null;
+  const quedan = new Set(g.fotos.concat(Object.values(g.versiones || {})).map(f => f.id));
+  D.guardar(editando, g).then(id => {
+    if (t && !listas) RF().alGuardar(t, id);
     if (x) x.guardada = true;
-    if (fotoNueva && d.fotos.some(f => f.id === fotoNueva.id)) fotoNueva.guardada = true;
+    if (fotoNueva && quedan.has(fotoNueva.id)) fotoNueva.guardada = true;
     guardadas++;
-    // Al cambiar la foto, la vieja se borra del teléfono.
-    if (editando && D.Fotos) anteriores.filter(fid => !d.fotos.some(f => f.id === fid)).forEach(fid => D.Fotos.borrar(fid).catch(() => {}));
+    // Al cambiar la foto, las de antes se borran del teléfono.
+    if (editando && fotoNueva && D.Fotos) anteriores.filter(fid => !quedan.has(fid)).forEach(fid => D.Fotos.borrar(fid).catch(() => {}));
     ocupado = false;
-    const nombre = M.titulo(M.normalizar(id, d));
+    const nombre = M.titulo(M.normalizar(id, g));
     if (editando) { H().cerrar(); A().aviso(`Listo: ${nombre} quedó guardada.`); return; }
     if (i < cola.length - 1) { A().aviso(`Listo: ${nombre}.`); siguiente(); return; }
+    cancelar = null;
     H().cerrar();
     A().aviso(guardadas > 1 ? `Listo: ${guardadas} prendas nuevas en tu ropero.` : `Listo: ${nombre} está en tu ropero.`);
-    if (despues) { const f = despues; despues = null; relleno = null; f(id, d); }
+    if (despues) { const f = despues; despues = null; relleno = null; f(id, g); }
   }).catch(e2 => { ocupado = false; A().fallo(e2); });
 }
 function siguiente() {
@@ -452,8 +539,10 @@ function cambiarFoto(archivo) {
     .then(reg => D.Fotos.guardar(reg).then(() => reg, () => reg))
     .then(reg => coloresDe(reg.mini).then(c => ({ reg, c })))
     .then(({ reg, c }) => {
-      if (fotoNueva && !fotoNueva.guardada) D.Fotos.borrar(fotoNueva.id).catch(() => {});
-      fotoNueva = { id: reg.id, guardada: false };
+      if (fotoNueva && !fotoNueva.guardada) borrarNueva(fotoNueva);
+      fotoNueva = { id: reg.id, reg, guardada: false };
+      empezarFotos(fotoNueva);
+      if (fotoNueva.darDatos && datos.tipo) fotoNueva.darDatos(Object.assign({}, datos));
       datos.fotos = [{ id: reg.id, mini: reg.mini, ancho: reg.ancho, alto: reg.alto }];
       if (!datos.colores.length && c.length) datos.colores = c.map(x => ({ id: x.id, peso: x.peso }));
       formulario();
@@ -482,5 +571,5 @@ function editar(id, desde, ia, o) {
   }, 300);
 }
 
-window.RopaForm = { agregar, editar, comprar, coloresDe };
+window.RopaForm = { agregar, editar, comprar, nueva, coloresDe };
 })();

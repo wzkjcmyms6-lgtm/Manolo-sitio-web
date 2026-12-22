@@ -56,6 +56,7 @@ const leer = id => operar("readonly", s => s.get(id)).then(r => r || null);
 const borrar = id => operar("readwrite", s => s.delete(id));
 const deGrupo = grupoId => operar("readonly", s => s.index(CAMPO).getAll(grupoId)).then(r => r || []);
 const todas = () => operar("readonly", s => s.getAll()).then(r => r || []);
+const ids = () => operar("readonly", s => s.getAllKeys()).then(r => r || []);   // cuáles hay, sin abrirlas
 // Pasa fotos del borrador a su lugar (al guardar el formulario).
 function mover(ids, grupoId) {
   return Promise.all((ids || []).map(id => leer(id).then(r => (r && r[CAMPO] !== grupoId ? guardar(Object.assign(r, { [CAMPO]: grupoId })) : null))));
@@ -102,7 +103,7 @@ function url(id, cual) {
 }
 function liberar() { urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); }
 
-return { guardar, leer, borrar, deGrupo, todas, mover, preparar, agregar, url, liberar, aDataUrl, deDataUrl, medidas, MAX_LADO, CALIDAD, CAMPO };
+return { guardar, leer, borrar, deGrupo, todas, ids, mover, preparar, agregar, url, liberar, aDataUrl, deDataUrl, medidas, MAX_LADO, CALIDAD, CAMPO };
 }
 
 // ---- Achicar la foto (lienzo): igual para todas las bases ----

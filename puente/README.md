@@ -22,8 +22,10 @@ outfit tuyo: veredicto y 0 a 2 cambios por prendas tuyas de la misma parte) y
 calcula la app —`h1`, `h2`…— sin cambiarlos, sugiere prendas y dice qué no
 comprar y qué dejar); Perfumes (D-170): `/perfume` (busca en internet los
 datos de un perfume por su nombre y trae la foto del frasco); "Tu año"
-(D-174): `/libro` (tu año como un libro, solo con cifras); Pinterest (solo
-lectura, sin la IA):
+(D-174): `/libro` (tu año como un libro, solo con cifras); `/puesto` (D-180:
+con una foto tuya, qué prendas de tu ropero llevas); las fotos de la ropa, con
+el cupo gratis de Cloudflare (D-179; no gastan del tope): `POST /recortar` y
+`/tienda`; Pinterest (solo lectura, sin la IA):
 `POST /pinterest/tablero`, `/pinterest/pin`, `/pinterest/imagen`. `/quien`
 dice la versión del puente (3: con outfits; 4: `/describir` también dice el
 corte y las mangas de la prenda, D-154; 5: el estilista, D-157; 6: en
@@ -31,8 +33,41 @@ corte y las mangas de la prenda, D-154; 5: el estilista, D-157; 6: en
 D-159; 7: los latidos, D-162; 8: Pinterest con cara de navegador, D-168; 9:
 los datos de un perfume, D-170; 10: la foto del frasco, solo la de ese
 perfume y revisada, D-171; 11: los perfumes parecidos con una frase, D-172;
-12: tu año como un libro, D-174); la app usa lo nuevo solo si el puente lo
-tiene.
+12: tu año como un libro, D-174; 13: las fotos de la ropa, D-179, y qué llevas
+puesto, D-180); la app usa lo nuevo solo si el puente lo tiene.
+
+**Las fotos de la ropa (versión 13, D-179).** Con dos cosas de la cuenta de
+Cloudflare del dueño, en el plan gratis (al pasarse da error: nunca cobra).
+`[images]` y `[ai]` en `wrangler.toml`; no hace falta la clave de Claude.
+- `POST /recortar`: el cuerpo es la foto tal cual (jpeg, png o webp, hasta 6
+  MB) y vuelve la prenda sola, webp con transparencia (`segment:
+  "foreground"`). 5.000 por mes gratis; al pasarse, 429 `cupo-fondo`. La foto
+  pasa de largo, sin decodificarla (el plan gratis da 10 ms de CPU).
+- `POST /tienda`: un formulario (`multipart`) con `prenda` (JSON: grupo, tipo,
+  colores, estampado, corte, manga, `clara`, `calidad`, `semilla`) y de 1 a 3
+  `foto` (de menos de 512 px: la prenda recortada, entera y dos de cerca). El
+  pedido al modelo va en inglés (`textoTienda`). Modelos: FLUX.2 klein 4B
+  (`rapida`) y 9B (`mejor`); si el filtro de uno la rechaza (3030; no gasta),
+  prueba con el otro y, si tampoco, una vez más con otra semilla (422
+  `filtro`). A lo que sale se le quita el fondo: vuelve webp con
+  transparencia, y en `X-Calidad` y `X-Quedan`, con cuál se hizo y cuántas
+  quedan.
+- **El cupo**: 10.000 "neuronas" por día (vuelve a las 00:00 UTC, las 20:00 de
+  Bolivia). Medido el 2026-12-22 con tres fotos y salida de 1024 × 1024: 120 la
+  rápida, 1.500 la mejor (a 768 px cuesta lo mismo). La cuenta del día va en
+  KV (`neuronas:AAAA-MM-DD`, se borra sola); si Cloudflare dice que se acabó
+  (3036), 429 `cupo` con `vuelve`. `/quien` y `/gasto` dicen lo que queda
+  (`fotos: { mejores, rapidas, vuelve }`).
+
+**¿Qué llevo puesto? (versión 13, D-180).** `POST /puesto` con `{ imagen, tipo,
+ropero, laminas: [{ imagen, tipo, ids }] }`: tu foto, tu ropero (como en los
+outfits) y hojas con la foto chiquita de cada prenda, numeradas (hasta 8; en
+`ids`, qué prenda es cada número). El ropero y las láminas van primero y en
+caché; tu foto, al final. Esfuerzo medio. La IA contesta con referencias (p1,
+p2…): `{ hayPersona, prendas: [{ grupo, tipo, colores, id, seguro: alto | medio
+| bajo, otras: [ids] }], nota, gasto, costo }`, cada prenda una sola vez, hasta
+8. Sus instrucciones: mirar solo la ropa y no decir nada de la persona. Unos 3
+a 5 centavos.
 
 **Tu año como un libro (versión 12, D-174).** `POST /libro` con `{ anio,
 completo, cifras, etapas: [{ nombre, cifras }], tipo }`: solo cifras ("996 km

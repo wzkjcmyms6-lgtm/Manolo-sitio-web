@@ -64,7 +64,8 @@ const NEUTRAS = new Set(["bg", "bg-soft", "surface", "surface-raised", "border",
 // Dibujos (cuerpo, insignias): se ven igual en los dos modos.
 // También la escena del personaje de Hábitos (cielo de día o de noche): en
 // el modo claro queda como "isla oscura" (scripts/tema-claro-manual.css).
-const DIBUJOS = /\.figura\b|\.mz\b|\.mz-|insignia|tema-muestra|\.hb-(personaje|escena|capa|pj|anillo)/;
+// Y el catálogo de Ropa (D-179): una hoja blanca, con las fotos sobre blanco.
+const DIBUJOS = /\.figura\b|\.mz\b|\.mz-|insignia|tema-muestra|\.hb-(personaje|escena|capa|pj|anillo)|\.ro-cat\b|\.ro-cat-|\.is-limpia/;
 // Fondos que oscurecen lo de atrás (al abrir una hoja): siguen oscuros, más suaves.
 const VELOS = /overlay|modal|scrim|backdrop|velo/;
 const TRAZO = [214, 208, 196];

@@ -16,6 +16,12 @@
 // Y "Tu año como un libro" (D-174, puente versión 12): libroDelAnio() (¿se
 // puede?) y escribirLibro(cifras) → { libro, costo } (la IA solo recibe
 // cifras del año: nada de nombres, títulos ni montos).
+// Las fotos de la ropa (D-179, puente versión 13, con el cupo gratis de
+// Cloudflare: no gastan del tope): fotos() (¿se puede?), recortar(blob) → la
+// prenda sin fondo (Blob con transparencia) y tienda(fotos, prenda) → { blob,
+// calidad, quedan }: la prenda planchada, como en una tienda.
+// "¿Qué llevo puesto?" (D-180, versión 13): quePuse() (¿se puede?) y
+// puesto(datos) → qué prendas de tu ropero llevas en esa foto.
 (function () {
 "use strict";
 // La dirección del puente (instalado en la cuenta de Cloudflare del dueño,
@@ -37,26 +43,30 @@ function error(codigo, mensaje, extra) { const e = new Error(mensaje); e.codigo 
 // iPhone corta un pedido si no le llega nada en 60 segundos); al final, el
 // JSON, y si no se pudo, { error, mensaje } adentro. El puente de antes no lo
 // mira y contesta como siempre.
-const CON_IA = ["/describir", "/inspiracion", "/look", "/estilo", "/outfits", "/charla", "/opinar", "/opinion", "/perfume", "/libro"];
-// comoBlob: la respuesta es una imagen (Pinterest), no JSON.
+const CON_IA = ["/describir", "/inspiracion", "/look", "/estilo", "/outfits", "/charla", "/opinar", "/opinion", "/perfume", "/libro", "/puesto"];
+// comoBlob: la respuesta es una imagen (Pinterest, las fotos de la ropa), no
+// JSON; "todo": la respuesta entera (con sus encabezados). cuerpo: datos (van
+// como JSON), o una foto (Blob) o un formulario con fotos (FormData), tal cual.
 async function pedir(ruta, cuerpo, comoBlob) {
   const base = puente();
   if (!base) throw error("sin-puente", "La IA todavía no está conectada.");
   if (navigator.onLine === false) throw error("sin-internet", "Para esto hace falta internet.");
   if (typeof currentUser === "undefined" || !currentUser || !currentUser.getIdToken) throw error("sesion", "Vuelve a iniciar sesión en Manolo.");
   const token = await currentUser.getIdToken();
+  const crudo = cuerpo instanceof Blob || cuerpo instanceof FormData;
+  const tipo = !cuerpo || cuerpo instanceof FormData ? {} : { "Content-Type": crudo ? cuerpo.type : "application/json" };
   let r;
   try {
     r = await fetch(base.replace(/\/+$/, "") + ruta + (CON_IA.includes(ruta) ? "?latidos=1" : ""), {
       method: cuerpo ? "POST" : "GET",
-      headers: Object.assign({ Authorization: `Bearer ${token}` }, cuerpo ? { "Content-Type": "application/json" } : {}),
-      body: cuerpo ? JSON.stringify(cuerpo) : undefined
+      headers: Object.assign({ Authorization: `Bearer ${token}` }, tipo),
+      body: crudo ? cuerpo : cuerpo ? JSON.stringify(cuerpo) : undefined
     });
   } catch (e) { throw error("red", "No pude conectarme. Revisa tu conexión."); }
   if (comoBlob && r.ok) {
     const b = await r.blob();
-    if (!/^image\//.test(b.type)) throw error("imagen", "No pude traer esa imagen de Pinterest.");
-    return b;
+    if (!/^image\//.test(b.type)) throw error("imagen", crudo ? "No salió la foto. Intenta de nuevo." : "No pude traer esa imagen de Pinterest.");
+    return comoBlob === "todo" ? { blob: b, headers: r.headers } : b;
   }
   const j = await r.json().catch(() => null);
   if (j && j.gasto && estado) { estado.gasto = j.gasto; avisar(); }
@@ -147,9 +157,37 @@ const perfume = datos => pedir("/perfume", datos);
 // "Tu año como un libro" (D-174).
 const libroDelAnio = () => !!(disponible() && version() >= 12);
 const escribirLibro = cifras => pedir("/libro", cifras);
+// ---- Las fotos de la ropa (D-179) ----
+// Con los modelos de la cuenta de Cloudflare: no necesitan la clave de la IA.
+const fotos = () => !!(puente() && estado && estado.permitido && version() >= 13 && estado.fotos);
+// Cuántas quedan gratis hoy: { mejores, rapidas, vuelve }; si ya volvió el cupo
+// (a las 20:00) con Manolo abierto, el del día completo.
+const cupoFotos = () => {
+  const f = estado && estado.fotos;
+  return f && f.vuelve && Date.parse(f.vuelve) <= Date.now() ? { mejores: 6, rapidas: 83, vuelve: "" } : f || null;
+};
+const recortar = blob => pedir("/recortar", blob, true);
+// fotosDe: hasta 3 Blob (la prenda entera y dos de cerca); prenda: { grupo,
+// tipo, colores [id], estampado, corte, manga, clara, calidad, semilla }.
+async function tienda(fotosDe, prenda) {
+  const f = new FormData();
+  f.append("prenda", JSON.stringify(prenda));
+  fotosDe.forEach((b, i) => f.append("foto", b, `foto${i}.jpg`));
+  const { blob, headers } = await pedir("/tienda", f, "todo").catch(e => {
+    if (e && e.codigo === "cupo" && estado && estado.fotos) { estado.fotos = Object.assign({}, estado.fotos, { mejores: 0, rapidas: 0 }); avisar(); }
+    throw e;
+  });
+  let quedan = null;
+  try { quedan = JSON.parse(headers.get("X-Quedan") || "null"); } catch (e) { quedan = null; }
+  if (quedan && estado && estado.fotos) Object.assign(estado.fotos, quedan);
+  return { blob, calidad: headers.get("X-Calidad") || "", quedan };
+}
+// "¿Qué llevo puesto?" (D-180): tu foto, tu ropero y sus láminas.
+const quePuse = () => !!(disponible() && version() >= 13);
+const puesto = datos => pedir("/puesto", datos);
 const gasto = () => pedir("/gasto").then(j => j.gasto);
 const tope = usd => pedir("/tope", { tope: usd }).then(j => j.gasto);
 
 if (typeof onAuthReady === "function") onAuthReady(() => { quien(); });
-window.RopaIA = { puente, quien, disponible, pinterest, version, describir, analizar, look, estilo, tablero, pin, imagen, outfits, estilista, charla, opinar, opinion, perfumes, perfume, libroDelAnio, escribirLibro, gasto, tope, alCambiar: fn => { oyentes.push(fn); }, estado: () => estado, fallo: () => fallo, sinInternet };
+window.RopaIA = { puente, quien, disponible, pinterest, version, describir, analizar, look, estilo, tablero, pin, imagen, outfits, estilista, charla, opinar, opinion, perfumes, perfume, libroDelAnio, escribirLibro, fotos, cupoFotos, recortar, tienda, quePuse, puesto, aBase64, gasto, tope, alCambiar: fn => { oyentes.push(fn); }, estado: () => estado, fallo: () => fallo, sinInternet };
 })();

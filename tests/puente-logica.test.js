@@ -679,3 +679,117 @@ test("tu año como un libro: solo cifras (sin montos, títulos ni nombres), el e
   assert.equal(L.limpiarLibro({ capitulos: [{ texto: "a" }, { texto: "b" }] }, 1).capitulos.length, 1, "no más capítulos que etapas");
 });
 
+// ---- La foto de tienda (D-179) ----
+test("foto de tienda: el cupo gratis de cada día (la mejor, la rápida o nada) y cuándo vuelve", async () => {
+  const L = await cargar();
+  assert.equal(L.calidadTienda("mejor", 0), "mejor");
+  assert.equal(L.calidadTienda("mejor", L.CUPO_DIA - L.NEURONAS.mejor), "mejor", "justo alcanza");
+  assert.equal(L.calidadTienda("mejor", L.CUPO_DIA - L.NEURONAS.mejor + 1), "rapida", "si no alcanza para la mejor, la rápida");
+  assert.equal(L.calidadTienda("rapida", 0), "rapida");
+  assert.equal(L.calidadTienda("rapida", L.CUPO_DIA), "", "sin cupo, nada");
+  assert.equal(L.calidadTienda("mejor", null), "mejor", "sin cuenta todavía");
+  assert.deepEqual(L.quedanTienda(0), { mejores: 6, rapidas: 83 });
+  assert.deepEqual(L.quedanTienda(99999), { mejores: 0, rapidas: 0 });
+  const ms = Date.parse("2026-12-22T03:30:00Z");   // las 23:30 del 21 en Bolivia
+  assert.equal(L.diaUtc(ms), "2026-12-22");
+  assert.equal(L.vuelveCupo(ms), "2026-12-23T00:00:00.000Z", "las 20:00 de Bolivia");
+  assert.equal(L.vuelveCupo(Date.parse("2026-12-31T23:59:59Z")), "2027-01-01T00:00:00.000Z");
+});
+
+test("foto de tienda: lo que llega se limpia y el pedido dice qué prenda es, sin inventarle nada", async () => {
+  const L = await cargar();
+  const p = L.entradaTienda({ grupo: "arriba", tipo: "Polera", colores: ["blanco", "verde", "neón"], estampado: "logo", manga: "corta", corte: "regular", clara: true, calidad: "mejor", semilla: 12, nombre: "Mi polera", id: "p_1", notas: "secreta" });
+  assert.deepEqual(p, { grupo: "arriba", tipo: "Polera", colores: ["blanco", "verde"], estampado: "logo", corte: "regular", manga: "corta", clara: true, calidad: "mejor", semilla: 12 });
+  const t = L.textoTienda(p, 3);
+  assert.match(t, /^Online store catalog photo of one single garment: white short-sleeve t-shirt\./);
+  assert.match(t, /image 0 shows it whole; the others are close-ups/);
+  assert.match(t, /same colors \(white, green\).*do not add, remove or redesign anything/);
+  assert.match(t, /medium gray background/, "lo claro va sobre gris, para que se note el borde");
+  assert.match(t, /no person, no mannequin/);
+  assert.ok(!/Mi polera|secreta|p_1/.test(t), "ni el nombre ni las notas");
+  const jean = L.textoTienda(L.entradaTienda({ grupo: "abajo", tipo: "Jean", colores: ["gris-oscuro"], corte: "pitillo", manga: "corta" }), 1);
+  assert.match(jean, /dark gray skinny jeans\. It is exactly the one in the photo\. Keep the same color, fabric/);
+  assert.match(jean, /waistband at the top, both legs straight.*pure white background/);
+  assert.match(L.textoTienda(L.entradaTienda({ grupo: "zapatos", tipo: "Zapatillas", colores: ["blanco"] }), 3), /one pair of shoes: white sneakers/);
+  assert.match(L.textoTienda(L.entradaTienda({ grupo: "abrigos", tipo: "Chamarra", colores: ["negro"] }), 3), /sleeves straight down/);
+  assert.match(L.textoTienda(L.entradaTienda({ grupo: "abajo", tipo: 'Pantalón "cargo"', colores: [] }), 3), /garment: pants \("Pantalón cargo"\)/, "un tipo tuyo va como lo escribiste");
+  // Lo raro o vacío no rompe nada.
+  assert.deepEqual(L.entradaTienda(null), { grupo: "arriba", tipo: "", colores: [], estampado: "", corte: "", manga: "", clara: false, calidad: "rapida", semilla: 7 });
+  assert.match(L.textoTienda(L.entradaTienda("x"), 1), /garment: top\./);
+});
+
+test("foto de tienda: cada tipo y cada color de la app tiene su palabra en inglés", async () => {
+  const L = await cargar();
+  Object.entries(L.GRUPOS).forEach(([grupo, tipos]) => tipos.forEach(tipo => {
+    const t = L.textoTienda(L.entradaTienda({ grupo, tipo, colores: ["negro"] }), 1);
+    assert.ok(!t.includes(tipo) || tipo === "Leggings" || tipo === "Top" || tipo === "Parka", `${tipo}: ${t.slice(0, 90)}`);
+    assert.ok(!/undefined/.test(t), tipo);
+  }));
+  L.COLORES.forEach(c => assert.ok(!/undefined/.test(L.textoTienda(L.entradaTienda({ grupo: "arriba", tipo: "Polera", colores: [c, "negro"] }), 1)), c));
+  L.CORTES.forEach(corte => ["arriba", "abajo", "cuerpo"].forEach(grupo => assert.ok(!/undefined/.test(L.textoTienda(L.entradaTienda({ grupo, tipo: "", colores: ["negro"], corte }), 1)))));
+});
+
+test("fotos: los errores de Cloudflare, en palabras simples", async () => {
+  const L = await cargar();
+  const de = m => L.errorImagen(new Error(m)).slice(0, 2);
+  assert.deepEqual(de("3036: You have used up your daily free allocation of 10,000 neurons."), [429, "cupo"]);
+  assert.deepEqual(de("3030: Your output has been flagged. Please choose another prompt / input image combination"), [422, "filtro"]);
+  assert.deepEqual(de("3040: Capacity temporarily exceeded, please try again."), [503, "ocupada"]);
+  assert.deepEqual(de("IMAGES_TRANSFORM_ERROR 9422: ..."), [429, "cupo-fondo"]);
+  assert.deepEqual(de("otra cosa"), [502, "imagen"]);
+  assert.deepEqual(L.errorImagen(null).slice(0, 2), [502, "imagen"]);
+});
+
+// ---- "¿Qué llevo puesto?" (D-180) ----
+const ROPERO_P = [{ id: "pol", grupo: "arriba", tipo: "Polera", colores: ["blanco"] }, { id: "jean", grupo: "abajo", tipo: "Jean", colores: ["azul-jean"] }, { id: "zap", grupo: "zapatos", tipo: "Zapatillas", colores: ["blanco"], notas: "secreta" }];
+const FOTO_P = { tipo: "image/jpeg", imagen: "A".repeat(4000) };
+test("¿qué llevo puesto?: el esquema (todo obligatorio) y las instrucciones: de la persona, nada", async () => {
+  const L = await cargar();
+  const revisar = e => {
+    if (e.type === "object") { assert.equal(e.additionalProperties, false); assert.deepEqual([...e.required].sort(), Object.keys(e.properties).sort()); Object.values(e.properties).forEach(revisar); }
+    if (e.type === "array") revisar(e.items);
+    ["minItems", "maxItems", "maxLength", "minimum", "maximum"].forEach(k => assert.ok(!(k in e), k));
+  };
+  revisar(L.ESQUEMA_PUESTO);
+  const t = L.instruccionesPuesto();
+  assert.match(t, /No digas nada de la persona \(ni quién es, ni su cara, su cuerpo o su edad\)/);
+  assert.match(t, /No adivines: si ninguna es, déjala vacía/);
+  assert.ok(!/Manolo/.test(t));
+});
+
+test("¿qué llevo puesto?: lo que llega (tu foto, tu ropero y las láminas) y lo que va escrito en cada lámina", async () => {
+  const L = await cargar();
+  const e = L.entradaPuesto(Object.assign({ ropero: ROPERO_P, laminas: [Object.assign({ ids: ["pol", "no-existe", "jean"] }, FOTO_P), { ids: ["zap"], tipo: "image/gif", imagen: "x" }, Object.assign({ ids: ["otro"] }, FOTO_P)] }, FOTO_P));
+  assert.deepEqual(e.ropero.map(p => p.id), ["pol", "jean", "zap"]);
+  assert.equal(e.laminas.length, 1, "sin foto o sin prendas tuyas, fuera");
+  assert.deepEqual(e.laminas[0].ids, ["pol", null, "jean"], "cada número sigue en su lugar");
+  const { texto, refs } = L.textoRopero(e.ropero);
+  assert.ok(!/secreta|pol\b|jean·/.test(texto.replace(/azul jean/g, "")), "sin ids ni notas");
+  assert.equal(L.textoLamina(e.laminas[0], 0, refs), "Lámina 1 de mi ropero (el número de cada foto es la prenda): 1 = p1, 3 = p2.");
+  assert.equal(L.entradaPuesto(Object.assign({ ropero: [] }, FOTO_P)), null, "sin ropero, no");
+  assert.equal(L.entradaPuesto({ ropero: ROPERO_P }), null, "sin foto, no");
+  assert.equal(L.entradaPuesto(null), null);
+  const muchas = L.entradaPuesto(Object.assign({ ropero: ROPERO_P, laminas: Array.from({ length: 20 }, () => Object.assign({ ids: ["pol"] }, FOTO_P)) }, FOTO_P));
+  assert.equal(muchas.laminas.length, L.MAX_LAMINAS);
+});
+
+test("¿qué llevo puesto?: lo que contesta la IA, con tus ids y sin repetir", async () => {
+  const L = await cargar();
+  const { refs } = L.textoRopero(L.entradaPuesto(Object.assign({ ropero: ROPERO_P }, FOTO_P)).ropero);
+  const r = L.limpiarPuesto({ hayPersona: true, nota: "  No se ven\nlos zapatos ", prendas: [
+    { grupo: "arriba", tipo: "Polera", colores: ["blanco", "nada"], ref: "p1", seguro: "alto", otras: ["p1", "p3", "p2"] },
+    { grupo: "abajo", tipo: "Jean", colores: ["azul-jean"], ref: "P2", seguro: "raro", otras: ["p9"] },
+    { grupo: "abrigos", tipo: "Chamarra", colores: ["negro"], ref: "", seguro: "alto", otras: ["p3"] },
+    { grupo: "arriba", tipo: "Polera", colores: [], ref: "p1", seguro: "alto", otras: [] },
+    { grupo: "luna", tipo: "x" }] }, refs);
+  assert.equal(r.hayPersona, true);
+  assert.equal(r.nota, "No se ven los zapatos");
+  assert.deepEqual(r.prendas.map(p => p.id), ["pol", "jean", null, null], "la misma prenda va una sola vez");
+  assert.deepEqual(r.prendas.map(p => p.seguro), ["alto", "bajo", "bajo", "bajo"], "sin prenda tuya, no hay seguridad");
+  assert.deepEqual(r.prendas[0].otras, ["zap"], "sin ella misma ni la que ya va en otra");
+  assert.deepEqual(r.prendas[0].colores, ["blanco"]);
+  assert.deepEqual(r.prendas[2].otras, ["zap"]);
+  assert.equal(L.limpiarPuesto({ hayPersona: false, prendas: [{ grupo: "arriba", ref: "p1" }] }, refs).prendas.length, 0);
+  assert.deepEqual(L.limpiarPuesto(null, refs), { hayPersona: false, prendas: [], nota: "" });
+  assert.equal(L.limpiarPuesto({ hayPersona: true, prendas: Array.from({ length: 20 }, () => ({ grupo: "accesorios", tipo: "Reloj" })) }, refs).prendas.length, L.MAX_PUESTAS);
+});

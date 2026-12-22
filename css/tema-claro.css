@@ -1329,9 +1329,6 @@ html[data-modo="claro"] {
 :where(html[data-modo="claro"]) .txn-filtro-pill span {
   color: var(--muted);
 }
-:where(html[data-modo="claro"]) .txn-filtro-pill.is-limpiar {
-  color: var(--muted);
-}
 :where(html[data-modo="claro"]) .txn-filtros-cuerpo h4 {
   color: var(--muted);
 }

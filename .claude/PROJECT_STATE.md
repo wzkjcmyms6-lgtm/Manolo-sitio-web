@@ -1,6 +1,21 @@
 # Estado del proyecto
 
-Actualizado: 2026-12-21 (más emojis para las categorías de Finanzas, D-178).
+Actualizado: 2026-12-22 (Ropa como una tienda y "¿Qué llevo puesto?", D-179 y
+D-180).
+
+- **Ropa como una tienda (2026-12-22)**: el dueño mandó un video de un ropero
+  digital. Cada foto queda sin fondo y planchada, sobre blanco (gris claro si
+  la prenda es blanca), con el color corregido con el de su foto; la suya
+  siempre queda (`versiones`). Se hace con el cupo gratis de su cuenta de
+  Cloudflare (puente versión 13: `/recortar`, `/tienda`), sin gastar del tope.
+  Las nuevas, solas; las que ya tenía, con un botón en el ropero. El ropero se
+  ve como catálogo (o en tarjetas). **"¿Qué llevo puesto?"**: con una foto
+  suya, la IA dice qué prendas de su ropero lleva (`/puesto`, unos 4 centavos),
+  lo revisa y queda anotado para sus números y su calendario.
+  `js/ropa-foto-motor.js`, `js/ropa-foto.js`, `js/ropa-puesto-motor.js`,
+  `js/ropa-puesto.js`; `docs/ROPA.md`, `puente/README.md` (D-179, D-180). Falta
+  que el dueño lo pruebe en el iPhone (ahí están sus fotos). Pendiente de su
+  sí: "Personas que me inspiran".
 
 - **Más emojis para las categorías de Finanzas (2026-12-21)**: el selector
   pasó de 199 emojis en una lista a 637 en 25 temas, con buscador ("taxi",

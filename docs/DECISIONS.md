@@ -3470,3 +3470,73 @@ nada nuevo (`emoji` y `label` ya existían en cada categoría). **No se
 hizo**: un emoji para cada sección (las secciones tienen color, no emoji);
 emojis más nuevos que Emoji 14 (no todos los iPhone los muestran). Pruebas:
 `finanzas-emojis` 12 (nuevas), E2E `categorias-emojis` 67 (nueva).
+
+**D-179 (2026-12-22) · Ropa: las fotos sin fondo y como de tienda, y el
+ropero como catálogo.** Pedidos del dueño: "que las imágenes que suba no
+tengan fondo … todo con un fondo blanco … si la ropa es blanca, un fondo
+[distinto] … cómo lo harías con lo que actualmente ya se tiene cargado" y,
+con un video de un ropero digital (cada prenda vuelta a dibujar planchada y
+estirada, sobre blanco, por tipo y color): "Quiero que sea así". (1) **Dónde
+se hace**: en la cuenta de Cloudflare del dueño, por el puente (versión 13),
+con cupo gratis: `/recortar` (Cloudflare Images, `segment: "foreground"`:
+5.000 por mes) y `/tienda` (Workers AI, FLUX.2 klein: 10.000 "neuronas" por
+día, vuelve a las 20:00 de Bolivia). En el plan gratis, al pasarse da error:
+nunca cobra. No gasta del tope de la IA. Se probó antes de decidir, con 28
+fotos públicas de ropa: el recorte salió impecable en 18 de 18; hacerlo en el
+teléfono (un modelo de 200 MB) no convenía. (2) **Que siga siendo tu
+prenda**: al modelo le van la prenda ya recortada y **dos fotos de cerca**
+(la parte de arriba y la de abajo): sin ellas cambiaba el cuello, duplicaba
+los rasgados o dibujaba dos pantalones; con ellas conserva hasta las letras.
+Y sus datos en inglés (tipo, colores, estampado, corte, mangas; ni tu nombre
+ni tus notas). Dos modelos: el rápido (unas 80 por día), de entrada; el
+mejor (6 por día), en "Hacerla de nuevo" y si el filtro del rápido la
+rechaza. (3) **El color**: el modelo lo embellece (un azul marino gastado
+sale azul fuerte). El teléfono compara con tu foto y lo corre de vuelta, solo
+en la tela (letras y flores quedan) y sin meter el amarillo del foco en lo
+gris o lo blanco. También limpia el borde (la colcha roja no deja un hilo
+rojo) y, si dibujó dos prendas, pide otra. (4) **El fondo**: blanco; gris
+claro si la prenda es blanca. (5) **Nunca se pierde tu foto**: la prenda
+guarda `versiones` { original, recorte, tienda }; `fotos[0]` sigue siendo la
+que se ve en todos lados. "De tienda | Sin fondo | La mía" en la ficha, en el
+formulario y al revisarlas. Las fotos, en el teléfono; en la nube, la
+miniatura de la que se ve y la de la tuya. (6) **Las que ya tenías**: un aviso
+en el ropero (y en Ajustes) las hace de a una, con el avance, "Parar" y, al
+final, "Revisarlas" (antes y después); si se acaba el cupo, para y sigue otro
+día; nada queda a medias. Se hacen en el teléfono que tiene las fotos
+grandes. **Las nuevas**: mientras revisas los datos; si guardas antes, se
+termina sola. (7) **El catálogo**: una hoja blanca (en los dos modos, porque
+las fotos vienen sobre blanco) con las prendas sueltas, por tipo (con cuántas
+hay) y por color (claros, cálidos, fríos, cafés, grises y negro); 3 por fila
+en el teléfono, 7 en la compu; los tipos con pocas prendas comparten fila. Es
+lo que se ve de entrada; "Tarjetas" vuelve a lo de antes y se recuerda.
+**Límites**: el filtro del modelo rechaza logos de marcas conocidas (en las
+pruebas, adidas y Under Armour, todas las veces); esas quedan sin fondo, tal
+cual son. **No se
+hizo**: el modelo de imágenes de pago (el del video: unos 3 a 4 centavos de
+dólar por prenda, con saldo aparte en Cloudflare): lo decide el dueño.
+Pruebas: `ropa-foto-motor` 15, `puente-logica` +4, puente +3, E2E `ropa-foto`
+(nueva).
+
+**D-180 (2026-12-22) · Ropa: "¿Qué llevo puesto?".** Pedido del dueño: "otra
+función en la cual yo me saque una foto y la IA identifica qué prendas estoy
+usando para las estadísticas y etc". (1) **Cómo reconoce**: a la IA (puente
+versión 13, `/puesto`) le van tu foto, tu ropero en datos (sin notas, precios
+ni tu nombre) y **láminas**: hojas que arma el teléfono con la foto chiquita
+de cada prenda, numeradas, para que compare con los ojos y no con palabras
+("polera negra" pueden ser cinco). Dice cuáles tuyas llevas, qué tan segura
+está y cuáles otras podrían ser. De la persona no dice nada (ni cara, ni
+cuerpo, ni edad): está en sus instrucciones. Probado con la IA de verdad y
+una foto de una persona inventada: 3 de 3 prendas, 6 segundos, 3 centavos.
+(2) **Tú decides**: nada se anota solo. La lista para revisar trae "La
+reconocí", "Creo que es esta" o, si no está segura, pregunta cuál es; "Es
+otra" (las más parecidas primero), quitar, "Falta una prenda" y, si no está
+en tu ropero, "Agregarla" (el formulario de siempre, y vuelve). (3) **El
+día** queda con lo que revisaste, ni más ni menos: lo que ya habías anotado
+ese día aparece en la lista. Hoy, ayer u otro día. Se guarda en
+`ropa_usos/{fecha}` (de ahí salen las veces, el costo por uso, Tus números,
+Tu semana, Tu año y el calendario) y como outfit (`origen: "foto"`) si son
+dos o más. "Deshacer" lo deja exactamente como estaba. (4) **Tu foto**, si
+quieres (se recuerda), queda en el calendario: solo en el teléfono (800 px;
+en la nube, solo su id), va en la copia de seguridad y se quita con un toque.
+El puente no guarda nada. Pruebas: `ropa-puesto-motor` 7, `puente-logica` +3,
+puente +1, E2E `ropa-puesto` (nueva).

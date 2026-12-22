@@ -121,7 +121,8 @@ test("quién soy: el dueño, la versión y el gasto; los demás no pasan", async
   const r = await pedir(env, "/quien");
   assert.equal(r.status, 200);
   assert.equal(r.json.permitido, true);
-  assert.equal(r.json.version, 12, "12: tu año como un libro (D-174)");
+  assert.equal(r.json.version, 13, "13: la ropa como en una tienda (D-179) y qué llevas puesto (D-180)");
+  assert.equal(r.json.fotos, null, "sin los modelos de imágenes, no hay cupo que contar");
   assert.equal(r.json.lista, true);
   assert.equal(r.json.gasto.usd, 0);
   assert.equal(r.headers.get("Access-Control-Allow-Origin"), ORIGEN);
@@ -569,3 +570,157 @@ test("tu año como un libro (D-174): solo cifras a la IA, esquema estricto, esfu
   assert.deepEqual([tope.status, tope.json.error, deIA().length], [402, "tope", 0]);
 });
 
+// ---- Las fotos de la ropa (D-179): los modelos de imágenes de Cloudflare, de mentira ----
+// Node 22 todavía no trae Uint8Array.fromBase64; Cloudflare sí (probado en vivo).
+if (!Uint8Array.fromBase64) Uint8Array.fromBase64 = b64 => new Uint8Array(Buffer.from(b64, "base64"));
+const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 9, 9, 9, 9]);
+const GRANDE = new Uint8Array(3000).map((x, i) => (i < 4 ? [0xff, 0xd8, 0xff, 0xe0][i] : i % 251));
+function imagenes(falla) {
+  const vistas = [];
+  return {
+    vistas,
+    input(cuerpo) {
+      const v = { cuerpo };
+      vistas.push(v);
+      const x = {
+        transform(t) { v.transform = t; return x; },
+        async output(o) {
+          v.output = o;
+          v.bytes = new Uint8Array(await new Response(cuerpo).arrayBuffer());
+          if (falla) throw new Error(falla);
+          return { response: () => new Response(WEBP, { headers: { "Content-Type": "image/webp" } }) };
+        }
+      };
+      return x;
+    }
+  };
+}
+// respuestas: una por intento ("ok" o el mensaje del error).
+function modelos(respuestas) {
+  const pedidosAI = [];
+  return {
+    pedidosAI,
+    async run(modelo, x) {
+      const f = await new Response(x.multipart.body, { headers: { "Content-Type": x.multipart.contentType } }).formData();
+      pedidosAI.push({ modelo, campos: [...f.keys()], prompt: f.get("prompt"), seed: f.get("seed"), lado: [f.get("width"), f.get("height")], fotos: [...f.values()].filter(v => typeof v !== "string").map(v => [v.type, v.size]) });
+      const q = respuestas.length > 1 ? respuestas.shift() : respuestas[0];
+      if (q !== "ok") throw new Error(q);
+      return { image: Buffer.from(GRANDE).toString("base64") };
+    }
+  };
+}
+async function mandar(env, ruta, cuerpo, tipo) {
+  const t = await token("dueno123");
+  const res = await worker.fetch(new Request(`https://manolo-puente.prueba.workers.dev${ruta}`, { method: "POST", headers: Object.assign({ Origin: ORIGEN, Authorization: `Bearer ${t}` }, tipo ? { "Content-Type": tipo } : {}), body: cuerpo }), env);
+  const ct = res.headers.get("Content-Type") || "";
+  return { status: res.status, headers: res.headers, json: ct.includes("json") ? await res.json() : null, bytes: ct.startsWith("image/") ? new Uint8Array(await res.arrayBuffer()) : null };
+}
+const FILTRO = "3030: Your output has been flagged. Please choose another prompt / input image combination";
+const pedidoTienda = (prenda, n) => { const f = new FormData(); f.append("prenda", JSON.stringify(prenda)); for (let i = 0; i < n; i++) f.append("foto", new Blob([GRANDE], { type: "image/jpeg" }), `f${i}.jpg`); return f; };
+const POLERA = { grupo: "arriba", tipo: "Polera", colores: ["azul"], manga: "corta" };
+
+test("quitar el fondo (D-179): la foto pasa tal cual y vuelve la prenda con transparencia; no gasta del tope", async () => {
+  pedidos = [];
+  const IMAGES = imagenes();
+  const env = entorno({ IMAGES, AI: modelos(["ok"]), ANTHROPIC_API_KEY: "" });   // anda aunque falte la clave de la IA
+  const r = await mandar(env, "/recortar", GRANDE, "image/jpeg");
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("Content-Type"), "image/webp");
+  assert.equal(r.headers.get("Access-Control-Allow-Origin"), ORIGEN);
+  assert.deepEqual([...r.bytes], [...WEBP]);
+  assert.deepEqual(IMAGES.vistas[0].transform, { segment: "foreground" });
+  assert.equal(IMAGES.vistas[0].output.format, "image/webp");
+  assert.deepEqual([...IMAGES.vistas[0].bytes], [...GRANDE], "sin tocarla");
+  assert.equal(env.GASTO.m.size, 0, "no gasta ni guarda nada");
+  assert.equal(deIA().length, 0);
+  assert.equal((await mandar(env, "/recortar", "hola", "text/plain")).status, 400);
+  assert.equal((await mandar(entorno({ IMAGES: imagenes("9422: limit") }), "/recortar", GRANDE, "image/png")).json.error, "cupo-fondo");
+  assert.equal((await mandar(entorno(), "/recortar", GRANDE, "image/jpeg")).json.error, "falta-imagenes");
+});
+
+test("la foto de tienda (D-179): la prenda entera y de cerca, con el modelo rápido; cuenta el cupo del día", async () => {
+  pedidos = [];
+  const IMAGES = imagenes(), AI = modelos(["ok"]);
+  const env = entorno({ IMAGES, AI });
+  let r = await mandar(env, "/tienda", pedidoTienda(Object.assign({ semilla: 5, nombre: "Mi polera", id: "p_1" }, POLERA), 5));
+  assert.equal(r.status, 200);
+  assert.deepEqual([...r.bytes], [...WEBP], "sin fondo: el fondo lo pone la app");
+  assert.equal(r.headers.get("X-Calidad"), "rapida");
+  assert.deepEqual(JSON.parse(r.headers.get("X-Quedan")), { mejores: 6, rapidas: 82 });
+  assert.match(r.headers.get("Access-Control-Expose-Headers"), /X-Calidad, X-Quedan/, "el teléfono los puede leer");
+  const p = AI.pedidosAI[0];
+  assert.equal(p.modelo, L.MODELOS_TIENDA.rapida);
+  assert.deepEqual(p.campos, ["prompt", "input_image_0", "input_image_1", "input_image_2", "width", "height", "seed"], "hasta 3 fotos");
+  assert.deepEqual(p.fotos, [["image/jpeg", 3000], ["image/jpeg", 3000], ["image/jpeg", 3000]]);
+  assert.deepEqual([p.seed, ...p.lado], ["5", "1024", "1024"]);
+  assert.match(p.prompt, /blue short-sleeve t-shirt/);
+  assert.ok(!/Mi polera|p_1|Manolo/.test(p.prompt));
+  assert.deepEqual([...IMAGES.vistas[0].bytes], [...GRANDE], "a la que salió se le quita el fondo");
+  const clave = [...env.GASTO.m.keys()];
+  assert.deepEqual(clave, [`neuronas:${new Date().toISOString().slice(0, 10)}`], "el gasto en dólares no se toca");
+  assert.equal(env.GASTO.m.get(clave[0]), String(L.NEURONAS.rapida));
+  // La mejor, si se pide; /quien dice lo que queda.
+  r = await mandar(env, "/tienda", pedidoTienda(Object.assign({ calidad: "mejor" }, POLERA), 1));
+  assert.equal(r.headers.get("X-Calidad"), "mejor");
+  assert.equal(AI.pedidosAI[1].modelo, L.MODELOS_TIENDA.mejor);
+  const q = await pedir(env, "/quien");
+  assert.deepEqual([q.json.fotos.mejores, q.json.fotos.rapidas], [5, 69]);
+  assert.match(q.json.fotos.vuelve, /T00:00:00\.000Z$/);
+  assert.equal(deIA().length, 0);
+});
+
+test("la foto de tienda (D-179): si el filtro la rechaza, prueba con el otro modelo; sin cupo, lo dice y cuándo vuelve", async () => {
+  let AI = modelos([FILTRO, "ok"]);
+  let env = entorno({ IMAGES: imagenes(), AI });
+  let r = await mandar(env, "/tienda", pedidoTienda(POLERA, 3));
+  assert.equal(r.status, 200);
+  assert.deepEqual(AI.pedidosAI.map(p => p.modelo), [L.MODELOS_TIENDA.rapida, L.MODELOS_TIENDA.mejor]);
+  assert.notEqual(AI.pedidosAI[0].seed, AI.pedidosAI[1].seed);
+  assert.equal(r.headers.get("X-Calidad"), "mejor");
+  assert.equal([...env.GASTO.m.values()][0], String(L.NEURONAS.mejor), "lo rechazado no gasta");
+  AI = modelos([FILTRO]);
+  env = entorno({ IMAGES: imagenes(), AI });
+  r = await mandar(env, "/tienda", pedidoTienda(POLERA, 3));
+  assert.deepEqual([r.status, r.json.error, AI.pedidosAI.length], [422, "filtro", 3], "tres veces y basta");
+  assert.equal(env.GASTO.m.size, 0);
+  // Se acabó el cupo (lo dice Cloudflare): queda anotado y ya no insiste.
+  AI = modelos(["3036: You have used up your daily free allocation of 10,000 neurons."]);
+  env = entorno({ IMAGES: imagenes(), AI });
+  r = await mandar(env, "/tienda", pedidoTienda(POLERA, 1));
+  assert.deepEqual([r.status, r.json.error, AI.pedidosAI.length], [429, "cupo", 1]);
+  assert.match(r.json.mensaje, /20:00/);
+  assert.ok(Date.parse(r.json.vuelve) > Date.now());
+  r = await mandar(env, "/tienda", pedidoTienda(POLERA, 1));
+  assert.deepEqual([r.status, AI.pedidosAI.length], [429, 1], "la segunda vez ni pregunta");
+  // Ocupado: no insiste. Sin fotos: 400. Sin los modelos: lo dice.
+  AI = modelos(["3040: Capacity temporarily exceeded, please try again."]);
+  r = await mandar(entorno({ IMAGES: imagenes(), AI }), "/tienda", pedidoTienda(POLERA, 1));
+  assert.deepEqual([r.status, r.json.error, AI.pedidosAI.length], [503, "ocupada", 1]);
+  assert.equal((await mandar(entorno({ IMAGES: imagenes(), AI }), "/tienda", pedidoTienda(POLERA, 0))).status, 400);
+  assert.equal((await mandar(entorno(), "/tienda", pedidoTienda(POLERA, 1))).json.error, "falta-imagenes");
+});
+
+test("¿qué llevo puesto? (D-180): tu ropero con sus láminas en caché, tu foto al final, y vuelve con tus ids", async () => {
+  pedidos = [];
+  const env = entorno();
+  const ropero = [{ id: "pol", grupo: "arriba", tipo: "Polera", colores: ["blanco"] }, { id: "jean", grupo: "abajo", tipo: "Jean", colores: ["azul-jean"], notas: "secreta" }, { id: "zap", grupo: "zapatos", tipo: "Zapatillas", colores: ["blanco"] }];
+  respuestaIA = { datos: { hayPersona: true, nota: "No se ven los zapatos", prendas: [{ grupo: "arriba", tipo: "Polera", colores: ["blanco"], ref: "p1", seguro: "alto", otras: [] }, { grupo: "abajo", tipo: "Jean", colores: ["azul-jean"], ref: "p2", seguro: "medio", otras: [] }] } };
+  const r = await pedir(env, "/puesto", Object.assign({ ropero, laminas: [Object.assign({ ids: ["pol", "jean"] }, FOTO), Object.assign({ ids: ["zap"] }, FOTO)] }, FOTO));
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json.prendas.map(p => [p.id, p.seguro]), [["pol", "alto"], ["jean", "medio"]]);
+  assert.equal(r.json.nota, "No se ven los zapatos");
+  assert.equal(typeof r.json.costo, "number");
+  const c = cuerpoIA(deIA()[0]);
+  assert.equal(c.output_config.effort, "medium");
+  const b = c.messages[0].content;
+  assert.deepEqual(b.map(x => x.type), ["text", "text", "image", "text", "image", "text", "image"]);
+  assert.deepEqual(b.map(x => !!x.cache_control), [false, false, false, false, true, false, false], "el ropero entero, en caché; tu foto no");
+  assert.match(b[1].text, /1 = p1, 2 = p2/);
+  assert.match(b[3].text, /Lámina 2.*1 = p3/);
+  assert.ok(!/"pol"|"jean"|"zap"|secreta|Manolo|dueno123/.test(JSON.stringify(c)), "sin tus ids, tus notas ni el nombre de la app");
+  assert.equal((await pedir(env, "/puesto", FOTO)).status, 400);
+  // Sin láminas (todavía sin fotos chicas) también anda.
+  pedidos = [];
+  assert.equal((await pedir(env, "/puesto", Object.assign({ ropero }, FOTO))).status, 200);
+  assert.deepEqual(cuerpoIA(deIA()[0]).messages[0].content.map(x => [x.type, !!x.cache_control]), [["text", true], ["text", false], ["image", false]]);
+});

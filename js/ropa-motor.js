@@ -206,9 +206,34 @@ const lista = (v, validos) => (Array.isArray(v) ? v : []).filter((x, i, a) => va
 const fechaOk = f => typeof f === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f);
 const numOk = v => (typeof v === "number" && isFinite(v) && v >= 0 ? v : null);
 const ID_CLIMAS = CLIMAS.map(c => c[0]), ID_ESTILOS = ESTILOS.map(e => e[0]), ID_ESTAMPADOS = ESTAMPADOS.map(e => e[0]), ID_MANGAS = MANGAS.map(m => m[0]);
+// Las versiones de la foto (D-179): { original, recorte, tienda }, las que
+// haya. fondo "claro": sobre gris claro (la ropa blanca); falta: no se pudo
+// hacer la de tienda ese día (por el cupo), queda para después.
+function versionesDe(v) {
+  const x = v && typeof v === "object" ? v : {}, o = {};
+  ["original", "recorte", "tienda"].forEach(k => {
+    const f = x[k];
+    if (f && typeof f === "object" && typeof f.id === "string" && f.id) {
+      o[k] = { id: f.id, mini: typeof f.mini === "string" ? f.mini : "", ancho: f.ancho || 0, alto: f.alto || 0, fecha: fechaOk(f.fecha) ? f.fecha : "", fondo: f.fondo === "claro" ? "claro" : "" };
+      if (k === "recorte" && f.falta === true) o[k].falta = true;
+    }
+  });
+  return o;
+}
+// La foto que se ve: cuál es ("tienda", "recorte" o "", la que sacaste) y su
+// fondo, para que cada pantalla la muestre entera y no recortada.
+function fotosDe(fotos, versiones) {
+  return (Array.isArray(fotos) ? fotos : []).filter(p => p && typeof p.id === "string").map(p => {
+    const cual = ["tienda", "recorte"].find(k => versiones[k] && versiones[k].id === p.id) || "";
+    return { id: p.id, mini: typeof p.mini === "string" ? p.mini : "", ancho: p.ancho || 0, alto: p.alto || 0, cual, fondo: cual ? versiones[cual].fondo : "" };
+  });
+}
+// Todas las fotos de una prenda en el teléfono (la que se ve y las otras).
+const idsFotos = p => [...new Set((p.fotos || []).map(f => f.id).concat(Object.values(p.versiones || {}).map(f => f.id)))];
 // Lo guardado (puede venir de versiones viejas o a medias) → una prenda completa.
 function normalizar(id, d) {
   const x = d || {};
+  const versiones = versionesDe(x.versiones);
   const grupo = GRUPO[x.grupo] ? x.grupo : "arriba";
   const colores = (Array.isArray(x.colores) ? x.colores : []).map(c => (typeof c === "string" ? { id: c } : c)).filter(c => c && COLOR[c.id]).slice(0, 3)
     .map(c => ({ id: c.id, nombre: nombreColor(c.id), hex: COLOR[c.id].hex, peso: typeof c.peso === "number" ? c.peso : null }));
@@ -230,7 +255,9 @@ function normalizar(id, d) {
     precio: numOk(x.precio),
     compra: fechaOk(x.compra) ? x.compra : "",
     notas: mayus(texto(x.notas, 500)),
-    fotos: (Array.isArray(x.fotos) ? x.fotos : []).filter(p => p && typeof p.id === "string").map(p => ({ id: p.id, mini: typeof p.mini === "string" ? p.mini : "", ancho: p.ancho || 0, alto: p.alto || 0 })),
+    fotos: fotosDe(x.fotos, versiones),
+    // La original, sin fondo y de tienda (D-179); la que se ve es fotos[0].
+    versiones,
     estado: ESTADOS.includes(x.estado) ? x.estado : "activa",
     fueraFecha: fechaOk(x.fueraFecha) ? x.fueraFecha : "",
     creado: typeof x.creado === "number" ? x.creado : 0,
@@ -350,6 +377,6 @@ function resumen(xs) {
 return {
   GRUPOS, GRUPO, CLIMAS, ESTILOS, ESTAMPADOS, TELAS, FORMALIDAD, ESTADOS, COLORES, COLOR, ORDENES, CORTES, CORTES_DE, MANGAS, CON_MANGA,
   nombreDe, generoDe, colorPara, nombreColor, nombreCorte, nombreManga, mayus, talla, hexARgb, rgbALab, colorCercano, coloresDeFoto,
-  normalizar, validar, titulo, detalle, usos, costoPorUso, fechaLarga, buscar, filtrar, ordenar, familias, resumen, plano
+  versionesDe, idsFotos, normalizar, validar, titulo, detalle, usos, costoPorUso, fechaLarga, buscar, filtrar, ordenar, familias, resumen, plano
 };
 });

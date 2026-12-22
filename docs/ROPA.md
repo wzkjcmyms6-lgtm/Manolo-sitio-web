@@ -115,15 +115,21 @@ permitidos):
   lo elegiste), `manga` (D-154: sin | corta | larga, solo arriba y cuerpo
   entero; ""), `estilo` ([…]), `clima` ([frio | templado | calor]),
   `formalidad` (1–5), `marca`, `talla`, `precio`, `compra` (fecha), `notas`,
-  `fotos` ([{ id, mini, ancho, alto }]), `estado` (activa | lavar | fuera),
+  `fotos` ([{ id, mini, ancho, alto }]: la primera es la que se ve),
+  `versiones` (D-179: { original: { id, mini, ancho, alto }, recorte y tienda:
+  { id, ancho, alto, fecha, fondo: "claro" | "", falta } }; las fotos están en
+  el teléfono, con el `grupoId` de la prenda), `estado` (activa | lavar | fuera),
   `fueraFecha`, `ia` ({ fecha }), `creado`, `editado`. Lo escrito se guarda
   con mayúscula al empezar; la talla en letras, toda en mayúscula (D-154).
 - `users/{uid}/ropa_usos/{fecha}`: lo que te pusiste ese día ({ prendas,
-  outfitId }); de ahí salen las veces, la última y el calendario.
+  outfitId, foto: { id } }); de ahí salen las veces, la última y el
+  calendario. `foto` (D-180): la tuya de ese día, solo en el teléfono (en
+  `manolo-ropa`, con la fecha como `grupoId` y `clase: "puesto"`).
 - `users/{uid}/ropa_outfits/{id}` (D-149; uno por conjunto de prendas: si
   armas el mismo, es el mismo): `v`, `prendas`, `ocasion` (casual, trabajo,
   noche, deporte, formal o una tuya "o-…"), `origen` (ia | reglas |
-  inspiracion | manual: los que armas tú, D-156), `nombre`, `porque`, `capas`, `ciudad`, `clima` (el
+  inspiracion | manual: los que armas tú, D-156 | foto: "¿Qué llevo puesto?",
+  D-180), `nombre`, `porque`, `capas`, `ciudad`, `clima` (el
   resumen del día), `inspiracionId`, `guardado`, `gusto` (si | no), `puesto`
   ([fechas]), `para` (la fecha para la que lo elegiste), `creado`, `editado`.
 - `users/{uid}/ropa_inspiracion/{id}` (D-148; los pines con id `pin-{id del
@@ -143,7 +149,8 @@ permitidos):
   colores, prendas, fecha, pines, corregido }) (D-148); `ciudad` ({ nombre,
   region, pais, codigoPais, lat, lon, zona }), `ciudades` (las últimas 5),
   `sensacion` (friolento | normal | caluroso), `ocasiones` ([{ id, nombre,
-  como }]) (D-149); `presupuestoMes` (Bs por mes, o null) (D-150).
+  como }]) (D-149); `presupuestoMes` (Bs por mes, o null) (D-150);
+  `fotosRopa` (tienda | recorte | original: cómo quedan las nuevas) (D-179).
 
 ### La IA y el puente
 - **Puente**: un Worker en Cloudflare (plan gratis). Su código va en el repo
@@ -187,6 +194,8 @@ permitidos):
 - "Armar este look con mi ropa" con la IA: unos 3 a 5 centavos (si miras
   varios pines seguidos, menos: tu ropero queda unos minutos en caché). Sin la
   IA (por reglas) no cuesta nada. "Mi estilo": 1 a 2 centavos.
+- "¿Qué llevo puesto?": unos 3 a 5 centavos por foto (D-180).
+- Las fotos sin fondo y de tienda: gratis, con el cupo de Cloudflare (D-179).
 - "¿Qué me pongo hoy?" con la IA: unos 5 a 7 centavos (2 por día: unos 4 USD
   al mes); "Otra opción" usa las que la IA dejó de reserva, sin volver a
   preguntarle. Con reglas, gratis. El clima (Open-Meteo): gratis.
@@ -463,6 +472,50 @@ ve que falta en mi ropero."
   podido probar (la red de estas sesiones no llega al puente instalado).
 - De paso: el color concuerda con lo que escribe la IA ("Camisa de lino
   blanca", no "blanco": por la primera palabra o por cómo termina).
+
+## Las fotos sin fondo y como de tienda, y el catálogo (D-179, 2026-12-22)
+El dueño mandó un video de un ropero digital: "Quiero que sea así".
+- **Cómo se hace** (`js/ropa-foto.js`): tu foto → `/recortar` (la prenda sola,
+  con transparencia) → el teléfono limpia el borde y mide su color → tres
+  fotos de 504 px (entera y dos de cerca) → `/tienda` (planchada) → el
+  teléfono le corrige el color con el de tu foto, la centra en un cuadrado de
+  900 px con el mismo aire y le pone el fondo (blanco o, si es blanca, gris
+  claro). De a una por vez. Unos 7 a 10 segundos cada una.
+- **Las cuentas, sin pantalla** (`js/ropa-foto-motor.js`): `mirar` (la caja, el
+  color medio, si el recorte sirve), `limpiarBorde`, `piezas` (¿dibujó dos?),
+  `ajuste` y `ajustarColor`, `recortes`, `colocar`, `fondoDe`, `poner` (los
+  campos con sus versiones: la original queda siempre), `porHacer`,
+  `secciones` y `enOrden` (el catálogo).
+- **Si algo no sale**: el recorte vacío → queda tu foto y lo dice; el filtro
+  del modelo no quiere (logos conocidos) o dibuja mal dos veces → queda sin
+  fondo; sin cupo → queda sin fondo y pendiente (o, en "todas", sigue como
+  estaba para otro día). Se acaba el cupo a la mitad: para y dice cuándo
+  vuelve. "Hacerla de nuevo" usa el modelo mejor; si no sale, queda la que
+  tenías.
+- **Dónde se ve**: el aviso del ropero (faltan, avance con antes y después,
+  terminó), "Revisa tus fotos", la ficha, el formulario y Ajustes de Ropa ›
+  "Las fotos de tu ropa" (como de tienda, solo sin fondo o como la saqué).
+- **El catálogo** (en `js/ropa.js`): `vista.modo` "catalogo" (de entrada) o
+  "tarjetas", guardado en el teléfono. Los filtros y el buscador valen en los
+  dos; "Ordenar", solo en tarjetas. Lo que está para lavar se ve más claro y
+  con su marca; sin foto, con su nombre.
+- **Copia de seguridad**: van las tres fotos de cada prenda.
+
+## "¿Qué llevo puesto?" (D-180, 2026-12-22)
+"Que yo me saque una foto y la IA identifica qué prendas estoy usando para las
+estadísticas y etc."
+- Del **+** de Ropa y de Outfits. Sacas o eliges la foto (en el espejo sirve;
+  si no quieres que salga tu cara, no hace falta) → la IA la compara con tu
+  ropero → **revisas** (Es otra, quitar, Falta una prenda, Elegir cuál es,
+  Agregarla) → Hoy, Ayer u Otro día → **Anotar**. Al final, cuántas veces van
+  de cada una y cuánto te sale cada vez; "Deshacer".
+- **Láminas** (`js/ropa-puesto-motor.js` las arma, `js/ropa-puesto.js` las
+  dibuja): hasta 24 prendas, de a 12 por hoja (270 px cada una); más, de a 48
+  (184 px); hasta 5 hojas. Lo parecido junto, con su número.
+- Lo que ya tenías anotado ese día aparece en la lista: el día queda con lo
+  que revisaste. Una sola prenda se anota sin outfit.
+- **Tu foto** en el calendario de Outfits: si la guardas (se recuerda), solo en
+  el teléfono, más liviana (800 px). "Quitar mi foto" al tocar el día.
 
 ## Nivel 2: tu estilista con IA
 Hablar con la IA como con un estilista, armar tus outfits tú mismo y ver cada

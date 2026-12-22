@@ -6,7 +6,8 @@
 // Solo se suman campos y documentos: nada de lo tuyo se reescribe.
 // window.RopaDatos: lista(), una(id), crudo(id), cargada(), error(), usos(),
 // usosDe(id), al(fn), guardar(id, datos), estado(id, estado), borrar(id),
-// restaurar(id, doc), meLaPuse(id, fecha, si), puestaHoy(id), Fotos.
+// restaurar(id, doc), meLaPuse(id, fecha, si), puestaHoy(id), Fotos,
+// ponerFotos(id, nuevas, cual, minis) (sin fondo y de tienda, D-179).
 (function () {
 "use strict";
 const M = window.RopaMotor;
@@ -73,6 +74,10 @@ function limpio(d) {
     compra: d.compra || "", notas: M.mayus(String(d.notas || "").trim().slice(0, 500))
   };
   if (Array.isArray(d.fotos)) o.fotos = d.fotos.map(f => ({ id: f.id, mini: f.mini || "", ancho: f.ancho || 0, alto: f.alto || 0 }));
+  // Las versiones de la foto (D-179): las que vienen; null, ninguna (la foto
+  // cambió). Las que no van se quitan una por una (el guardado mezcla mapas).
+  if (d.versiones === null) o.versiones = FV().delete();
+  else if (d.versiones) { o.versiones = {}; ["original", "recorte", "tienda"].forEach(k => { o.versiones[k] = d.versiones[k] || FV().delete(); }); }
   if (d.ia) o.ia = { fecha: d.ia };   // la llenó la IA (D-147)
   return o;
 }
@@ -81,7 +86,7 @@ function guardar(id, datos) {
   const ref = id ? col("ropa").doc(id) : col("ropa").doc();
   const o = limpio(datos);
   if (id) o.editado = Date.now(); else { o.creado = Date.now(); o.estado = "activa"; }
-  const fotos = (datos.fotos || []).map(f => f.id);
+  const fotos = [...new Set((datos.fotos || []).concat(Object.values(datos.versiones || {})).map(f => f.id))];
   return ref.set(o, { merge: true })
     .then(() => (Fotos && fotos.length ? Fotos.mover(fotos, ref.id).catch(() => {}) : null))
     .then(() => ref.id);
@@ -97,6 +102,19 @@ function borrar(id) { return col("ropa").doc(id).delete(); }
 function completar(id, cambios) {
   return col("ropa").doc(id).update(Object.assign({}, cambios, { ia: { fecha: hoy() }, editado: Date.now() }));
 }
+// Sus fotos sin fondo y de tienda (D-179), o cambiar cuál se ve: nuevas
+// { recorte, tienda } (o {}), cual ("tienda", "recorte" u "original"). La
+// original queda siempre. Las que se reemplazan se borran del teléfono.
+function ponerFotos(id, nuevas, cual, minis) {
+  const p = prendas.find(x => x.id === id), FM = window.RopaFotoMotor;
+  const c = p && FM ? FM.poner(p, nuevas, cual, minis) : null;
+  if (!c) return Promise.reject(new Error("Esa prenda ya no está en tu ropero."));
+  const quedan = new Set(Object.values(c.versiones).map(f => f.id)), viejas = M.idsFotos(p).filter(x => !quedan.has(x) && !p.fotos.slice(1).some(f => f.id === x));
+  return col("ropa").doc(id).update(Object.assign({}, c, { editado: Date.now() })).then(() => {
+    if (Fotos) viejas.forEach(x => Fotos.borrar(x).catch(() => {}));
+    return c;
+  });
+}
 function restaurar(id, doc) { return col("ropa").doc(id).set(doc); }
 // Me la puse (o no) en una fecha.
 function meLaPuse(id, fecha, si) {
@@ -108,6 +126,6 @@ const puestaHoy = id => !!(usosDocs[hoy()] && Array.isArray(usosDocs[hoy()].pren
 window.RopaDatos = {
   lista: () => prendas, una: id => prendas.find(p => p.id === id) || null, crudo: id => crudos.get(id) || null,
   cargada: () => cargada, error: () => error, usos: () => usosMap, usosDe: id => usosMap.get(id) || { n: 0, ultima: "", fechas: [] },
-  usosDocs: () => usosDocs, al: fn => { oyentes.push(fn); }, guardar, estado, borrar, completar, restaurar, meLaPuse, puestaHoy, hoy, Fotos
+  usosDocs: () => usosDocs, al: fn => { oyentes.push(fn); }, guardar, estado, borrar, completar, ponerFotos, restaurar, meLaPuse, puestaHoy, hoy, Fotos
 };
 })();

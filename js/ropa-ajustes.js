@@ -1,4 +1,6 @@
 // ---------- Ropa: Ajustes (#ropa-ajustes, el engranaje; D-147 a D-149) ----------
+// Las fotos de tu ropa (D-179): cómo quedan las nuevas (de tienda, sin fondo o
+// como las sacaste) y hacer las que ya tenías.
 // Tus outfits: la ciudad del clima, cómo sientes el frío (friolento, normal
 // o caluroso: corre los límites 3 grados) y tus ocasiones (las que agregaste
 // en Outfits; aquí se quitan, con Deshacer). Tu estilista (D-158): lo que
@@ -58,11 +60,29 @@ function pintar() {
                <p class="rd-nota">Llena solo lo que falta; lo que pusiste no cambia. Son unos ${usd(n * 0.03)}.</p>` : ""}`;
   }
   app.innerHTML = `${aviso ? `<p class="tmp-ok" role="status">${esc(aviso)}</p>` : ""}
+    ${fotosHTML()}
     ${climaHTML()}
     ${estilistaHTML()}
     ${pinterestHTML()}
     <section class="tmp-card roa-ia" aria-labelledby="roa-ia-t"><h2 class="ro-sub" id="roa-ia-t">La IA</h2>${ia}</section>`;
   if (typeof renderIcons === "function") renderIcons(app);
+}
+
+// Las fotos de tu ropa (D-179): qué hacer con las nuevas y dejar como de
+// tienda las que ya tenías. Con el cupo gratis de Cloudflare (no gasta del tope).
+const FOTOS = [["tienda", "Como de tienda"], ["recorte", "Solo sin fondo"], ["original", "Como la saqué"]];
+function fotosHTML() {
+  const RF = window.RopaFoto;
+  if (!DI || !RF || !RF.disponible()) return "";
+  const m = RF.modo(), c = IA.cupoFotos() || {}, quedan = (c.rapidas || 0);
+  return `<section class="tmp-card roa-fotos" aria-labelledby="roa-fotos-t">
+    <h2 class="ro-sub" id="roa-fotos-t"><span data-icon="camera" aria-hidden="true"></span>Las fotos de tu ropa</h2>
+    <fieldset class="ro-campo"><legend>Al agregar una prenda, la foto queda</legend><div class="ro-opciones">${FOTOS.map(([v, t]) =>
+      `<label class="ro-op-chip"><input type="radio" name="roa-fotos" value="${v}"${m === v ? " checked" : ""}><span>${t}</span></label>`).join("")}</div>
+      <small class="rd-nota">Como de tienda: sola, planchada y sobre blanco (o gris claro, si es blanca). La que sacaste queda guardada: vuelves a ella con un toque en la ficha.</small></fieldset>
+    <p class="rd-nota">${quedan ? `Es gratis: hoy quedan unas ${quedan}.` : "Es gratis, pero hoy se acabó el cupo."} El cupo vuelve cada día a las 20:00.</p>
+    ${RF.avisoHTML(true)}
+  </section>`;
 }
 
 // Tus outfits (D-149): la ciudad del clima, cómo sientes el frío y tus ocasiones.
@@ -139,7 +159,7 @@ function soloLoQueFalta(p, ia) {
   return c;
 }
 async function fotoDe(p) {
-  const f = p.fotos[0];
+  const f = p.versiones.original || p.fotos[0];   // la que sacaste, no la de tienda (D-179)
   const r = D.Fotos ? await D.Fotos.leer(f.id).catch(() => null) : null;
   if (r && r.blob) return r.blob;
   return f.mini ? fetch(f.mini).then(x => x.blob()) : null;
@@ -196,6 +216,12 @@ app.addEventListener("click", e => {
   }
 });
 app.addEventListener("change", e => {
+  if (e.target.name === "roa-fotos" && DI) {
+    const v = e.target.value;
+    DI.guardarAjustes({ fotosRopa: v }).catch(err => A().fallo(err));
+    A().aviso(v === "tienda" ? "Listo: las nuevas, como de tienda." : v === "recorte" ? "Listo: las nuevas, solo sin fondo." : "Listo: las nuevas quedan como las saques.");
+    return;
+  }
   if (e.target.name !== "roa-sensacion" || !DI) return;
   DI.guardarAjustes({ sensacion: e.target.value }).catch(err => A().fallo(err));
   A().aviso(e.target.value === "normal" ? "Listo: el clima, tal cual." : `Listo: Manolo sabe que eres ${e.target.value}.`);
@@ -212,6 +238,6 @@ if (DI) DI.al(() => { if (!tarea && !(document.activeElement && document.activeE
 D.al(() => { if (!tarea && !(document.activeElement && document.activeElement.closest("#roa-app form"))) pintar(); });
 if (window.RopaEstilistaDatos) window.RopaEstilistaDatos.al(() => { if (!tarea && !(document.activeElement && document.activeElement.closest("#roa-app form"))) pintar(); });
 window.addEventListener("hashchange", () => { aviso = ""; if (visible()) IA.quien().then(pintar); pintar(); });
-document.addEventListener("DOMContentLoaded", pintar);
+document.addEventListener("DOMContentLoaded", () => { if (window.RopaFoto) window.RopaFoto.al(pintar); pintar(); });
 window.RopaAjustes = { pintar, soloLoQueFalta };
 })();

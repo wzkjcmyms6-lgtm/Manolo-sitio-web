@@ -159,7 +159,7 @@ function semilla() {
 }
 // La pantalla, lo que tiene que verse y la pestaña marcada (en el teléfono).
 const PANTALLAS = [
-  ["ropa", "#ro-lista .ro-card", "ropa"],
+  ["ropa", "#ro-lista .ro-cat-p", "ropa"],
   ["ropa-prenda/p0", "#rop-app .ro-ficha-t", "ropa"],
   ["ropa-outfits", "#rof-app .rof-clima-r", "ropa-outfits"],
   ["ropa-inspiracion", "#rin-app .rin-card", "ropa-inspiracion"],

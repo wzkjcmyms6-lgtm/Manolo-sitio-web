@@ -1,7 +1,8 @@
 // ---------- Ropa: el ropero y la ficha de cada prenda (D-146) ----------
 // Sub-panel de Inicio (#ropa). El ropero: cuántas tienes, buscar, grupos,
-// filtros en chips (color, clima, formalidad, orden, para lavar) y la grilla
-// de fotos; abajo, las que ya no tienes. La ficha (#ropa-prenda/{id}): foto,
+// filtros en chips (color, clima, formalidad, orden, para lavar) y tus
+// prendas: como un catálogo (D-179: una hoja blanca, por tipo y por color) o
+// en tarjetas; abajo, las que ya no tienes. La ficha (#ropa-prenda/{id}): foto,
 // datos, cuántas veces te la pusiste, "Me la puse hoy", para lavar, ya no la
 // tengo, editar y borrar (con Deshacer). Agregar y editar: js/ropa-form.js
 // (el "+" de la barra de Ropa). Inspiración: js/ropa-insp.js.
@@ -27,7 +28,7 @@ if (typeof ICONS === "object") {
   ICONS.corazon = `<svg viewBox="0 0 24 24" ${ICON_ATTRS}><path d="M12 20.3c-.3 0-.6-.1-.8-.3C8.3 17.6 3 13.2 3 8.9 3 6.2 5.1 4.2 7.6 4.2c1.8 0 3.3.9 4.4 2.4 1.1-1.5 2.6-2.4 4.4-2.4 2.5 0 4.6 2 4.6 4.7 0 4.3-5.3 8.7-8.2 11.1-.2.2-.5.3-.8.3Z"/></svg>`;
   ICONS.corazonLleno = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 20.3c-.3 0-.6-.1-.8-.3C8.3 17.6 3 13.2 3 8.9 3 6.2 5.1 4.2 7.6 4.2c1.8 0 3.3.9 4.4 2.4 1.1-1.5 2.6-2.4 4.4-2.4 2.5 0 4.6 2 4.6 4.7 0 4.3-5.3 8.7-8.2 11.1-.2.2-.5.3-.8.3Z"/></svg>`;
 }
-const M = window.RopaMotor, D = window.RopaDatos;
+const M = window.RopaMotor, D = window.RopaDatos, FM = window.RopaFotoMotor, RF = () => window.RopaFoto;
 const app = document.getElementById("ro-app"), ficha = document.getElementById("rop-app");
 if (!M || !D || !app || !window.Lectura) return;
 const { esc } = window.Lectura;
@@ -101,7 +102,8 @@ document.addEventListener("keydown", e => {
 
 // ---------- Lo que estás mirando (se recuerda en este teléfono) ----------
 const VISTA = "manolo.ropa.vista";
-const vista = Object.assign({ grupo: "", color: "", clima: "", formalidad: "", orden: "recientes", lavar: false, fuera: false, q: "" }, leerVista());
+const vista = Object.assign({ modo: "catalogo", grupo: "", color: "", clima: "", formalidad: "", orden: "recientes", lavar: false, fuera: false, q: "" }, leerVista());
+const catalogo = () => vista.modo !== "tarjetas" && !!FM;
 function leerVista() { try { return JSON.parse(localStorage.getItem(VISTA) || "{}"); } catch (e) { return {}; } }
 function guardarVista() { try { localStorage.setItem(VISTA, JSON.stringify(Object.assign({}, vista, { q: "" }))); } catch (e) { /* sin almacenamiento */ } }
 vista.q = "";
@@ -122,12 +124,14 @@ function fotosGrandes(raiz) {
   if (verFoto) verFoto.disconnect();   // lo de antes ya no está en pantalla
   raiz.querySelectorAll("img[data-foto]").forEach(img => { if (verFoto) verFoto.observe(img); else subirFoto(img); });
 }
+// Las que quedaron sin fondo o de tienda (D-179) se ven enteras, sobre su blanco (o gris claro).
+const limpia = f => (f && f.cual ? ` is-limpia${f.fondo ? " is-clara" : ""}` : "");
 function fotoHTML(p, clase, grande) {
   const f = p.fotos[0];
   if (!f) return `<span class="${clase} is-vacia" aria-hidden="true"><span data-icon="ropa"></span></span>`;
   // La grande, con la forma de la foto (y el ancho que entra en 70% del alto de la pantalla).
   const forma = grande && f.ancho > 0 && f.alto > 0 ? ` style="aspect-ratio:${f.ancho} / ${f.alto};width:min(100%, calc(70vh * ${Math.round((f.ancho / f.alto) * 1000) / 1000}))"` : "";
-  return `<span class="${clase}"${forma}><img src="${esc(f.mini || "")}" data-foto="${esc(f.id)}"${grande ? ' data-tam="grande"' : ""} alt="${esc(M.titulo(p))}" decoding="async"${grande ? "" : ' loading="lazy"'}></span>`;
+  return `<span class="${clase}${limpia(f)}"${forma}><img src="${esc(f.mini || "")}" data-foto="${esc(f.id)}"${grande ? ' data-tam="grande"' : ""} alt="${esc(M.titulo(p))}" decoding="async"${grande ? "" : ' loading="lazy"'}></span>`;
 }
 const puntos = p => `<span class="ro-puntos" aria-hidden="true">${p.colores.map(c => `<i style="background:${esc(c.hex)}"></i>`).join("")}</span>`;
 
@@ -135,6 +139,7 @@ const puntos = p => `<span class="ro-puntos" aria-hidden="true">${p.colores.map(
 app.innerHTML = `
   <div class="ro-resumen-fila"><p class="ro-resumen" id="ro-resumen" aria-live="polite"></p>
     <a class="ro-numeros-link" id="ro-numeros-link" href="#ropa-numeros" hidden><span data-icon="chart" aria-hidden="true"></span>Tus números</a></div>
+  <div id="ro-fotos"></div>
   <label class="lug-buscar ro-buscar">
     <span class="lug-buscar-ic" data-icon="search" aria-hidden="true"></span>
     <input type="search" class="lib-input" id="ro-q" placeholder="Tipo, color, marca o tela" aria-label="Buscar en tu ropero por tipo, color, marca o tela" autocomplete="off" enterkeyhint="search">
@@ -148,6 +153,41 @@ pintarIconos(app);
 const $ = id => document.getElementById(id);
 
 const plural = (n, uno, varios) => `${n.toLocaleString("es-BO")} ${n === 1 ? uno : varios}`;
+// Las fotos de tienda (D-179): cuántas faltan, cómo van o cómo terminaron.
+function pintarFotos() {
+  const el = $("ro-fotos");
+  if (!el) return;
+  const html = RF() && D.cargada() && D.lista().length && !vista.fuera ? RF().avisoHTML() : "";
+  if (el.dataset.html === html) return;
+  el.dataset.html = html;
+  el.innerHTML = html;
+  pintarIconos(el);
+}
+// El catálogo (D-179): una hoja blanca con tus prendas sueltas, por tipo (con
+// cuántas hay) y por color, como el video que mandó el dueño. Los tipos con
+// pocas prendas (n1, n2…) comparten fila.
+function catalogoHTML(xs) {
+  return `<div class="ro-cat">${FM.secciones(xs).map(s => `<section class="ro-cat-s n${Math.min(s.prendas.length, 7)}" aria-label="${esc(s.titulo)}">
+    <h3 class="ro-cat-t">${esc(s.titulo)} <span>${s.prendas.length}</span></h3>
+    <ul class="ro-cat-g">${s.prendas.map(p => {
+      const u = D.usosDe(p.id), f = p.fotos[0];
+      const nombre = `${M.titulo(p)}, ${u.n ? plural(u.n, "vez", "veces") : "sin usar"}${p.estado === "lavar" ? ", para lavar" : ""}`;
+      return `<li><a class="ro-cat-p${f && !f.cual ? " es-foto" : ""}${p.estado === "lavar" ? " is-lavar" : ""}" href="#ropa-prenda/${encodeURIComponent(p.id)}" aria-label="${esc(nombre)}">${fotoHTML(p, "ro-foto").replace(/ alt="[^"]*"/, ' alt=""')}${f ? "" : `<span class="ro-cat-n" aria-hidden="true">${esc(M.titulo(p))}</span>`}${p.estado === "lavar" ? `<span class="ro-cat-lavar" data-icon="lavar" aria-hidden="true"></span>` : ""}</a></li>`;
+    }).join("")}</ul></section>`).join("")}</div>`;
+}
+const tarjetasHTML = xs => `<ul class="ro-grilla">${xs.map(p => {
+  const u = D.usosDe(p.id);
+  return `<li><a class="ro-card${p.estado === "lavar" ? " is-lavar" : ""}" href="#ropa-prenda/${encodeURIComponent(p.id)}">
+        ${fotoHTML(p, "ro-foto")}
+        <span class="ro-card-t">${esc(M.titulo(p))}</span>
+        <span class="ro-card-m">${puntos(p)}<span>${u.n ? `${plural(u.n, "vez", "veces")}` : "Sin usar"}</span></span>
+        ${p.estado === "lavar" ? `<span class="ro-tag"><span data-icon="lavar" aria-hidden="true"></span>Para lavar</span>` : ""}
+      </a></li>`;
+}).join("")}</ul>`;
+const modosHTML = () => (FM ? `<span class="ro-modos" role="radiogroup" aria-label="Cómo ver tu ropero">${[["catalogo", "Catálogo"], ["tarjetas", "Tarjetas"]].map(([k, t]) => {
+  const si = (vista.modo === "tarjetas") === (k === "tarjetas");
+  return `<button type="button" role="radio" aria-checked="${si}" class="${si ? "is-sel" : ""}" data-ro-modo="${k}">${t}</button>`;
+}).join("")}</span>` : "");
 const hayFiltros = () => !!(vista.grupo || vista.color || vista.clima || vista.formalidad || vista.lavar);
 function textoChip(c) {
   if (c === "color") return vista.color ? (M.familias(D.lista()).find(f => f.id === vista.color) || { nombre: "Color" }).nombre : "Color";
@@ -162,6 +202,7 @@ function render() {
     $("ro-grupos").innerHTML = ""; $("ro-chips").innerHTML = ""; $("ro-pie").innerHTML = "";
     return;
   }
+  pintarFotos();
   const todas = D.lista();
   const r = M.resumen(todas);
   $("ro-resumen").textContent = r.total ? `${plural(r.total, "prenda", "prendas")}${r.lavar ? ` · ${plural(r.lavar, "para lavar", "para lavar")}` : ""}` : "";
@@ -181,22 +222,15 @@ function render() {
     const sel = vista.grupo === g.id;
     return `<button type="button" class="lug-chip ro-grupo${sel ? " is-activo" : ""}" data-ro-grupo="${g.id}" aria-pressed="${sel}">${esc(g.nombre)}<span class="ro-n">${n}</span></button>`;
   }).join("");
-  $("ro-chips").innerHTML = ["color", "clima", "formalidad", "orden"].map(c => `<button type="button" class="lug-chip${c === "orden" ? " is-orden" : ""}${c !== "orden" && vista[c] ? " is-activo" : ""}" data-ro-chip="${c}" aria-haspopup="dialog">${esc(textoChip(c))}<span class="lug-chip-ic" data-icon="chevronDown" aria-hidden="true"></span></button>`).join("")
+  // En el catálogo el orden es siempre por tipo y color: sin el chip de ordenar.
+  $("ro-chips").innerHTML = modosHTML() + ["color", "clima", "formalidad"].concat(catalogo() ? [] : ["orden"]).map(c => `<button type="button" class="lug-chip${c === "orden" ? " is-orden" : ""}${c !== "orden" && vista[c] ? " is-activo" : ""}" data-ro-chip="${c}" aria-haspopup="dialog">${esc(textoChip(c))}<span class="lug-chip-ic" data-icon="chevronDown" aria-hidden="true"></span></button>`).join("")
     + (r.lavar || vista.lavar ? `<button type="button" class="lug-chip${vista.lavar ? " is-activo" : ""}" data-ro="lavar" aria-pressed="${vista.lavar}"><span class="lug-chip-ic" data-icon="lavar" aria-hidden="true"></span>Para lavar</button>` : "")
     + (hayFiltros() ? `<button type="button" class="lug-chip is-limpiar" data-ro="limpiar">Quitar filtros</button>` : "");
   const estado = vista.fuera ? "fuera" : vista.lavar ? "lavar" : "activas";
   const xs = M.ordenar(M.buscar(M.filtrar(todas, { grupo: vista.grupo, color: vista.color, clima: vista.clima, formalidad: vista.formalidad, estado }), vista.q), vista.orden, D.usos());
   const titulo = vista.fuera ? `<h2 class="ro-sub">Las que ya no tienes</h2><p class="rd-nota">Su historial queda guardado. Ábrela para volver a tenerla.</p>` : "";
   $("ro-lista").innerHTML = titulo + (xs.length
-    ? `<ul class="ro-grilla">${xs.map(p => {
-      const u = D.usosDe(p.id);
-      return `<li><a class="ro-card${p.estado === "lavar" ? " is-lavar" : ""}" href="#ropa-prenda/${encodeURIComponent(p.id)}">
-        ${fotoHTML(p, "ro-foto")}
-        <span class="ro-card-t">${esc(M.titulo(p))}</span>
-        <span class="ro-card-m">${puntos(p)}<span>${u.n ? `${plural(u.n, "vez", "veces")}` : "Sin usar"}</span></span>
-        ${p.estado === "lavar" ? `<span class="ro-tag"><span data-icon="lavar" aria-hidden="true"></span>Para lavar</span>` : ""}
-      </a></li>`;
-    }).join("")}</ul>`
+    ? (catalogo() ? catalogoHTML(xs) : tarjetasHTML(xs))
     : `<div class="run-vacio"><p><b>${vista.q ? "No encontré nada con eso." : "No hay prendas con esos filtros."}</b></p>${hayFiltros() || vista.q ? `<button type="button" class="lib-btn-sec" data-ro="limpiar">Quitar filtros</button>` : ""}</div>`);
   $("ro-pie").innerHTML = vista.fuera
     ? `<button type="button" class="lib-btn-sec lib-btn-chico" data-ro="ropero">Volver al ropero</button>`
@@ -228,6 +262,8 @@ function elegir(c) {
 }
 
 app.addEventListener("click", e => {
+  const mo = e.target.closest("[data-ro-modo]");
+  if (mo) { vista.modo = mo.dataset.roModo; guardarVista(); render(); const b = app.querySelector(".ro-modos .is-sel"); if (b) b.focus({ preventScroll: true }); return; }
   const g = e.target.closest("[data-ro-grupo]");
   if (g) { vista.grupo = g.dataset.roGrupo; guardarVista(); render(); return; }
   const c = e.target.closest("[data-ro-chip]");
@@ -272,6 +308,7 @@ function renderFicha() {
   fichaId = id;
   ficha.innerHTML = `
     ${fotoHTML(p, "ro-ficha-foto", true)}
+    <div id="rop-fotos">${RF() ? RF().verHTML(p) : ""}</div>
     <h1 class="page-title ro-ficha-t">${esc(M.titulo(p))}</h1>
     <p class="ro-ficha-sub">${esc(M.GRUPO[p.grupo].nombre)} · ${esc(p.tipo)}${p.estado === "lavar" ? ` · <b class="ro-lavar-t">Para lavar</b>` : ""}${p.estado === "fuera" ? ` · Ya no la tienes${p.fueraFecha ? ` (desde el ${esc(fechaLarga(p.fueraFecha))})` : ""}` : ""}</p>
     ${chips ? `<ul class="ro-infos">${chips}</ul>` : ""}
@@ -312,7 +349,7 @@ if (ficha) ficha.addEventListener("click", e => {
   else if (a === "volver") { D.estado(p.id, "activa").catch(fallo); aviso(`${nombre} volvió a tu ropero.`); }
   else if (a === "borrar") {
     const doc = D.crudo(p.id);
-    const fotos = p.fotos.map(f => f.id);
+    const fotos = M.idsFotos(p);
     D.borrar(p.id).catch(fallo);
     location.hash = "ropa";
     aviso(`Borraste ${nombre}.`, () => D.restaurar(p.id, doc).catch(fallo),
@@ -328,7 +365,7 @@ async function describirConIA(p, b) {
   const antes = b.innerHTML;
   b.textContent = "Describiendo…";
   try {
-    const f = p.fotos[0];
+    const f = p.versiones.original || p.fotos[0];   // la que sacaste, no la de tienda
     const r = D.Fotos ? await D.Fotos.leer(f.id).catch(() => null) : null;
     const blob = r && r.blob ? r.blob : await fetch(f.mini).then(x => x.blob());
     const ia = await window.RopaIA.describir(blob);
@@ -398,7 +435,15 @@ window.addEventListener("hashchange", () => {
 });
 document.addEventListener("DOMContentLoaded", () => { if (pantalla() === "ropa") render(); else if (pantalla() === "ropa-prenda") renderFicha(); });
 // Cuando se sabe si la IA está conectada, la ficha muestra (o no) "Describir con IA".
-if (window.RopaIA) window.RopaIA.alCambiar(() => { inicio(); if (pantalla() === "ropa-prenda") renderFicha(); });
+if (window.RopaIA) window.RopaIA.alCambiar(() => { inicio(); if (pantalla() === "ropa-prenda") renderFicha(); else if (pantalla() === "ropa") pintarFotos(); });
+// Las fotos de tienda (D-179; js/ropa-foto.js se carga después): cómo van, sin volver a pintar todo.
+document.addEventListener("DOMContentLoaded", () => {
+  if (RF()) RF().al(() => {
+    if (pantalla() === "ropa") pintarFotos();
+    const el = pantalla() === "ropa-prenda" && fichaId && document.getElementById("rop-fotos"), p = el && D.una(fichaId);
+    if (p) { el.innerHTML = RF().verHTML(p); pintarIconos(el); }
+  });
+});
 render();
-window.RopaApp = { aviso, fallo, hoja, render, renderFicha, fotoHTML, puntos };
+window.RopaApp = { aviso, fallo, hoja, render, renderFicha, fotoHTML, limpia, puntos };
 })();

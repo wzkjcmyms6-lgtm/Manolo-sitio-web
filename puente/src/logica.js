@@ -61,6 +61,7 @@ export function cors(origen, permitidos) {
   return Object.assign({
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Expose-Headers": "X-Calidad, X-Quedan",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   }, ok ? { "Access-Control-Allow-Origin": origen } : {});
@@ -870,6 +871,173 @@ export function limpiarOpinion(x, refs, e) {
   };
 }
 
+
+// ======== La foto de tienda (D-179, versión 13): la prenda planchada, estirada y sola ========
+// La foto de la prenda (ya sin fondo: la app la recorta con /recortar) se le
+// pasa a un modelo de imágenes que corre en la cuenta de Cloudflare del dueño,
+// con cupo gratis: 10.000 "neuronas" por día (vuelve a las 00:00 UTC, las 20:00
+// de Bolivia). Dos modelos, medidos el 2026-12-22 con ropa de verdad: el rápido
+// (unas 80 por día; con dos fotos de cerca, ya sale muy fiel) y el mejor (6
+// por día). Lo que su filtro rechaza no gasta. En el plan gratis, al pasarse
+// da error: nunca cobra.
+export const MODELOS_TIENDA = { mejor: "@cf/black-forest-labs/flux-2-klein-9b", rapida: "@cf/black-forest-labs/flux-2-klein-4b" };
+export const NEURONAS = { mejor: 1500, rapida: 120 };
+export const CUPO_DIA = 10000, MAX_FOTOS_TIENDA = 3, MAX_BYTES_TIENDA = 1.2e6, LADO_TIENDA = 1024;
+export const diaUtc = ms => new Date(ms).toISOString().slice(0, 10);
+export const vuelveCupo = ms => new Date(Date.parse(`${diaUtc(ms)}T00:00:00Z`) + 86400e3).toISOString();
+// Con cuál se hace: la pedida, o la rápida si para la mejor ya no alcanza; "" si no queda nada.
+export function calidadTienda(pedida, usadas) {
+  const quedan = CUPO_DIA - (Number(usadas) || 0);
+  if (pedida === "mejor" && quedan >= NEURONAS.mejor) return "mejor";
+  return quedan >= NEURONAS.rapida ? "rapida" : "";
+}
+export const quedanTienda = usadas => {
+  const q = Math.max(0, CUPO_DIA - (Number(usadas) || 0));
+  return { mejores: Math.floor(q / NEURONAS.mejor), rapidas: Math.floor(q / NEURONAS.rapida) };
+};
+// El modelo entiende mejor el inglés: qué prenda es, de qué color y cómo va puesta.
+const EN_TIPO = {
+  "Polera": "t-shirt", "Polera con cuello": "polo shirt", "Camisa": "button-up shirt", "Blusa": "blouse", "Chompa": "sweater", "Chompa con capucha": "hoodie", "Top": "top", "Musculosa": "sleeveless tank top",
+  "Pantalón": "pants", "Jean": "jeans", "Pantalón de tela": "dress pants", "Short": "shorts", "Falda": "skirt", "Buzo": "sweatpants", "Leggings": "leggings",
+  "Vestido": "dress", "Enterizo": "jumpsuit", "Overol": "overalls",
+  "Chamarra": "jacket", "Abrigo": "coat", "Saco": "blazer", "Chaleco": "vest", "Rompevientos": "windbreaker", "Parka": "parka",
+  "Zapatillas": "sneakers", "Zapatos": "shoes", "Botas": "boots", "Botines": "ankle boots", "Sandalias": "sandals", "Mocasines": "loafers",
+  "Cinturón": "belt", "Gorra": "cap", "Sombrero": "hat", "Bufanda": "scarf", "Guantes": "gloves", "Reloj": "wristwatch", "Lentes": "glasses", "Corbata": "necktie", "Mochila": "backpack", "Cartera": "handbag"
+};
+const EN_GRUPO = { arriba: "top", abajo: "pants", cuerpo: "dress", abrigos: "jacket", zapatos: "shoes", accesorios: "fashion accessory" };
+const EN_COLOR = {
+  "negro": "black", "gris-oscuro": "dark gray", "gris": "gray", "gris-claro": "light gray", "blanco": "white", "crema": "cream", "beige": "beige", "camel": "camel", "cafe": "brown", "cafe-oscuro": "dark brown",
+  "azul-marino": "navy blue", "azul": "blue", "azul-jean": "denim blue", "celeste": "light blue", "turquesa": "turquoise", "verde": "green", "verde-oscuro": "dark green", "verde-oliva": "olive green",
+  "amarillo": "yellow", "mostaza": "mustard", "naranja": "orange", "rojo": "red", "bordo": "burgundy", "rosado": "pink", "fucsia": "fuchsia", "lila": "lilac", "morado": "purple", "dorado": "gold", "plateado": "silver"
+};
+const EN_ESTAMPADO = { liso: "plain", rayas: "striped", cuadros: "checked", puntos: "polka dot", floral: "floral", estampado: "printed" };
+const EN_CORTE = { pegado: "slim fit", regular: "", suelto: "loose fit", oversize: "oversized", pitillo: "skinny", recto: "straight-leg", ancho: "wide-leg", acampanado: "flared" };
+const EN_MANGA = { sin: "sleeveless", corta: "short-sleeve", larga: "long-sleeve" };
+// Lo que manda la app: los datos de la prenda (sin id ni nombre) → limpio.
+export function entradaTienda(x) {
+  const o = obj(x);
+  const grupo = GRUPOS[o.grupo] ? o.grupo : "arriba";
+  return {
+    grupo, tipo: corto(o.tipo, 40), colores: solo(o.colores, COLORES, 3), estampado: ESTAMPADOS.includes(o.estampado) ? o.estampado : "",
+    corte: corteDe(grupo, o.corte), manga: mangaDe(grupo, o.manga), clara: o.clara === true, calidad: o.calidad === "mejor" ? "mejor" : "rapida",
+    semilla: Number.isInteger(o.semilla) && o.semilla > 0 ? o.semilla % 1000000 : 7
+  };
+}
+function comoVa(p) {
+  if (p.grupo === "abajo") return p.tipo === "Falda" ? "waistband at the top" : "waistband at the top, both legs straight";
+  if (p.grupo === "zapatos") return "the left and the right one next to each other, seen slightly from above";
+  if (p.grupo === "accesorios") return "front view";
+  if (p.manga === "larga" || (p.grupo === "abrigos" && p.tipo !== "Chaleco")) return "closed, sleeves straight down at the sides";
+  if (p.manga === "sin" || p.grupo === "cuerpo") return "front view";
+  return "sleeves open to the sides";
+}
+// n: cuántas fotos van (la 0, entera; las otras, de cerca: la parte de arriba y
+// la de abajo). clara: la app la puso sobre gris, para que se note el borde.
+export function textoTienda(p, n) {
+  const col = p.colores.map(c => EN_COLOR[c]);
+  const que = [col[0] || "", EN_ESTAMPADO[p.estampado] || "", EN_MANGA[p.manga] || "", EN_CORTE[p.corte] || "", EN_TIPO[p.tipo] || (p.tipo ? `${EN_GRUPO[p.grupo]} ("${p.tipo.replace(/"/g, "")}")` : EN_GRUPO[p.grupo])].filter(Boolean).join(" ");
+  const cerca = n > 1 ? " (image 0 shows it whole; the others are close-ups of its details)" : "";
+  const una = p.grupo === "zapatos" ? "one pair of shoes" : p.grupo === "accesorios" ? "one single item" : "one single garment";
+  return `Online store catalog photo of ${una}: ${que}. It is exactly the one in the photo${cerca}. Keep the same color${col.length > 1 ? `s (${col.join(", ")})` : ""}, fabric, texture, pattern, prints, logos, lettering, collar, sleeves, pockets, buttons, zippers, seams, holes, length and proportions; do not add, remove or redesign anything. Freshly ironed, without wrinkles, laid flat, seen straight from the front, symmetrical, ${comoVa(p)}, centered, whole, with an even margin. Plain ${p.clara ? "medium gray" : "pure white"} background, soft even light, no shadows. Only the product: no person, no mannequin, no hanger, nothing else.`;
+}
+// Los errores de Cloudflare (imágenes), en palabras simples → [status, error, mensaje].
+export function errorImagen(e) {
+  const t = String((e && e.message) || e || "");
+  const c = (/\b(3030|3036|3040|3007|3008|5035|9422)\b/.exec(t) || [])[1] || "";
+  if (c === "3036" || /daily free allocation/i.test(t)) return [429, "cupo", "Se acabó el cupo gratis de hoy para las fotos de tienda. Vuelve a las 20:00."];
+  if (c === "9422") return [429, "cupo-fondo", "Se acabó el cupo gratis de este mes para quitar fondos (5.000)."];
+  if (c === "3030" || /flagged/i.test(t)) return [422, "filtro", "El modelo de imágenes no quiso hacer esta prenda (a veces se confunde con marcas y logos)."];
+  if (c === "3040" || c === "3007" || c === "3008" || /capacity|timeout/i.test(t)) return [503, "ocupada", "El modelo de imágenes está ocupado. Intenta de nuevo en un rato."];
+  return [502, "imagen", "No salió la foto. Intenta de nuevo."];
+}
+
+// ======== "¿Qué llevo puesto?" (D-180, versión 13): tu foto → cuáles de tus prendas son ========
+// Llega tu foto, tu ropero (como en los outfits) y láminas: hojas con la foto
+// chiquita de cada prenda, numeradas, para que la IA compare con los ojos y no
+// solo con palabras. La IA dice qué prendas TUYAS llevas (por referencia), qué
+// tan segura está y cuáles otras podrían ser; de ti no dice nada.
+export const MAX_LAMINAS = 8, POR_LAMINA = 60, MAX_PUESTAS = 8;
+export const SEGURO = ["alto", "medio", "bajo"];
+export const ESQUEMA_PUESTO = {
+  type: "object",
+  additionalProperties: false,
+  required: ["hayPersona", "prendas", "nota"],
+  properties: {
+    hayPersona: { type: "boolean", description: "true si en la foto se ve ropa puesta en una persona" },
+    prendas: {
+      type: "array",
+      description: "Cada prenda, calzado o accesorio que lleva puesto, de arriba abajo; como máximo 8",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["grupo", "tipo", "colores", "ref", "seguro", "otras"],
+        properties: {
+          grupo: { type: "string", enum: Object.keys(GRUPOS) },
+          tipo: { type: "string", description: "Qué prenda es, en español de Bolivia (de la lista si calza)" },
+          colores: { type: "array", items: { type: "string", enum: COLORES }, description: "De 1 a 3, el principal primero" },
+          ref: { type: "string", description: "La referencia (p1, p2…) de la prenda de su ropero que es esta misma; vacío si ninguna lo es" },
+          seguro: { type: "string", enum: SEGURO, description: "Qué tan segura es la referencia" },
+          otras: { type: "array", items: { type: "string" }, description: "De 0 a 3 referencias más que también podrían ser, la más parecida primero" }
+        }
+      }
+    },
+    nota: { type: "string", description: "Una frase corta si algo no se ve (por ejemplo, los zapatos); vacío si no" }
+  }
+};
+export function instruccionesPuesto() {
+  return `${QUIEN}. La persona te manda una foto suya y su ropero: la lista de sus prendas (cada una con su referencia: p1, p2…) y láminas con la foto chiquita de cada prenda. Dices qué prendas de SU ropero lleva puestas, para anotarlas en su registro.
+
+Reglas:
+- Mira solo la ropa, el calzado y los accesorios que lleva puestos. No digas nada de la persona (ni quién es, ni su cara, su cuerpo o su edad) ni del lugar.
+- Si hay más de una persona, mira a la que se saca la foto o a la principal. No cuentes lo que está colgado, tirado o en el fondo.
+- prendas: de arriba abajo; también lo que se asoma (el cuello de una polera debajo de una chompa). Como máximo ${MAX_PUESTAS}.
+- ref: la MISMA prenda, comparando con su foto en la lámina: tipo, color, estampado, logo, cuello, mangas, cierre, botones, bolsillos y largo. La luz de adentro y los espejos cambian un poco los colores: fíjate más en la forma y los detalles. No adivines: si ninguna es, déjala vacía.
+- seguro: alto si la reconoces por sus detalles o es la única así en su ropero; medio si tiene otra muy parecida; bajo si casi no se ve.
+- otras: hasta 3 más que también podrían ser, sin repetir ref. Si ref va vacía, igual pon las parecidas si las hay.
+- La misma referencia no puede ir en dos prendas.
+- grupo y tipo: si calza, uno de estos (por grupo):
+${TIPOS()}
+- nota: una frase corta si algo no se alcanza a ver (por ejemplo, "No se ven los zapatos"); si no, vacío.
+- hayPersona: false si nadie lleva ropa puesta en la foto; entonces prendas va vacío.`;
+}
+// { imagen, tipo, ropero, laminas [{ imagen, tipo, ids }] } → limpio, o null.
+export function entradaPuesto(c) {
+  const o = obj(c);
+  const foto = fotoValida(o);
+  const ropero = roperoDe(o);
+  if (!foto || !ropero.length) return null;
+  const suyos = new Set(ropero.map(p => p.id));
+  const laminas = (Array.isArray(o.laminas) ? o.laminas : []).slice(0, MAX_LAMINAS).map(l => {
+    const f = fotoValida(l);
+    const ids = (Array.isArray(obj(l).ids) ? obj(l).ids : []).slice(0, POR_LAMINA).map(id => (typeof id === "string" && suyos.has(id) ? id : null));
+    return f && ids.some(Boolean) ? { imagen: f.imagen, tipo: f.tipo, ids } : null;
+  }).filter(Boolean);
+  return { foto, ropero, laminas };
+}
+// Lo que va antes de cada lámina: qué prenda es cada número.
+export function textoLamina(l, i, refs) {
+  const refDe = new Map([...refs].map(([r, id]) => [id, r]));
+  return `Lámina ${i + 1} de mi ropero (el número de cada foto es la prenda): ${l.ids.map((id, k) => (id ? `${k + 1} = ${refDe.get(id)}` : "")).filter(Boolean).join(", ")}.`;
+}
+// Lo que contestó la IA → con tus ids; una prenda tuya va una sola vez.
+export function limpiarPuesto(x, refs) {
+  const o = obj(x);
+  const usadas = new Set();
+  const prendas = o.hayPersona === false ? [] : (Array.isArray(o.prendas) ? o.prendas : []).map(p => {
+    const q = obj(p);
+    if (!GRUPOS[q.grupo]) return null;
+    let id = deRefs([q.ref], refs, 1)[0] || null;
+    if (id && usadas.has(id)) id = null;
+    if (id) usadas.add(id);
+    return {
+      grupo: q.grupo, tipo: corto(q.tipo, 40) || GRUPOS[q.grupo][0], colores: solo(q.colores, COLORES, 3),
+      id, seguro: id ? (SEGURO.includes(q.seguro) ? q.seguro : "bajo") : "bajo", otras: deRefs(q.otras, refs, 4).filter(z => z !== id).slice(0, 3)
+    };
+  }).filter(Boolean).slice(0, MAX_PUESTAS);
+  // Lo que ya se eligió para otra prenda no se ofrece como "otra".
+  prendas.forEach(p => { p.otras = p.otras.filter(z => !usadas.has(z)); });
+  return { hayPersona: o.hayPersona !== false && prendas.length > 0, prendas, nota: corto(o.nota, 160) };
+}
 
 // ---- Perfumes (D-170): los datos de un perfume por su nombre ----
 // La IA busca en internet (Fragrantica, Parfumo o la marca) y llama a la

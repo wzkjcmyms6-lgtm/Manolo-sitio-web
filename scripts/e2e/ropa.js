@@ -16,7 +16,11 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { chromium, servidor, abrir, ok, captura: capturar, terminar } = require("./comun.js");
+const { chromium, servidor, abrir: abrirBase, ok, captura: capturar, terminar } = require("./comun.js");
+
+// Aquí se mira el ropero en tarjetas, con sus datos (el catálogo, D-179, tiene
+// sus pruebas en ropa-foto.js).
+const abrir = (browser, base, estado, o) => abrirBase(browser, base, Object.assign({ "manolo.ropa.vista": JSON.stringify({ modo: "tarjetas" }) }, estado), o);
 
 const CAPTURAS = process.argv[2] || null;
 const captura = (p, n) => capturar(p, CAPTURAS, n);

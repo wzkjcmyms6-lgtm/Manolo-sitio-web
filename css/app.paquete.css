@@ -8283,6 +8283,146 @@ button.rof-insp { width: 100%; border: 0; font-family: inherit; font-weight: inh
 .rid-pedir { margin-top: 0.6rem; }
 .rid-costo { margin: 0.4rem 0 0; }
 
+/* ---------- Las fotos sin fondo y de tienda (D-179) ----------
+   Se ven enteras (no recortadas), sobre su mismo blanco o, la ropa blanca,
+   sobre gris claro. Igual en los dos modos: el fondo viene en la foto. */
+.is-limpia { background: #ffffff; }
+.is-limpia.is-clara { background: #dedad3; }
+.ro-foto.is-limpia img, .ro-ficha-foto.is-limpia img, .ro-form-foto.is-limpia img, .rof-tab-foto.is-limpia img, .rof-cal-d img.is-limpia { object-fit: contain; }
+
+/* Elegir entre dos o tres (el modo del ropero, qué foto se ve): 44 px para el dedo. */
+.ro-modos, .rft-cual { display: inline-flex; flex-shrink: 0; border: 1px solid var(--border); border-radius: var(--radio-pildora); background: var(--surface); }
+.ro-modos button, .rft-cual button {
+  min-height: 44px; padding: 0 0.85rem; border: 3px solid transparent; border-radius: var(--radio-pildora); background: transparent; background-clip: padding-box;
+  color: var(--muted); font: inherit; font-size: 0.88rem; font-weight: 600; white-space: nowrap; cursor: pointer; touch-action: manipulation;
+}
+.ro-modos button.is-sel, .rft-cual button.is-sel { background-color: var(--ink); color: var(--bg); }
+.ro-modos button:focus-visible, .rft-cual button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+
+/* El aviso del ropero (y de Ajustes): cuántas faltan, cómo va, cómo terminó. */
+.rft-aviso { margin: 0 0 1rem; padding: 0.9rem 1rem 1rem; border: 1px solid var(--border); border-radius: var(--radio-caja); background: var(--surface); }
+.rft-aviso p { margin: 0.35rem 0 0; line-height: 1.45; }
+.rft-aviso .rft-t { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1.02rem; }
+.rft-t [data-icon] { width: 20px; height: 20px; display: inline-flex; flex-shrink: 0; color: var(--accent-2); }
+.rft-aviso .rsp-rueda, .rft-hace .rsp-rueda { width: 18px; height: 18px; flex-shrink: 0; margin: 0; }
+.rft-aviso .rp-zap-barra { margin: 0.7rem 0 0.2rem; }
+.rft-bot { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+.rft-bot .lib-btn, .rft-bot .lib-btn-sec, .rft-aviso.is-haciendo .lib-btn-sec { min-height: 44px; }
+.rft-aviso.is-haciendo .lib-btn-sec { margin-top: 0.8rem; }
+/* La última que salió: antes y después. */
+.rft-aviso .rft-ad { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.7rem; }
+.rft-ad img { width: 84px; height: 84px; border-radius: 12px; object-fit: cover; background: #ffffff; }
+.rft-ad [data-icon] { width: 18px; height: 18px; display: inline-flex; color: var(--muted); }
+
+/* Qué foto se ve (la ficha, el formulario y al revisarlas). */
+.rft-ver { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; margin: 0 0 1rem; }
+.rft-ver .link-btn { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; }
+.rft-ver .link-btn [data-icon] { width: 17px; height: 17px; display: inline-flex; }
+.rft-hace { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin: 0; min-height: 44px; font-weight: 600; }
+.rft-form { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; margin-top: -0.4rem; }
+.rft-form:empty { display: none; }
+.rft-nota { margin: 0; text-align: center; }
+.rft-nota[hidden] { display: none; }
+
+/* Revisarlas: antes y después, una por una. */
+.rft-rev-n { margin: 0 0 0.8rem; }
+.rft-lista { list-style: none; margin: 0; padding: 0 0 1rem; display: flex; flex-direction: column; gap: 1.3rem; }
+.rft-par { display: flex; align-items: center; gap: 0.5rem; }
+.rft-par .ro-foto { flex: 1 1 0; min-width: 0; border-radius: 14px; }
+.rft-par > [data-icon] { width: 18px; height: 18px; display: inline-flex; flex-shrink: 0; color: var(--muted); }
+.rft-rev-t { margin: 0.5rem 0 0.4rem; text-align: center; }
+.rft-lista .rft-ver { margin: 0; }
+
+/* ---------- El catálogo (D-179) ----------
+   Como el video que mandó el dueño: una hoja blanca, las prendas sueltas, por
+   tipo (con cuántas hay) y por color. Es blanca en los dos modos, porque las
+   fotos de tienda ya vienen sobre blanco. */
+.ro-cat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 1.5rem 0.5rem; padding: 1.1rem 0.85rem 1.4rem; border-radius: 22px; background: #ffffff; color: #1c1b19; }
+/* Cada tipo ocupa tantas columnas como prendas tiene: los de una o dos
+   comparten fila. El título va abajo de su renglón (si uno ocupa dos líneas,
+   las fotos siguen parejas). */
+.ro-cat-s { --c: 3; grid-column: span var(--c); grid-row: span 2; display: grid; grid-template-rows: subgrid; gap: 0.55rem 0; min-width: 0; }
+.ro-cat-s.n1 { --c: 1; } .ro-cat-s.n2 { --c: 2; }
+.ro-cat-t { align-self: end; margin: 0; line-height: 1.25; padding: 0 0.15rem; font-family: var(--font-body); font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; color: #1c1b19; }
+.ro-cat-t span { margin-left: 0.2rem; color: #706c64; font-size: 0.86rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ro-cat-g { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); gap: 0.5rem; align-content: start; }
+.ro-cat-p { position: relative; display: block; color: #1c1b19; text-decoration: none; border-radius: 12px; transition: transform var(--anim-rapida) ease; }
+.ro-cat-p:active { transform: scale(0.96); }
+.ro-cat-p:focus-visible { outline: 2px solid #a35200; outline-offset: 2px; }
+.ro-cat .ro-foto { border-radius: 12px; background: #f2f0eb; color: #706c64; }
+.ro-cat .ro-foto.is-limpia { background: #ffffff; }
+.ro-cat .ro-foto.is-limpia.is-clara { background: #dedad3; }
+.ro-cat-p.is-lavar .ro-foto img { opacity: 0.45; }
+.ro-cat-lavar { position: absolute; right: 6px; bottom: 6px; width: 24px; height: 24px; padding: 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; background: #1c1b19; color: #ffffff; }
+.ro-cat-n { position: absolute; left: 6px; right: 6px; bottom: 8px; font-size: 0.72rem; line-height: 1.2; text-align: center; color: #1c1b19; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ro-cat-p .ro-foto.is-vacia { padding-bottom: 26%; box-sizing: border-box; }
+@media (min-width: 560px) {
+  .ro-cat { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.8rem 0.7rem; padding: 1.4rem 1.3rem 1.8rem; }
+  .ro-cat-g { gap: 0.7rem; }
+  .ro-cat-s { --c: 5; } .ro-cat-s.n3 { --c: 3; } .ro-cat-s.n4 { --c: 4; }
+}
+@media (min-width: 900px) {
+  .ro-cat { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2rem 0.9rem; }
+  .ro-cat-g { gap: 0.9rem; }
+  .ro-cat-s { --c: 7; } .ro-cat-s.n5 { --c: 5; } .ro-cat-s.n6 { --c: 6; }
+}
+@media (prefers-reduced-motion: reduce) { .ro-cat-p { transition: none; } .ro-cat-p:active { transform: none; } }
+
+/* Ajustes: qué hacer con las fotos nuevas (D-179). */
+.roa-fotos { margin-bottom: 1rem; }
+.roa-fotos .ro-sub { display: flex; align-items: center; gap: 0.45rem; }
+.roa-fotos .ro-sub [data-icon] { width: 20px; height: 20px; display: inline-flex; color: var(--accent-2); }
+.roa-fotos .rft-aviso { margin: 0.9rem 0 0; background: var(--bg-soft); }
+
+/* ---------- "¿Qué llevo puesto?" (D-180) ---------- */
+.rpu-que { margin: 0 0 0.9rem; line-height: 1.45; }
+.rpu-mia { display: block; width: 96px; height: 128px; flex-shrink: 0; border-radius: 14px; object-fit: cover; background: var(--bg-soft); }
+.rpu-mia.is-grande { width: min(220px, 60%); height: auto; max-height: 46vh; margin-bottom: 0.6rem; }
+.rpu-cab { display: flex; align-items: center; gap: 0.9rem; margin: 0 0 0.9rem; }
+.rpu-cab p { margin: 0; line-height: 1.4; }
+.rpu-cab .rd-nota { margin-top: 0.25rem; }
+.rpu-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.rpu-fila { display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+.rpu-fila .ro-foto { width: 76px; flex-shrink: 0; border-radius: 12px; }
+.rpu-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.rpu-t b { line-height: 1.3; overflow-wrap: anywhere; }
+.rpu-t small { color: var(--muted); font-size: 0.84rem; line-height: 1.35; }
+.rpu-t small.is-duda { color: var(--estado-aviso); font-weight: 600; }
+.rpu-t .link-btn { min-height: 44px; padding: 0; font-size: 0.9rem; }
+.rpu-dos { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
+.rpu-x { flex-shrink: 0; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; touch-action: manipulation; }
+.rpu-x [data-icon] { width: 18px; height: 18px; display: inline-flex; }
+.rpu-x:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -2px; }
+.rpu-mas { margin: 0.9rem 0 1.1rem; }
+.rpu-mas [data-icon] { width: 16px; height: 16px; display: inline-flex; }
+.rpu-dia .lib-input { margin-top: 0.2rem; }
+.rpu-dia .lib-input[hidden] { display: none; }
+.rpu-guardar { display: flex; align-items: center; gap: 0.7rem; min-height: 52px; margin: 0.8rem 0 0.4rem; cursor: pointer; }
+.rpu-guardar input { width: 22px; height: 22px; flex-shrink: 0; margin: 0; accent-color: var(--accent-2); }
+.rpu-guardar small { display: block; color: var(--muted); font-size: 0.84rem; }
+.rpu-listo { width: 100%; margin: 0.6rem 0 1rem; }
+.rpu-listo:disabled { opacity: 0.55; }
+.rpu-ok { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.4rem; font-size: 1.05rem; }
+.rpu-ok [data-icon] { width: 22px; height: 22px; display: inline-flex; color: var(--estado-ok); }
+.rpu-fin { margin: 1rem 0; }
+.rpu-fin a { text-decoration: none; }
+.rpu-fin .lib-btn { flex: 1 1 100%; min-height: 48px; }
+/* Elegir cuál es: tus prendas, las más parecidas primero. */
+.rpu-volver { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; padding: 0; }
+.rpu-volver [data-icon] { width: 18px; height: 18px; display: inline-flex; }
+.rpu-elegir { list-style: none; margin: 0.8rem 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+.rpu-elegir button { width: 100%; padding: 0 0 0.3rem; border: 0; border-radius: 12px; background: none; color: var(--ink); font: inherit; font-size: 0.8rem; line-height: 1.25; text-align: center; cursor: pointer; touch-action: manipulation; }
+.rpu-elegir button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.rpu-elegir .ro-foto { border-radius: 12px; margin-bottom: 0.3rem; }
+@media (min-width: 560px) { .rpu-elegir { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* En Outfits: el botón y tu foto en el calendario. */
+.rof-puesto { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 48px; margin: 0.2rem 0 1.2rem; }
+.rof-puesto [data-icon] { width: 19px; height: 19px; display: inline-flex; }
+.rof-cal-d img.rof-cal-mia { object-position: 50% 28%; }
+.rof-mifoto { margin: 0 0 0.9rem; display: flex; flex-direction: column; align-items: center; }
+.rof-mifoto img { max-width: 100%; max-height: 52vh; border-radius: 16px; display: block; }
+.rof-mifoto .link-btn { min-height: 44px; }
+
 /* ---- css/perfumes.css ---- */
 /* ---------- Perfumes (clases .pf-, D-169) ----------
    Sub-panel de Inicio con barra propia (Colección · Hoy · + · Quiero ·

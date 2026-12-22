@@ -110,8 +110,9 @@ function idsFotosPerfumes() {
   const F = FotosPerfumes();
   return F ? F.todas().then(regs => regs.map(r => r.id), () => []) : Promise.resolve([]);
 }
-// Las fotos de los tres lados (Lugares, Ropa: prendas e inspiraciones, D-148, y Perfumes, D-169) para una copia.
-const todasLasFotos = colecciones => Promise.all([fotosDe(colecciones.lugares || {}), fotosRopaDe(Object.assign({}, colecciones.ropa || {}, colecciones.ropa_inspiracion || {})), fotosPerfumesDe(colecciones.perfumes || {})]);
+// Las fotos de los tres lados (Lugares, Ropa: prendas, inspiraciones (D-148) y
+// las tuyas del calendario (D-180, van con su día), y Perfumes, D-169) para una copia.
+const todasLasFotos = colecciones => Promise.all([fotosDe(colecciones.lugares || {}), fotosRopaDe(Object.assign({}, colecciones.ropa || {}, colecciones.ropa_inspiracion || {}, colecciones.ropa_usos || {})), fotosPerfumesDe(colecciones.perfumes || {})]);
 
 // ---------- Copias automáticas (IndexedDB de este teléfono) ----------
 const BASE = "manolo-respaldos", ALMACEN = "copias";

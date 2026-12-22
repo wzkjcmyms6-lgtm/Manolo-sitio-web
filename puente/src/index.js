@@ -11,9 +11,12 @@
 // /inspiracion, /look, /estilo, /outfits, /charla, /opinar, /opinion y
 // /perfume (D-170: busca en internet los datos de un perfume y trae la foto
 // del frasco; D-171: solo la de ese perfume, y la IA la mira antes de usarla)
+// y /puesto (D-180: con una foto tuya, qué prendas de tu ropero llevas)
 // (con ?latidos=1, la respuesta sale enseguida y late mientras la
-// IA piensa: conLatidos); Pinterest: POST /pinterest/tablero, /pinterest/pin,
-// /pinterest/imagen.
+// IA piensa: conLatidos); fotos de la ropa (D-179), con los modelos de la
+// cuenta de Cloudflare (cupo gratis, sin gastar del tope): POST /recortar (la
+// prenda sin fondo) y /tienda (la prenda planchada, como en una tienda);
+// Pinterest: POST /pinterest/tablero, /pinterest/pin, /pinterest/imagen.
 // Lógica sin red (y sus pruebas): ./logica.js, ./pinterest.js y
 // tests/puente-logica.test.js, tests/puente-pinterest.test.js.
 import Anthropic from "@anthropic-ai/sdk";
@@ -21,7 +24,7 @@ import * as L from "./logica.js";
 import * as P from "./pinterest.js";
 
 // Lo que este puente sabe hacer (la app lo mira para mostrar o no lo nuevo).
-const VERSION = 12;   // 2: Pinterest e inspiración (D-148); 3: outfits (D-149); 4: el corte y las mangas (D-154); 5: el estilista (D-157); 6: recuerda lo del día (D-159); 7: latidos (D-162); 8: Pinterest con cara de navegador (D-168); 9: los datos de un perfume (D-170); 10: la foto del frasco, solo la de ese perfume y revisada (D-171); 11: los perfumes parecidos, con una frase cada uno (D-172); 12: tu año como un libro (D-174)
+const VERSION = 13;   // 2: Pinterest e inspiración (D-148); 3: outfits (D-149); 4: el corte y las mangas (D-154); 5: el estilista (D-157); 6: recuerda lo del día (D-159); 7: latidos (D-162); 8: Pinterest con cara de navegador (D-168); 9: los datos de un perfume (D-170); 10: la foto del frasco, solo la de ese perfume y revisada (D-171); 11: los perfumes parecidos, con una frase cada uno (D-172); 12: tu año como un libro (D-174); 13: la ropa sin fondo y como en una tienda (D-179) y qué llevas puesto (D-180)
 
 let jwks = null;   // { llaves, vence }
 async function llaves() {
@@ -40,6 +43,13 @@ async function estadoGasto(env) {
   const mes = L.mesDe(Date.now());
   const [g, tope] = await Promise.all([leerGasto(env, mes), leerTope(env)]);
   return { mes, usd: L.redondo(g.usd), veces: g.n, tope };
+}
+// El cupo gratis de hoy para las fotos de tienda (D-179; no es plata: neuronas).
+const claveCupo = ms => `neuronas:${L.diaUtc(ms)}`;
+async function estadoFotos(env) {
+  if (!env.AI || !env.IMAGES) return null;
+  const ahora = Date.now();
+  return Object.assign(L.quedanTienda(await env.GASTO.get(claveCupo(ahora))), { vuelve: L.vuelveCupo(ahora) });
 }
 async function sumarGasto(env, usd) {
   const mes = L.mesDe(Date.now());
@@ -162,6 +172,98 @@ async function outfits(env, cuerpo) {
     contenido: [{ type: "text", text: texto, cache_control: { type: "ephemeral" } }, { type: "text", text: L.textoOutfits(e, refs) }]
   });
   return r.cuerpo ? [r.status, r.cuerpo] : [200, Object.assign(L.limpiarOutfits(r.datos, refs), { gasto: r.gasto })];
+}
+
+// "¿Qué llevo puesto?" (D-180): el ropero y sus láminas primero (en caché: si
+// mandas otra foto enseguida, sale más barato) y al final tu foto.
+async function puesto(env, cuerpo) {
+  const e = L.entradaPuesto(cuerpo);
+  if (!e) return [400, { error: "datos", mensaje: "Falta tu foto o tu ropero." }];
+  const { texto, refs } = L.textoRopero(e.ropero);
+  const ropero = [{ type: "text", text: texto }];
+  e.laminas.forEach((l, i) => ropero.push({ type: "text", text: L.textoLamina(l, i, refs) }, imagen(l)));
+  ropero[ropero.length - 1].cache_control = { type: "ephemeral" };
+  const r = await preguntar(env, {
+    system: L.instruccionesPuesto(), esquema: L.ESQUEMA_PUESTO, esfuerzo: "medium", que: "mirar tu foto",
+    contenido: ropero.concat([{ type: "text", text: "Esta es mi foto. ¿Qué prendas de mi ropero llevo puestas?" }, imagen(e.foto)])
+  });
+  return r.cuerpo ? [r.status, r.cuerpo] : [200, Object.assign(L.limpiarPuesto(r.datos, refs), { gasto: r.gasto, costo: r.costo })];
+}
+
+// ---- Las fotos de la ropa (D-179) ----
+// Con los modelos de la cuenta de Cloudflare del dueño, en el plan gratis: al
+// pasarse del cupo da error, nunca cobra. Las fotos pasan de largo, sin
+// guardarse. Lo que sale es la prenda sola, con transparencia (webp): el fondo
+// lo pone la app.
+const TIPOS_FOTO = ["image/jpeg", "image/png", "image/webp"], MAX_RECORTE = 6e6;
+const sinFondo = async (env, bytes) => (await env.IMAGES.input(bytes).transform({ segment: "foreground" }).output({ format: "image/webp", quality: 92 })).response();
+const conFoto = (h, r, extra) => new Response(r.body, { status: 200, headers: Object.assign({}, h, { "Content-Type": "image/webp", "Cache-Control": "no-store" }, extra || {}) });
+// Quitar el fondo: la foto es el cuerpo del pedido, tal cual.
+async function recortar(env, request, h, json) {
+  if (!env.IMAGES) return json(503, { error: "falta-imagenes", mensaje: "Falta actualizar el puente para las fotos." });
+  const tipo = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+  if (!request.body || !TIPOS_FOTO.includes(tipo) || Number(request.headers.get("Content-Length") || 0) > MAX_RECORTE) return json(400, { error: "foto", mensaje: "Esa foto no se pudo leer." });
+  try { return conFoto(h, await sinFondo(env, request.body)); }
+  catch (e) {
+    console.log("Fondo:", e && e.message);
+    const [status, error, mensaje] = L.errorImagen(e);
+    return json(status, { error, mensaje });
+  }
+}
+// Una foto de tienda con el modelo que toque → los bytes (jpeg).
+async function generar(env, p, fotos, calidad, semilla) {
+  const f = new FormData();
+  f.append("prompt", L.textoTienda(p, fotos.length));
+  fotos.forEach((x, i) => f.append(`input_image_${i}`, x, `foto${i}.jpg`));
+  f.append("width", String(L.LADO_TIENDA));
+  f.append("height", String(L.LADO_TIENDA));
+  f.append("seed", String(semilla));
+  const r = new Response(f);
+  const x = await env.AI.run(L.MODELOS_TIENDA[calidad], { multipart: { body: r.body, contentType: r.headers.get("content-type") } });
+  if (!x || typeof x.image !== "string" || x.image.length < 1000) throw new Error("sin imagen");
+  return Uint8Array.fromBase64(x.image);
+}
+// "Como de tienda": llegan la prenda recortada (entera y, si van, dos de
+// cerca: con esas conserva el cuello, los bolsillos y las letras) y sus datos.
+// Si el filtro de un modelo la rechaza (a veces se confunde, y eso no gasta),
+// prueba con el otro y, si tampoco, una vez más con otra semilla.
+async function tienda(env, request, h, json, ctx) {
+  if (!env.AI || !env.IMAGES) return json(503, { error: "falta-imagenes", mensaje: "Falta actualizar el puente para las fotos." });
+  const f = await request.formData().catch(() => null);
+  const fotos = f ? f.getAll("foto").filter(x => x && typeof x !== "string" && TIPOS_FOTO.includes(x.type) && x.size > 500 && x.size <= L.MAX_BYTES_TIENDA).slice(0, L.MAX_FOTOS_TIENDA) : [];
+  if (!fotos.length) return json(400, { error: "foto", mensaje: "Esa foto no se pudo leer." });
+  let datos = null;
+  try { datos = JSON.parse(String(f.get("prenda") || "{}")); } catch (e) { datos = null; }
+  const p = L.entradaTienda(datos);
+  const ahora = Date.now(), clave = claveCupo(ahora);
+  const usadas = Number(await env.GASTO.get(clave)) || 0;
+  const anotar = n => { const w = env.GASTO.put(clave, String(n), { expirationTtl: 3 * 86400 }).catch(() => {}); if (ctx && ctx.waitUntil) ctx.waitUntil(w); return w; };
+  const sinCupo = () => { const [status, error, mensaje] = L.errorImagen("3036"); return json(status, { error, mensaje, vuelve: L.vuelveCupo(ahora) }); };
+  const pedida = L.calidadTienda(p.calidad, usadas);
+  if (!pedida) return sinCupo();
+  const otra = L.calidadTienda(pedida === "mejor" ? "rapida" : "mejor", usadas);
+  let bytes = null, falla = null, calidad = pedida;
+  for (const [i, c] of [pedida, otra, pedida].entries()) {
+    calidad = c;
+    try { bytes = await generar(env, p, fotos, c, p.semilla + i * 101); }
+    catch (e) {
+      console.log("Tienda:", c, e && e.message);
+      falla = L.errorImagen(e);
+    }
+    if (bytes || falla[1] !== "filtro") break;
+  }
+  if (!bytes) {
+    if (falla[1] === "cupo") { await anotar(L.CUPO_DIA); return sinCupo(); }
+    return json(falla[0], { error: falla[1], mensaje: falla[2] });
+  }
+  const van = usadas + L.NEURONAS[calidad];
+  await anotar(van);
+  try { return conFoto(h, await sinFondo(env, new Blob([bytes]).stream()), { "X-Calidad": calidad, "X-Quedan": JSON.stringify(L.quedanTienda(van)) }); }
+  catch (e) {
+    console.log("Tienda (fondo):", e && e.message);
+    const [status, error, mensaje] = L.errorImagen(e);
+    return json(status, { error, mensaje });
+  }
 }
 
 // ---- El estilista (D-157) ----
@@ -465,22 +567,25 @@ export default {
       const v = await L.verificarToken(token, await llaves(), env.FIREBASE_PROJECT, Math.floor(Date.now() / 1000), crypto.subtle);
       if (!v.ok) return json(401, { error: "sesion", mensaje: "Vuelve a iniciar sesión en Manolo." });
       const dueno = L.permitido(v.uid, env.USUARIOS);
-      if (ruta === "/quien") return json(200, Object.assign({ permitido: dueno, uid: v.uid, lista: !!(env.ANTHROPIC_API_KEY && env.MODELO), version: VERSION }, dueno && env.GASTO ? { gasto: await estadoGasto(env) } : {}));
+      if (ruta === "/quien") return json(200, Object.assign({ permitido: dueno, uid: v.uid, lista: !!(env.ANTHROPIC_API_KEY && env.MODELO), version: VERSION }, dueno && env.GASTO ? { gasto: await estadoGasto(env), fotos: await estadoFotos(env) } : {}));
       if (!dueno) return json(403, { error: "permiso", mensaje: "La IA de Manolo es solo para el dueño." });
       // Pinterest no usa la IA ni gasta: funciona aunque falte la clave.
       if (post && ruta === "/pinterest/tablero") return json(...(await tablero(await leer())));
       if (post && ruta === "/pinterest/pin") return json(...(await pin(await leer())));
       if (post && ruta === "/pinterest/imagen") return (await imagenPin(await leer(), h)) || json(404, { error: "imagen", mensaje: "No pude traer esa imagen de Pinterest." });
       if (!env.GASTO) return json(503, { error: "kv", mensaje: "Falta preparar el puente (la cuenta del gasto)." });
-      if (ruta === "/gasto" && request.method === "GET") return json(200, { gasto: await estadoGasto(env) });
+      if (ruta === "/gasto" && request.method === "GET") return json(200, { gasto: await estadoGasto(env), fotos: await estadoFotos(env) });
       if (ruta === "/tope" && post) {
         const t = L.topeValido((await leer()).tope);
         if (t == null) return json(400, { error: "tope", mensaje: "El tope va de 1 a 100 dólares." });
         await env.GASTO.put("tope", String(t));
         return json(200, { gasto: await estadoGasto(env) });
       }
+      // Las fotos de la ropa (D-179): no gastan del tope ni necesitan la clave.
+      if (post && ruta === "/recortar") return await recortar(env, request, h, json);
+      if (post && ruta === "/tienda") return await tienda(env, request, h, json, ctx);
       if (!env.ANTHROPIC_API_KEY || !env.MODELO) return json(503, { error: "falta-clave", mensaje: "Falta conectar la IA: la clave va en Cloudflare." });
-      const ia = { "/describir": describir, "/inspiracion": inspiracion, "/look": look, "/estilo": estilo, "/outfits": outfits, "/charla": charla, "/opinar": opinar, "/opinion": opinion, "/perfume": perfume, "/libro": libro }[ruta];
+      const ia = { "/describir": describir, "/inspiracion": inspiracion, "/look": look, "/estilo": estilo, "/outfits": outfits, "/charla": charla, "/opinar": opinar, "/opinion": opinion, "/perfume": perfume, "/libro": libro, "/puesto": puesto }[ruta];
       if (post && ia) {
         const cuerpo = await leer();
         if (url.searchParams.get("latidos") === "1") return conLatidos(ia(env, cuerpo), h, ctx, Number(env.LATIDO_MS) || 0);

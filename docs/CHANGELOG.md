@@ -1,5 +1,19 @@
 # Cambios
 
+## 2026-12-22 · Tu ropero, como una tienda
+- **Las fotos sin fondo**: cada prenda sola, planchada y estirada, sobre
+  blanco (o gris claro si es blanca), con su color de verdad. Las nuevas se
+  hacen solas mientras revisas los datos; para las que ya tenías, un botón en
+  el ropero las hace todas. Es gratis (unas 80 por día).
+- **Tu foto nunca se pierde**: en cada prenda eliges "De tienda", "Sin fondo"
+  o "La mía", y puedes hacerla de nuevo.
+- **El catálogo**: tu ropero como en el video: una hoja blanca con las
+  prendas sueltas, por tipo y por color. "Tarjetas" vuelve a lo de antes.
+- **"¿Qué llevo puesto?"**: te sacas una foto y la IA dice qué prendas tuyas
+  llevas. Las revisas y quedan anotadas: cuántas veces te pusiste cada una,
+  cuánto te sale cada vez, tus números y tu calendario (con tu foto, si
+  quieres). Está en el + de Ropa y en Outfits.
+
 ## 2026-12-21 · Muchos más emojis para tus categorías de Finanzas
 - **637 emojis en 25 temas** (antes 199 en una sola lista): Comida, Súper,
   Transporte, Auto, Casa, Servicios, Salud, Ropa, Educación, Trámites,

@@ -240,7 +240,7 @@ function opinarDe(ids, o, desde) {
 const FILA = { arriba: "Arriba", abajo: "Abajo", pies: "Los pies", accesorios: "Accesorios" };
 function fotoTab(p) {
   const f = p.fotos[0];
-  return f ? `<span class="rof-tab-foto"><img src="${esc(f.mini || "")}" data-foto="${esc(f.id)}" alt="" decoding="async"></span>`
+  return f ? `<span class="rof-tab-foto${A().limpia(f)}"><img src="${esc(f.mini || "")}" data-foto="${esc(f.id)}" alt="" decoding="async"></span>`
     : `<span class="rof-tab-foto is-vacia">${icono("ropa")}</span>`;
 }
 function tableroHTML(ids) {
@@ -331,6 +331,9 @@ function inspHTML(x, enHoja) {
   return enHoja ? `<button type="button" class="rof-insp" data-rof-v="insp" data-id="${esc(x.id)}">${dentro}</button>`
     : `<a class="rof-insp" href="#ropa-pin/${encodeURIComponent(x.id)}">${dentro}</a>`;
 }
+// "¿Qué llevo puesto?" (D-180): con una foto tuya, la IA anota tus prendas.
+const RP = () => window.RopaPuesto;
+const puestoHTML = () => (RP() && RP().disponible() ? `<button type="button" class="lib-btn-sec rof-puesto" data-rof="puesto" aria-haspopup="dialog">${icono("camera")}¿Qué llevo puesto? Con una foto</button>` : "");
 // Lo de hoy: lo que te pusiste (de aquí, de un pin o de la ficha) o lo que elegiste ayer para hoy.
 function hoyHTML() {
   const hoy = D.hoy();
@@ -382,7 +385,9 @@ function calendarioHTML() {
     const f = `${est.mes}-${String(d).padStart(2, "0")}`;
     const ps = (docs[f] && Array.isArray(docs[f].prendas) ? docs[f].prendas : []).map(id => D.una(id)).filter(Boolean);
     const p = ps.find(x => x.grupo !== "accesorios") || ps[0];
-    const foto = p && p.fotos[0] && p.fotos[0].mini ? `<img src="${esc(p.fotos[0].mini)}" alt="" decoding="async" loading="lazy">` : p ? `<i class="rof-cal-punto" aria-hidden="true"></i>` : "";
+    // Tu foto de ese día (D-180), si la guardaste en este teléfono; si no, una prenda.
+    const mia = RP() && RP().fotoDe(f);
+    const foto = mia && p ? `<img class="rof-cal-mia" src="${esc(p.fotos[0] ? p.fotos[0].mini : "")}" data-foto="${esc(mia.id)}" alt="" decoding="async">` : p && p.fotos[0] && p.fotos[0].mini ? `<img class="${A().limpia(p.fotos[0]).trim()}" src="${esc(p.fotos[0].mini)}" alt="" decoding="async" loading="lazy">` : p ? `<i class="rof-cal-punto" aria-hidden="true"></i>` : "";
     celdas.push(ps.length
       ? `<li><button type="button" class="rof-cal-d tiene${f === hoy ? " es-hoy" : ""}" data-rof-cal="${f}" aria-label="${esc(M.fechaLarga(f))}: ${plural(ps.length, "prenda", "prendas")}" aria-haspopup="dialog"><span>${d}</span>${foto}</button></li>`
       : `<li><span class="rof-cal-d${f === hoy ? " es-hoy" : ""}"${f === hoy ? ' aria-current="date"' : ""}><span>${d}</span></span></li>`);
@@ -421,6 +426,7 @@ function render() {
       ${armar_() ? `<a class="lib-btn-sec rof-mio" href="#ropa-armar">${icono("edit")}Armar el mío</a>` : ""}
       ${b ? "" : avisoHTML()}
       <div aria-live="polite">${opcionesHTML()}</div>`}
+    ${sinRopa || b ? "" : puestoHTML()}
     ${sinRopa ? "" : favoritosHTML()}
     ${guardadosHTML()}
     ${calendarioHTML()}`;
@@ -569,6 +575,7 @@ app.addEventListener("click", e => {
   else if (a === "reclima") pedirClima(true);
   else if (a === "ocasion-nueva") nuevaOcasion(b);
   else if (a === "falta-x") ocultarAviso(b.dataset.k);
+  else if (a === "puesto") RP().abrir(b);
 });
 // "Pídelo con tus palabras" → una conversación nueva con tu estilista.
 app.addEventListener("submit", e => {
@@ -706,13 +713,26 @@ function verDia(f, desde) {
   const h = A().hoja("rof-hoja-dia");
   h.mostrar(M.fechaLarga(f).replace(/^./, s => s.toUpperCase()), `<div class="rof-hoja-o">
     ${o && o.nombre ? `<p><b>${esc(o.nombre)}</b>${o.ciudad ? ` · ${esc(o.ciudad)}` : ""}</p>` : ""}
+    <div data-rof-mifoto></div>
     ${ids.length ? tableroHTML(ids) : `<p class="rd-nota">Ese día no anotaste nada.</p>`}
     ${(o ? o.prendas : ids).filter(x => D.una(x)).length >= 2 ? favHTML(o ? o.prendas : ids, 'data-rof-d="fav"', true) : ""}</div>`);
   if (desde) h.volver = desde;
   pintarIconos(h.el);
   fotosGrandes(h.el);
   h.el.onchange = null; h.el.onsubmit = null;
+  // Tu foto de ese día (D-180): si está en este teléfono.
+  const mia = RP() && RP().fotoDe(f);
+  if (mia) D.Fotos.url(mia.id).then(u => {
+    const c = h.el.querySelector("[data-rof-mifoto]");
+    if (u && c && c.isConnected) c.innerHTML = `<figure class="rof-mifoto"><img src="${esc(u)}" alt="Tu foto de ese día"><button type="button" class="link-btn" data-rof-d="sin-foto">Quitar mi foto</button></figure>`;
+  });
   h.el.onclick = e => {
+    if (e.target.closest('[data-rof-d="sin-foto"]')) {
+      DO.quitarFotoDia(f).catch(fallo);
+      h.cerrar();
+      aviso("Listo: quité tu foto (lo anotado queda).", () => DO.ponerFotoDia(f, mia.id).catch(fallo), () => D.Fotos.borrar(mia.id).catch(() => {}));
+      return;
+    }
     const fav = e.target.closest('[data-rof-d="fav"]');
     if (fav) { const xs = o ? o.prendas : ids; pintarFav(fav, !esFav(xs)); alternarFav(xs, o ? { origen: o.origen, nombre: o.nombre } : { origen: "manual" }, true); return; }
     if (e.target.closest(".rof-tab")) { h.volver = null; h.cerrar(); }

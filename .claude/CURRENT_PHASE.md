@@ -1,5 +1,20 @@
 # Fase actual
 
+## Ropa como en el video, y "¿Qué llevo puesto?" (pedido del dueño, 2026-12-21)
+"Quiero que sea así [un video de un ropero digital: cada prenda planchada y
+estirada sobre blanco, por tipo y color], e igual que tenga otra función en la
+cual yo me saque una foto y la IA identifica qué prendas estoy usando para las
+estadísticas y etc."
+
+| Qué | Estado |
+|---|---|
+| Puente versión 13: quitar el fondo, foto de tienda y "qué llevo puesto" | ✅ instalado y probado de verdad (D-179, D-180, `puente/README.md`) |
+| Las fotos sin fondo y como de tienda: las nuevas y las que ya tenía, con la suya siempre guardada | ✅ (D-179, `docs/ROPA.md`) · ⏳ el dueño las hace en su iPhone (lista "Tu ropero, como una tienda" de `docs/TESTING.md`) |
+| El ropero como catálogo | ✅ (D-179) |
+| "¿Qué llevo puesto?" con una foto suya | ✅ (D-180) · ⏳ el dueño lo prueba (lista "¿Qué llevo puesto?") |
+| "Personas que me inspiran" (que la IA de Ropa tome la influencia de gente que le gusta cómo se viste) | Propuesto el 2026-12-21 · ⏳ espera su sí |
+| El modelo de imágenes de pago (el del video), si las gratis no le alcanzan | ⏳ lo decide el dueño (unos 3 a 4 centavos de dólar por prenda) |
+
 ## Más emojis para las categorías de Finanzas (pedido del dueño, 2026-12-21)
 "Necesito que en la parte de finanzas añadas muchos más emojis al momento de
 hacer las categorías, esto con el fin de ser mucho más preciso con la

@@ -1,6 +1,30 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-22 (Ropa como una tienda, D-179, y "¿Qué llevo puesto?", D-180):
+  `npm test` → **960** (`ropa-foto-motor` 15, nuevas: la caja y el color de
+  una prenda, el recorte que no sirve, blanco o gris claro, el borde sin el
+  reflejo de la cama, una prenda o dos, el color de verdad solo en la tela,
+  las fotos de cerca, cambiar de versión sin perder nunca la del dueño, el
+  catálogo por tipo y color; `ropa-puesto-motor` 7, nuevas: las láminas, lo
+  que dijo la IA contra lo ya anotado, cambiar, sumar y quitar; `puente-logica`
+  +7: el cupo, el pedido al modelo, los errores en palabras simples, qué llevas
+  puesto). El Worker del puente, **20** (+4). E2E `ropa-foto` **98** (nueva):
+  una prenda nueva de punta a punta (lo que se le manda al puente, el color
+  corregido, lo que se guarda), guardar antes de que termine, cerrar sin
+  guardar, sin que la IA describa, la ficha, cambiar la foto a la mitad,
+  todas las que ya tenías (avance, parar, sin cupo, en la compu), Ajustes, el
+  catálogo (320 px, la compu, claro y oscuro), la copia de seguridad en un
+  teléfono nuevo y el puente de antes. E2E `ropa-puesto` **74** (nueva): de la
+  foto a los números y al calendario, revisar, días ya anotados, Deshacer lo
+  deja idéntico, una que no está en el ropero, cuando la IA no puede, 320 px.
+  `ropa` y `ropa-final`, `sin-internet`: ajustadas (el ropero abre como
+  catálogo). Las 61 suites en verde (unas 5.100 comprobaciones).
+  **Probado de verdad** (con el puente en Cloudflare y fotos públicas de ropa,
+  sin nada del dueño): 18 de 18 fondos quitados (1 a 4 s); 16 de 18 prendas
+  planchadas y fieles (las dos que no, con logo de marca conocida: quedan sin
+  fondo); "¿Qué llevo puesto?" con una foto de una persona inventada: 3 de 3,
+  6 s, US$ 0,03.
 - 2026-12-21 (más emojis para las categorías de Finanzas, D-178):
   `npm test` → **931** (`finanzas-emojis` 12, nuevas: más de 600 en 25
   temas sin repetidos; los 199 de antes, idénticos; cada uno un solo emoji
@@ -864,7 +888,7 @@ for f in fase1 regresion hojas sw-instala emojis scalping inversiones tarjetas m
   biblia-marcar biblia-audio rr-editor rutina-entreno tema-claro libros-n3 bici resumenes \
   ropa ropa-insp ropa-outfits ropa-compras ropa-numeros ropa-final ropa-corte ropa-armar \
   ropa-opinion ropa-estilista ropa-conectar ropa-favoritos ropa-ideas perfumes wrapped buscar velocidad \
-  categorias-emojis; do node scripts/e2e/$f.js || break; done
+  categorias-emojis ropa-foto ropa-puesto; do node scripts/e2e/$f.js || break; done
 (cd puente && npm install && npm run prueba)   # el Worker del puente de Ropa
 ```
 Cada script termina con "Todo bien" (código 0) o con la cantidad de fallos.
@@ -949,6 +973,33 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
+
+**Tu ropero, como una tienda (2026-12-22, D-179)**
+En el iPhone donde sacaste las fotos (ahí están las grandes).
+- [ ] Inicio › Ropa: ¿se ve como el video, una hoja blanca con tus prendas
+  por tipo (Poleras, Jeans…) y por color? Toca **Tarjetas**: ¿vuelve lo de
+  antes? Toca **Catálogo**.
+- [ ] Arriba dice cuántas prendas tienen la foto con el fondo: toca **Hacer
+  las…**. ¿Avanza de a una, con el antes y el después? No cierres Manolo
+  mientras tanto. (Hay unas 80 gratis por día; si se acaban, sigue otro día
+  desde las 20:00.)
+- [ ] Al terminar, **Revisarlas**: ¿cada una es tu prenda, con su color? Si
+  una no te gusta, toca "Hacerla de nuevo", "Sin fondo" o "La mía".
+- [ ] Una prenda blanca: ¿se nota, sobre gris claro?
+- [ ] **+** › Sacar o elegir fotos: con una prenda sobre tu cama, ¿la foto
+  queda sin fondo y planchada mientras revisas los datos? Guárdala antes de
+  que termine: ¿en unos segundos cambia sola en el ropero?
+- [ ] En su ficha, toca "La mía" y después "De tienda": ¿cambia la foto?
+
+**¿Qué llevo puesto? (2026-12-22, D-180)**
+- [ ] Ropa › **+** › ¿Qué llevo puesto?: sácate una foto en el espejo (de
+  cuerpo entero es mejor). ¿Reconoce tus prendas en unos segundos? (Son unos 4
+  centavos de dólar.)
+- [ ] Si alguna está mal, toca "Es otra" y elige; si falta una, "Falta una
+  prenda". Toca **Anotar**: ¿dice cuántas veces van de cada una?
+- [ ] Ropa › Outfits, abajo en el calendario: ¿está tu foto en el día de hoy?
+  Tócala: ¿se ve en grande con tus prendas? "Quitar mi foto", ¿la saca?
+- [ ] En la ficha de una prenda: ¿subió "Cuánto la usas"?
 
 **Más emojis para las categorías (2026-12-21, D-178)**
 - [ ] Finanzas › Ajustes › Categorías: toca el **+** de una sección (por

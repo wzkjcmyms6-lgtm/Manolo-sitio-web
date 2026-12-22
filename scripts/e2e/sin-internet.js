@@ -96,7 +96,7 @@ const txt = (p, sel) => p.$eval(sel, el => el.innerText.replace(/\s+/g, " ").tri
   // Ropa (D-152): tu ropero funciona igual; Outfits arma con tu ropa sin el clima.
   await p.evaluate(() => { location.hash = "ropa"; });
   await p.waitForTimeout(900);
-  ok(/Jean azul/.test(await txt(p, "#ro-lista")) && /4 prendas/.test(await txt(p, "#ro-resumen")), "Ropa abre tu ropero");
+  ok(/Jeans 1/.test(await txt(p, "#ro-lista")) && (await p.$$("#ro-lista .ro-cat-p")).length === 4 && /4 prendas/.test(await txt(p, "#ro-resumen")), "Ropa abre tu ropero");
   await p.evaluate(() => { location.hash = "ropa-numeros"; });
   await p.waitForTimeout(600);
   ok(/^4 prendas/.test(await txt(p, "#rn-app .rn-cifras")), "y tus números");
