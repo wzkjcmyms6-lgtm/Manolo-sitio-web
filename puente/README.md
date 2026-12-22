@@ -103,7 +103,8 @@ modelo y su lavado, con la foto del jean solo: 11 s y US$ 0,024; la de un
 Levi's: 5 s y US$ 0,019; solo "Gap" y la foto: 26 s y US$ 0,137 (parecidas);
 sin marca, unos zuecos que se ven como los de Crocs: 6 s y US$ 0,108.
 El puente corre cerca de Estados Unidos (`[placement]` en `wrangler.toml`): Gap
-manda a otra página a quien entra desde otros países.
+manda a otra página a quien entra desde otros países. Comprobado así, los
+latidos (D-162) llegan de a poco, igual que antes.
 
 **Personas que me inspiran (versión 14, D-182).** `POST /persona` con una de
 tres cosas: `{ nombre }` (alguien conocido o un personaje: la IA usa lo que sabe
