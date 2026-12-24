@@ -341,3 +341,36 @@ test("recurrentes: pendientes de confirmar y próximos pagos", () => {
   assert.equal(D.siguienteFecha(recs[0], "2026-09-06"), "2026-10-05");
   assert.equal(D.siguienteFecha(recs[0], "2026-09-05"), "2026-09-05");
 });
+
+test("recurrentes: los que se anotan solos en su fecha (D-186)", () => {
+  const net = { id: "net", nombre: "Netflix", frecuencia: "mensual", inicio: "2026-08-15", montoCent: 4500, auto: true, autoDesde: "2026-09-20" };
+  const por = (r, movs, hoy, aMano) => D.recurrentesPorAnotar([r], movs || [], hoy, aMano).map(x => x.fecha);
+  assert.deepEqual(por(net, [], "2026-10-14"), []);
+  assert.deepEqual(por(net, [], "2026-10-15"), ["2026-10-15"], "el mismo día; lo de antes de prenderlo no");
+  assert.deepEqual(por(net, [], "2026-12-20"), ["2026-10-15", "2026-11-15", "2026-12-15"], "si no abriste la app, los que faltan");
+  // Lo de antes de prenderlo se sigue confirmando a mano; lo de después no.
+  assert.deepEqual(D.pendientesRecurrentes([net], [], "2026-10-20", 45).map(p => p.fecha), ["2026-09-15"]);
+  assert.deepEqual(D.pendientesRecurrentes([Object.assign({}, net, { auto: false })], [], "2026-10-20", 45).map(p => p.fecha), ["2026-09-15", "2026-10-15"]);
+  // Ya confirmado, saltado, a mano, pausado, sin monto o sin fecha de inicio: nada.
+  const hecho = [{ recurrenteId: "net", recurrenteFecha: "2026-10-15", date: "2026-10-15", auto: true }];
+  assert.deepEqual(por(net, hecho, "2026-10-20"), []);
+  assert.deepEqual(por(Object.assign({}, net, { omitidos: ["2026-10-15"] }), [], "2026-10-20"), []);
+  assert.deepEqual(por(net, [], "2026-10-20", (r, f) => r.id === "net" && f === "2026-10-15"), []);
+  for (const mal of [{ activo: false }, { montoCent: null }, { autoDesde: "" }, { auto: "si" }]) assert.deepEqual(por(Object.assign({}, net, mal), [], "2026-10-20"), [], JSON.stringify(mal));
+  // Cambiaste la fecha después de que se anotó: ese mes no se repite.
+  const otra = Object.assign({}, net, { inicio: "2026-08-25", autoDesde: "2026-10-16" });
+  assert.deepEqual(por(otra, hecho, "2026-11-26"), ["2026-11-25"]);
+  const antes = Object.assign({}, net, { inicio: "2026-08-05", autoDesde: "2026-10-20" });
+  assert.deepEqual(por(antes, hecho, "2026-11-05"), ["2026-11-05"], "del 15 al 5: noviembre sí (aunque falten menos de 30 días)");
+  assert.deepEqual(por(Object.assign({}, net, { frecuencia: "anual", inicio: "2026-11-30", autoDesde: "2026-11-01" }), hecho, "2027-11-30"), ["2027-11-30"], "anual: uno por año");
+  // Semanal: la semana siguiente sí; otro día de la misma semana, no.
+  const sem = { id: "sem", frecuencia: "semanal", inicio: "2026-10-05", montoCent: 100, auto: true, autoDesde: "2026-10-05" };
+  assert.deepEqual(por(sem, [{ recurrenteId: "sem", recurrenteFecha: "2026-10-05", date: "2026-10-05", auto: true }], "2026-10-13"), ["2026-10-12"]);
+  assert.deepEqual(por(Object.assign({}, sem, { inicio: "2026-10-08", autoDesde: "2026-10-06" }), [{ recurrenteId: "sem", recurrenteFecha: "2026-10-05", date: "2026-10-05", auto: true }], "2026-10-16"), ["2026-10-15"]);
+  // Desde cuándo: si no cambia nada, desde que lo prendiste; si cambia la fecha, se prende recién o vuelve de una pausa, desde hoy.
+  const desde = (p, r) => D.autoDesde(p && Object.assign({}, net, p), Object.assign({}, net, r), "2026-12-01");
+  assert.deepEqual([desde({}, {}), desde({}, { montoCent: 5000 }), desde({}, { inicio: "2026-08-20" }), desde({}, { frecuencia: "anual" }), desde({ auto: false }, {}), desde({ activo: false }, {}), desde({ autoDesde: "x" }, {}), desde(null, {})],
+    ["2026-09-20", "2026-09-20", "2026-12-01", "2026-12-01", "2026-12-01", "2026-12-01", "2026-12-01", "2026-12-01"]);
+  // La próxima que falta: si la de hoy ya está anotada (u omitida), la siguiente.
+  assert.deepEqual([D.siguienteFecha(net, "2026-10-15"), D.siguienteFecha(net, "2026-10-15", hecho), D.siguienteFecha(Object.assign({}, net, { omitidos: ["2026-10-15"] }), "2026-10-15", []), D.siguienteFecha(net, "2026-10-15", [])], ["2026-10-15", "2026-11-15", "2026-11-15", "2026-10-15"]);
+});

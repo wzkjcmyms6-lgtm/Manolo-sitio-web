@@ -429,10 +429,12 @@ function filtrarMovimientos(lista, f) {
 // ---------- Pagos recurrentes (alquiler, servicios, suscripciones) ----------
 // rec: { id, nombre, type: "gasto"|"ingreso", category, payment, montoCent,
 //        frecuencia: "mensual"|"semanal"|"anual", inicio: "AAAA-MM-DD",
-//        activo, omitidos: ["AAAA-MM-DD"] }
+//        activo, omitidos: ["AAAA-MM-DD"], auto, autoDesde }
 // El día de cada ocurrencia sale de "inicio" (día del mes, día de la semana o
 // día y mes). Si el mes es más corto (31 en febrero), cae el último día.
 // Un movimiento confirmado lleva recurrenteId y recurrenteFecha.
+// auto (D-186): se anota solo en su fecha, sin confirmar, desde autoDesde (el
+// día en que lo prendiste). Lo que se debita solo de la tarjeta, por ejemplo.
 function desdeIso(f) {
   const [y, m, d] = f.split("-").map(Number);
   return new Date(y, m - 1, d, 12);
@@ -468,8 +470,36 @@ function confirmadas(recId, movs) {
   for (const m of movs) if (m.recurrenteId === recId && m.recurrenteFecha) s.add(m.recurrenteFecha);
   return s;
 }
+const esAuto = (r, f) => r.auto === true && /^\d{4}-\d{2}-\d{2}$/.test(r.autoDesde || "") && f >= r.autoDesde;
+// Al guardarlo: desde cuándo se anota solo. Si ya lo hacía, con la misma fecha y
+// sin pausa, desde entonces; si no, desde hoy (lo de antes no se anota de golpe).
+function autoDesde(previo, r, hoy) {
+  const p = previo || {};
+  return p.activo !== false && p.inicio === r.inicio && p.frecuencia === r.frecuencia && esAuto(p, p.autoDesde) ? p.autoDesde : hoy;
+}
+// Los que hay que anotar hoy, solos: [{ rec, fecha }]. aMano(rec, fecha): ¿ya lo
+// anotaste tú? Uno por mes (semana o año): si cambias la fecha después de que se
+// anotó, ese mes no se repite.
+function periodoDe(r, f) {
+  if (r.frecuencia === "anual") return f.slice(0, 4);
+  if (r.frecuencia !== "semanal") return f.slice(0, 7);
+  const d = desdeIso(f);
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7);   // el lunes de esa semana
+  return isoLocal(d);
+}
+function recurrentesPorAnotar(recs, movs, hoy, aMano) {
+  const tope = isoLocal(new Date(desdeIso(hoy).getTime() - 365 * 86400000)), out = [];
+  (recs || []).filter(r => r && r.auto === true && r.activo !== false && r.montoCent > 0 && esAuto(r, r.autoDesde)).forEach(r => {
+    const hechas = confirmadas(r.id, movs), omit = new Set(r.omitidos || []);
+    const solas = new Set((movs || []).filter(m => m.recurrenteId === r.id && m.auto && m.recurrenteFecha).map(m => periodoDe(r, m.recurrenteFecha)));
+    ocurrencias(r, r.autoDesde > tope ? r.autoDesde : tope, hoy).forEach(f => {
+      if (!hechas.has(f) && !omit.has(f) && !solas.has(periodoDe(r, f)) && !(aMano && aMano(r, f))) out.push({ rec: r, fecha: f });
+    });
+  });
+  return out.sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
 // Pendientes de confirmar: ocurrencias hasta hoy (de los últimos "dias") que
-// no tienen su movimiento ni se omitieron.
+// no tienen su movimiento ni se omitieron (ni se anotan solas).
 function pendientesRecurrentes(recs, movs, hoy, dias) {
   const desde = isoLocal(new Date(desdeIso(hoy).getTime() - (dias || 45) * 86400000));
   const out = [];
@@ -477,7 +507,7 @@ function pendientesRecurrentes(recs, movs, hoy, dias) {
     const hechas = confirmadas(r.id, movs);
     const omit = new Set(r.omitidos || []);
     ocurrencias(r, desde, hoy).forEach(f => {
-      if (!hechas.has(f) && !omit.has(f)) out.push({ rec: r, fecha: f, atraso: Math.round((desdeIso(hoy) - desdeIso(f)) / 86400000) });
+      if (!hechas.has(f) && !omit.has(f) && !esAuto(r, f)) out.push({ rec: r, fecha: f, atraso: Math.round((desdeIso(hoy) - desdeIso(f)) / 86400000) });
     });
   });
   return out.sort((a, b) => a.fecha.localeCompare(b.fecha) || String(a.rec.nombre).localeCompare(String(b.rec.nombre)));
@@ -493,13 +523,15 @@ function proximosRecurrentes(recs, movs, hoy, dias) {
   });
   return out.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
-function siguienteFecha(rec, hoy) {
+// La próxima (desde hoy). Con movs, la próxima que todavía no está anotada ni omitida.
+function siguienteFecha(rec, hoy, movs) {
   const hasta = isoLocal(new Date(desdeIso(hoy).getTime() + 400 * 86400000));
-  return ocurrencias(rec, hoy, hasta)[0] || null;
+  const no = movs ? new Set([...confirmadas(rec.id, movs), ...(rec.omitidos || [])]) : new Set();
+  return ocurrencias(rec, hoy, hasta).find(f => !no.has(f)) || null;
 }
 
 return {
-  ocurrencias, pendientesRecurrentes, proximosRecurrentes, siguienteFecha,
+  ocurrencias, pendientesRecurrentes, recurrentesPorAnotar, autoDesde, proximosRecurrentes, siguienteFecha,
   carterasDe, hayFiltros, filtrarMovimientos,
   teclaMonto, evaluarMonto, tieneOperacion,
   FORMATO, COLECCIONES, META_COPIA, copiaCompleta, validarCopia, planImportacion, celdaCsv, aCsv, montoCsv,

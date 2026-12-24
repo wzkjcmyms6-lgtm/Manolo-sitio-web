@@ -109,6 +109,7 @@ test("pago de la tarjeta que vence pronto: todo + seguros y mantenimiento (D-165
   assert.equal(f.estado, "pendiente");
   assert.equal(f.href, "#fin-tarjetas");
   assert.equal(M.filas({ tarjetas: [{ nombre: "Visa", falta: "Bs 50", faltaCent: 5000, dias: 0 }] }).find(x => x.id === "tarjeta").detalle, "Vence hoy. Págala completa para no pagar intereses.", "sin cargos, no los nombra");
+  assert.equal(M.filas({ tarjetas: [{ nombre: "Visa", falta: "Bs 50", faltaCent: 5000, dias: 0, minimo: "Bs 12,50" }] }).find(x => x.id === "tarjeta").detalle, "Vence hoy. Págala completa para no pagar intereses. Mínimo para vigentar: Bs 12,50.", "D-187: también el mínimo");
   const dos = M.filas({ tarjetas: [{ nombre: "Master", falta: "Bs 100", faltaCent: 10000, dias: 3 }, { nombre: "Visa", falta: "Bs 50", faltaCent: 5000, dias: 2 }] }).find(x => x.id === "tarjeta");
   assert.equal(dos.titulo, "Pagos de 2 tarjetas");
   assert.equal(dos.detalle, "Vence en 2 días el de Visa (Bs 50). Págalas completas para no pagar intereses.");

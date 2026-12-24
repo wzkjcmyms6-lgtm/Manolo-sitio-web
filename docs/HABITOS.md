@@ -129,7 +129,7 @@ opcional, `pendientesMomento`).
 | Movilidad | completaste una rutina (o una en particular) | minutos o cuántas | `manolo:fuente` |
 | Libros | leíste ese día | páginas o minutos del día (sesiones de "Leer ahora", D-107) | `LibrosSesiones.porDiaHabitos` |
 | Biblia | anotaste una lectura | cuántas | |
-| Finanzas | anotaste un movimiento | cuántos | |
+| Finanzas | anotaste un movimiento (lo que se anotó solo, D-186, no cuenta) | cuántos | |
 | Gasto (Evitar) | un gasto en la categoría = recaída | — | |
 | Gimnasio | al guardar un entreno | meta | evento `entreno:guardado` |
 | Medir tiempos (2026-11-15, D-114) | anotaste o mediste esa actividad (o algo ese día) | minutos de esa actividad (o del día) | `manolo:fuente` "tiempos"; `vinculoCfg.actividad` (vacío = todo el día). Así un paso de "Mi mañana" marca su hábito al cerrarlo |

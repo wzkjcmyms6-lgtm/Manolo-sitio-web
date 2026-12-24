@@ -1,5 +1,18 @@
 # Fase actual
 
+## Tarjetas: la fecha de cada pago recurrente y el mínimo (pedido del dueño, 2026-12-24)
+"En la parte de finanzas, en tarjeta de créditos, al momento de anotar los pagos
+recurrentes déjame ponerle las fechas en las cuales se debita, para que igual
+pueda ser recurrente, así no me equivoco" y "añade lo que es el pago mínimo para
+vigentar para que lo sepa directamente".
+
+| Qué | Estado |
+|---|---|
+| El día en que se debita cada seguro y el mantenimiento, y que se anote solo | ✅ (D-186, `docs/FINANZAS.md`) · ⏳ el dueño les pone la fecha |
+| Los demás de la tarjeta (Netflix…): su fecha en la tarjeta y "Anotarlo solo" | ✅ (D-186) · ⏳ el dueño lo prende en los que ya tenía |
+| El mínimo para vigentar, en la tarjeta, Movimientos, "Atención" y Mi día | ✅ (D-187) · ⏳ falta el % que pide su banco (lo pone el dueño) |
+| Que lo pruebe el dueño | ⏳ lista "Tarjetas: la fecha y el mínimo" de `docs/TESTING.md` |
+
 ## "Buscarla en la tienda" (pedido del dueño, 2026-12-22)
 "¿Hay la opción que si la prenda se ve conocida o que si yo le pongo la marca
 la IA busque cómo se ve en su catálogo de esa tienda?" → "Dale".

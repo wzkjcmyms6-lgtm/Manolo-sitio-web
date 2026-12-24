@@ -28,6 +28,8 @@ test("por día: suma lo de cada módulo con sus filtros", () => {
   assert.deepEqual(Object.keys(A.porDia("biblia", [{ fecha: "2026-11-02" }, { fecha: "2026-11-03", leido: true }])), ["2026-11-02", "2026-11-03"]);
   const movs = [{ date: "2026-11-04", type: "gasto", category: "antojos" }, { date: "2026-11-04", type: "ingreso", category: "sueldo" }, { date: "2026-11-05", type: "gasto", category: "comida" }];
   assert.equal(A.porDia("finanzas", movs)["2026-11-04"].n, 2);
+  assert.ok(!A.porDia("finanzas", [{ date: "2026-11-09", type: "gasto", category: "otros", auto: true }])["2026-11-09"], "lo que se anotó solo (D-186) no lo anotaste tú");
+  assert.equal(A.porDia("gasto", [{ date: "2026-11-09", type: "gasto", category: "comida", auto: true }], { categoria: "comida" })["2026-11-09"].n, 1, "pero sí es un gasto");
   assert.deepEqual(Object.keys(A.porDia("gasto", movs, { categoria: "antojos" })), ["2026-11-04"]);
 });
 

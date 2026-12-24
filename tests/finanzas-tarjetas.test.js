@@ -27,7 +27,7 @@ test("normalizar: limpia lo guardado", () => {
     { id: "z", nombre: "Master", limiteCent: 200000, diaPago: 40, color: "rojo" }
   ]);
   assert.strictEqual(n.length, 2);
-  assert.deepStrictEqual(n[0], { id: "x", nombre: "Visa", limiteCent: 150050, diaPago: 10, diaCorte: null, color: TC.COLORES[0], creado: 0, pagoMinimoCent: null, cargos: [], cargosCategoria: null, avancePct: null });
+  assert.deepStrictEqual(n[0], { id: "x", nombre: "Visa", limiteCent: 150050, diaPago: 10, diaCorte: null, color: TC.COLORES[0], creado: 0, pagoMinimoCent: null, minimoPct: null, minimos: {}, cargos: [], cargosCategoria: null, avancePct: null });
   assert.strictEqual(n[1].diaPago, null);
   assert.strictEqual(n[1].color, TC.COLORES[1]);
   assert.deepStrictEqual(TC.normalizar(null), []);
@@ -103,7 +103,7 @@ test("leerMonto: coma decimal y punto de miles", () => {
 test("validar el formulario", () => {
   let r = TC.validar({ nombre: "  Visa   Oro ", limite: "15.000", diaPago: "20" }, [visa]);
   assert.ok(r.ok);
-  assert.deepStrictEqual(r.datos, { nombre: "Visa Oro", limiteCent: 1500000, diaPago: 20, diaCorte: null, avancePct: null, cargos: [], cargosCategoria: null });
+  assert.deepStrictEqual(r.datos, { nombre: "Visa Oro", limiteCent: 1500000, diaPago: 20, diaCorte: null, avancePct: null, cargos: [], cargosCategoria: null, minimoPct: null, minimoCent: null });
   r = TC.validar({ nombre: "", limite: "", diaPago: "" }, []);
   assert.deepStrictEqual(r.errores.map(e => e.campo), ["nombre", "limite"]);
   r = TC.validar({ nombre: "visa bnb", limite: "0", diaPago: "32" }, [visa]);
@@ -155,11 +155,11 @@ test("seguros y mantenimiento: se guardan por tarjeta, opcionales", () => {
   const igual = TC.editar(e, { nombre: "Visa Oro", limiteCent: 500000, diaPago: 15, cargos: e.cargos.map(c => ({ id: c.id, nombre: c.nombre, montoCent: c.montoCent })) }, 1767398400000);
   assert.strictEqual(igual.cargosActualizado, 1767312000000, "si no cambian, la fecha queda");
   assert.deepStrictEqual(TC.editar(e, { nombre: "Visa", limiteCent: 500000, diaPago: 15, cargos: [] }, 1767398400000).cargos, [], "quitarlos todos");
-  // Lo guardado se lee limpio; el pago mínimo de antes se lee, pero ya no se usa.
+  // Lo guardado se lee limpio; el mínimo fijo de antes (D-121) se lee, pero no se usa para calcular.
   const l = TC.normalizar([{ id: "a", nombre: "A", limiteCent: 100, pagoMinimo: 80.5, cargosCategoria: "banco", cargos: [
     { id: "s", nombre: " Seguro ", monto: 12.5 }, { id: "s", nombre: "Repetido", montoCent: 1 }, { id: "m", nombre: "", montoCent: 3000 }, { id: "z", nombre: "Cero", montoCent: 0 }, { nombre: "Sin id", montoCent: 5 }] }])[0];
   assert.deepStrictEqual([l.cargos, l.cargosCategoria, l.pagoMinimoCent], [[{ id: "s", nombre: "Seguro", montoCent: 1250 }], "banco", 8050]);
-  assert.ok(!("minimo" in TC.estado([], [l], "2026-11-10", 29).lista[0]), "ya no hay pago mínimo");
+  assert.deepStrictEqual([TC.estado([], [l], "2026-11-10", 29).lista[0].minimo.cent, l.minimoPct], [1250, null], "el mínimo sale de los seguros, no del fijo de antes");
 });
 
 test("ciclo: día de pago anterior", () => {
@@ -178,7 +178,7 @@ test("a pagar: lo que gastaste + seguros y mantenimiento, todo", () => {
   const movs = [gasto("g1", "2026-10-20", 1170)];
   // 10 nov: paga el 15 (en 5 días). Gastó 1.170; seguros y mantenimiento, 64,50.
   let c = TC.estado(movs, [conCargos], "2026-11-10", 29).lista[0];
-  assert.deepStrictEqual(c.pagar, { cent: 123450, deudaCent: 117000, favorCent: 0, cargosCent: 6450, cargos: conCargos.cargos, alDia: null, pagadoCent: 0, urgencia: "aviso", desde: "2026-10-15",
+  assert.deepStrictEqual(c.pagar, { cent: 123450, deudaCent: 117000, favorCent: 0, cargosCent: 6450, cargos: conCargos.cargos, cargosYaCent: 0, alDia: null, pagadoCent: 0, urgencia: "aviso", desde: "2026-10-15",
     corte: null, abierto: false, despuesCent: 0 });
   assert.strictEqual(c.cargosMesCent, 6450);
   // Sin cargos: todo lo que debes. Un día antes, en rojo; con más de 7 días, normal.
@@ -378,4 +378,240 @@ test("tu año (D-175): los meses que pagaste tus tarjetas completas", () => {
   assert.strictEqual(TC.delAnio([], [visa], 2026, "2026-12-15", 29), null);
   assert.strictEqual(TC.delAnio(movs, [], 2026, "2026-12-15", 29), null);
   assert.strictEqual(TC.delAnio(movs, [visa], 2026, "", 29), null);
+});
+
+// ---- La fecha en que se debita cada cargo (D-186) ----
+const ms = (a, m, d, h) => new Date(a, m - 1, d, h || 10).getTime();
+// Paga el 15; el seguro se debita el 5 y el mantenimiento el 28.
+const conFecha = Object.assign({}, visa, { cargos: [
+  { id: "seg", nombre: "Seguro de desgravamen", montoCent: 3450, dia: 5, desde: "2026-11-01" },
+  { id: "man", nombre: "Mantenimiento", montoCent: 3000, dia: 28, desde: "2026-11-01" }] });
+const auto = (t, movs, hoy) => TC.cargosPorAnotar(t, movs, [t], hoy, 29);
+const anotar = (t, movs, hoy) => movs.concat(auto(t, movs, hoy).map((x, i) => { const g = TC.gastoDelDia(t, x, "otros"); return mov(g.id, Object.assign({ createdAt: 1000 + movs.length + i }, g.datos)); }));
+
+test("fechas: el día se guarda con cada cargo, opcional", () => {
+  let r = TC.validar({ nombre: "Visa", limite: "5000", cargos: [{ nombre: "Seguro", monto: "34,50", dia: "5" }, { nombre: "Mantenimiento", monto: "30", dia: "" }] }, []);
+  assert.ok(r.ok);
+  assert.deepStrictEqual(r.datos.cargos, [{ id: null, nombre: "Seguro", montoCent: 3450, dia: 5 }, { id: null, nombre: "Mantenimiento", montoCent: 3000 }], "sin fecha: como antes");
+  for (const dia of ["0", "32", "2,5", "x"]) assert.deepStrictEqual(TC.validar({ nombre: "Visa", limite: "5000", cargos: [{ nombre: "Seguro", monto: "34,50", dia }] }, []).errores.map(e => e.campo), ["cargoDia0"], `día ${dia}`);
+  // Nueva: con fecha, se anota solo desde hoy.
+  const n = TC.nueva(Object.assign({ limiteCent: 500000 }, r.datos), [], ms(2026, 12, 24));
+  assert.deepStrictEqual(n.cargos.map(c => [c.nombre, c.dia, c.desde]), [["Seguro", 5, "2026-12-24"], ["Mantenimiento", undefined, undefined]]);
+  // Editar otra cosa no cambia desde cuándo; cambiar el día, sí; quitarlo lo borra. Lo demás del cargo se conserva.
+  const con = Object.assign({}, n, { cargos: n.cargos.map(c => Object.assign({}, c, { omitidos: ["2027-01-15"], otro: 1 })) });
+  const ed = (cs, dia) => TC.editar(con, Object.assign({}, r.datos, { cargos: con.cargos.map((c, i) => Object.assign({ id: c.id, nombre: c.nombre, montoCent: cs[i] }, i === 0 ? (dia ? { dia } : {}) : {})) }), ms(2027, 2, 3)).cargos[0];
+  assert.deepStrictEqual((({ dia, desde, omitidos, otro, montoCent }) => [dia, desde, omitidos, otro, montoCent])(ed([4000, 3000], 5)), [5, "2026-12-24", ["2027-01-15"], 1, 4000], "cambió el monto: sigue igual");
+  assert.deepStrictEqual((({ dia, desde }) => [dia, desde])(ed([3450, 3000], 8)), [8, "2027-02-03"], "otro día: cuenta desde hoy");
+  assert.deepStrictEqual((c => ["dia" in c, "desde" in c, c.omitidos])(ed([3450, 3000], null)), [false, false, ["2027-01-15"]], "sin fecha");
+  // Lo guardado se lee limpio.
+  assert.deepStrictEqual(TC.normalizarCargos([{ id: "a", nombre: "A", montoCent: 5, dia: "7", desde: "2026-12-01", omitidos: ["2026-12-15", "mal", null] }, { id: "b", nombre: "B", montoCent: 5, dia: 40, desde: "x" }, { id: "c", nombre: "C", montoCent: 5, dia: 3, desde: 8 }]),
+    [{ id: "a", nombre: "A", montoCent: 5, dia: 7, desde: "2026-12-01", omitidos: ["2026-12-15"] }, { id: "b", nombre: "B", montoCent: 5 }, { id: "c", nombre: "C", montoCent: 5, dia: 3, desde: "", omitidos: [] }]);
+});
+
+test("fechas: una por cada pago, siempre dentro de su mes", () => {
+  const f = (t, dia, ciclo) => TC.fechaDeCargo(t, { dia }, ciclo, 29);
+  // Sin corte (paga el 15): del 16 al 15.
+  assert.deepStrictEqual([f(visa, 5, "2026-12-15"), f(visa, 28, "2026-12-15"), f(visa, 15, "2026-12-15"), f(visa, 16, "2027-01-15")], ["2026-12-05", "2026-11-28", "2026-12-15", "2026-12-16"]);
+  // Con corte el 20 y pago el 5: lo que entra en ese extracto (21 oct a 20 nov).
+  const t = Object.assign({}, visa, { diaPago: 5, diaCorte: 20 });
+  assert.deepStrictEqual([f(t, 25, "2026-12-05"), f(t, 20, "2026-12-05"), f(t, 3, "2026-12-05"), f(t, 25, "2027-01-05")], ["2026-10-25", "2026-11-20", "2026-11-03", "2026-11-25"]);
+  assert.deepStrictEqual([TC.cicloDe(t, "2026-11-20", 29), TC.cicloDe(t, "2026-11-21", 29), TC.cicloDe(t, "2026-12-05", 29), TC.cicloDe(visa, "2026-12-15", 29), TC.cicloDe(visa, "2026-12-16", 29), TC.cicloDe(master, "2026-12-16", 29)],
+    ["2026-12-05", "2027-01-05", "2027-01-05", "2026-12-15", "2027-01-15", "2026-12-29"], "a qué pago le toca cada fecha (sin día propio, el de Ajustes)");
+  // Cualquier día, corte y pago: una sola fecha por ciclo, en orden, y vuelve a su ciclo.
+  for (const diaPago of [1, 5, 15, 28, 29, 30, 31]) for (const diaCorte of [null, 1, 14, 20, 28, 30, 31]) for (const dia of [1, 2, 15, 27, 28, 29, 30, 31]) {
+    if (diaCorte >= 28 && diaPago > diaCorte) continue;   // corte y pago pegados a fin de mes: en febrero serían el mismo día (ningún banco)
+    const x = Object.assign({}, visa, { diaPago, diaCorte });
+    let ciclo = TC.cicloDe(x, "2026-10-10", 29), antes = "";
+    for (let i = 0; i < 27; i++) {
+      const fecha = f(x, dia, ciclo), donde = `pago ${diaPago}, corte ${diaCorte}, día ${dia}: ${fecha} en ${ciclo}`;
+      assert.ok(fecha > antes, `en orden · ${donde}`);
+      assert.strictEqual(TC.cicloDe(x, fecha, 29), ciclo, donde);
+      const real = Number(fecha.slice(8)), fin = new Date(Date.UTC(+fecha.slice(0, 4), +fecha.slice(5, 7), 0)).getUTCDate();
+      assert.ok(real === dia || real === fin || real === 1, `el día que elegiste (o el fin de mes) · ${donde}`);
+      antes = fecha;
+      ciclo = TC.proximoPago(diaPago, new Date(Date.parse(ciclo) + 86400000).toISOString().slice(0, 10)).fecha;
+    }
+  }
+});
+
+test("fechas: se anota solo ese día, una vez por mes", () => {
+  const t = TC.normalizar([conFecha])[0];
+  assert.deepStrictEqual(auto(t, [], "2026-11-04"), [], "todavía no llega");
+  const x = auto(t, [], "2026-11-05");
+  assert.deepStrictEqual(x.map(e => [e.cargo.id, e.ciclo, e.fecha]), [["seg", "2026-11-15", "2026-11-05"]], "el mismo día");
+  assert.deepStrictEqual(TC.gastoDelDia(t, x[0], "banco"), { id: "cargo_tc_visa_seg_2026-11-05", datos: { date: "2026-11-05", type: "gasto", category: "banco", payment: "credito", desc: "Seguro de desgravamen", amount: 34.5,
+    excluded: false, factura: false, tarjetaId: "tc_visa", cargoCiclo: "2026-11-15", cargoId: "seg", auto: true } });
+  let movs = anotar(t, [], "2026-11-05");
+  assert.deepStrictEqual([movs.length, auto(t, movs, "2026-11-05").length, auto(t, movs, "2026-11-27").length], [1, 0, 0], "ya está: no se repite");
+  // Sin abrir la app hasta enero: los que faltan, cada uno con su fecha.
+  assert.deepStrictEqual(auto(t, movs, "2027-01-06").map(e => [e.cargo.id, e.fecha]), [["man", "2026-11-28"], ["seg", "2026-12-05"], ["man", "2026-12-28"], ["seg", "2027-01-05"]]);
+  // Desde que le pusiste la fecha: lo de antes no se anota solo (sigue por pagar).
+  const tarde = TC.normalizar([Object.assign({}, conFecha, { cargos: conFecha.cargos.map(c => Object.assign({}, c, { desde: "2026-11-10" })) })])[0];
+  assert.deepStrictEqual([auto(tarde, [], "2026-11-10"), auto(tarde, [], "2026-12-05").map(e => e.fecha)], [[], ["2026-11-28", "2026-12-05"]]);
+  assert.deepStrictEqual(TC.cargosPendientes(tarde, [], [tarde], "2026-11-15", 29).map(c => [c.id, c.fecha]), [["seg", "2026-11-05"], ["man", "2026-10-28"]]);
+  // Con años de uso sigue anotando (y nunca más de un año para atrás).
+  assert.deepStrictEqual(auto(t, [], "2030-11-06").length, 24);
+  assert.deepStrictEqual(auto(t, anotar(t, [], "2030-11-06"), "2030-12-05").map(e => e.fecha), ["2030-11-28", "2030-12-05"]);
+  // Sin fecha, nada se anota solo.
+  assert.deepStrictEqual(auto(TC.normalizar([conCargos])[0], [], "2030-11-06"), []);
+});
+
+test("fechas: borrarlo salta ese mes", () => {
+  const crudas = [Object.assign({ extra: 1 }, conFecha), master];
+  const saltada = TC.saltarCargo(crudas, "tc_visa", "seg", "2026-11-15");
+  assert.deepStrictEqual([saltada[0].cargos[0].omitidos, saltada[0].cargos[1].omitidos, saltada[0].extra, saltada[1]], [["2026-11-15"], undefined, 1, master]);
+  const t = TC.normalizar(saltada)[0];
+  assert.deepStrictEqual(auto(t, [], "2026-12-05").map(e => [e.cargo.id, e.fecha]), [["man", "2026-11-28"], ["seg", "2026-12-05"]], "noviembre no; diciembre sí");
+  assert.deepStrictEqual(TC.cargosPendientes(t, [], [t], "2026-11-15", 29).map(c => c.id), ["man"], "tampoco se suma al pago de ese mes");
+  assert.deepStrictEqual(TC.saltarCargo(saltada, "tc_visa", "seg", "2026-11-15", true)[0].cargos[0].omitidos, [], "deshacer");
+  assert.deepStrictEqual(TC.saltarCargo(TC.saltarCargo(crudas, "tc_visa", "seg", "2026-11-15"), "tc_visa", "seg", "2026-11-15")[0].cargos[0].omitidos, ["2026-11-15"], "una sola vez");
+});
+
+test("fechas: si cambias el día (del cobro, de pago o de corte), sigue siendo uno por pago", () => {
+  const con = (mas, dia, desde, movs, hoy) => { const t = TC.normalizar([Object.assign({}, conFecha, { cargos: [Object.assign({}, conFecha.cargos[0], { dia, desde })] }, mas)])[0]; return auto(t, movs, hoy).map(e => `${e.fecha} → ${e.ciclo}`); };
+  const ya = anotar(TC.normalizar([Object.assign({}, conFecha, { cargos: [conFecha.cargos[0]] })])[0], [], "2026-11-05");   // el 5, para el pago del 15
+  assert.deepStrictEqual(ya.map(m => [m.date, m.cargoCiclo]), [["2026-11-05", "2026-11-15"]]);
+  // El día del cobro: dentro del mismo pago no se repite; en el siguiente, sí.
+  assert.deepStrictEqual(con({}, 12, "2026-11-08", ya, "2026-12-12"), ["2026-12-12 → 2026-12-15"], "del 5 al 12: ese pago ya lo tiene");
+  assert.deepStrictEqual(con({}, 20, "2026-11-08", ya, "2026-12-20"), ["2026-11-20 → 2026-12-15", "2026-12-20 → 2027-01-15"], "del 5 al 20: el del 20 ya es del pago siguiente");
+  // El día de pago: a esa fecha le toca otro pago, pero es el mismo cobro.
+  assert.deepStrictEqual(con({ diaPago: 3 }, 5, "2026-11-01", ya, "2026-12-05"), ["2026-12-05 → 2027-01-03"]);
+  assert.deepStrictEqual(con({ diaPago: 29 }, 5, "2026-11-01", ya, "2026-12-05"), ["2026-12-05 → 2026-12-29"]);
+  // El corte (del 20 al 25): el del 22 nov pasa a otro extracto y el de diciembre se anota igual.
+  const corte = d => ({ diaPago: 5, diaCorte: d });
+  const t20 = TC.normalizar([Object.assign({}, conFecha, corte(20), { cargos: [Object.assign({}, conFecha.cargos[0], { dia: 22 })] })])[0], y22 = anotar(t20, [], "2026-11-22");
+  assert.deepStrictEqual(y22.map(m => [m.date, m.cargoCiclo]), [["2026-11-22", "2027-01-05"]]);
+  assert.deepStrictEqual(con(corte(25), 22, "2026-11-01", y22, "2026-12-22"), ["2026-12-22 → 2027-01-05"]);
+  // Le corriges la fecha a mano y cae en el pago siguiente: cuenta para el suyo.
+  const movida = ya.map(m => Object.assign({}, m, { date: "2026-11-16" }));
+  assert.deepStrictEqual(con({}, 5, "2026-11-01", movida, "2026-12-05"), ["2026-12-05 → 2026-12-15"]);
+  // Anotado al pagar (sin auto) y después cambia el día de pago: tampoco se repite.
+  assert.deepStrictEqual(con({ diaPago: 3 }, 5, "2026-11-01", [gasto("c", "2026-11-14", 34.5, { cargoCiclo: "2026-11-15", cargoId: "seg", desc: "Seguro de desgravamen" })], "2026-12-04"), []);
+});
+
+test("fechas: con cualquier día, corte y pago, un año da doce cobros", () => {
+  for (const diaPago of [1, 15, 29, 31]) for (const diaCorte of [null, 10, 20, 31]) for (const dia of [1, 14, 28, 31]) {
+    const t = TC.normalizar([Object.assign({}, visa, { diaPago, diaCorte, cargos: [{ id: "s", nombre: "Seguro", montoCent: 1000, dia, desde: "2026-02-01" }] })])[0];
+    let movs = [];
+    for (let k = 0, f = Date.UTC(2026, 1, 1); k < 365; k++, f += 86400000) movs = anotar(t, movs, new Date(f).toISOString().slice(0, 10));   // abre la app todos los días
+    const donde = `pago ${diaPago}, corte ${diaCorte}, día ${dia}: ${movs.map(m => m.date).join(" ")}`;
+    assert.ok(movs.length >= 12 && movs.length <= 13 && new Set(movs.map(m => m.cargoCiclo)).size === movs.length, donde);
+    assert.strictEqual(auto(t, [], "2027-01-31").length, movs.length, `lo mismo si la abre recién al año · ${donde}`);
+  }
+});
+
+test("fechas: si ya lo anotaste a mano, no se repite", () => {
+  const t = TC.normalizar([conFecha])[0];
+  const mano = (d, amount, desc, extra) => [gasto("m", d, amount, Object.assign({ desc }, extra))];
+  assert.deepStrictEqual(auto(t, mano("2026-11-04", 34.5, "seguro visa"), "2026-11-05"), [], "mismo monto, un día antes y «seguro»");
+  assert.strictEqual(auto(t, mano("2026-11-04", 34.5, "Almuerzo"), "2026-11-05").length, 1, "otra cosa que costó lo mismo");
+  assert.strictEqual(auto(t, mano("2026-11-04", 35, "Seguro"), "2026-11-05").length, 1, "otro monto");
+  assert.strictEqual(auto(t, mano("2026-10-30", 34.5, "Seguro"), "2026-11-05").length, 1, "otra fecha");
+  assert.strictEqual(auto(t, mano("2026-11-04", 34.5, "Seguro", { payment: "efectivo" }), "2026-11-05").length, 1, "no fue con la tarjeta");
+  assert.strictEqual(TC.cargosPorAnotar(t, mano("2026-11-04", 34.5, "Seguro", { tarjetaId: "tc_master" }), [t, master], "2026-11-05", 29).length, 1, "fue con otra tarjeta");
+  assert.deepStrictEqual([TC.parecido(mano("2026-11-05", 45, "NETFLIX.COM")[0], "Netflix", 4500, "2026-11-05"), TC.parecido(mano("2026-11-05", 45, "Pago mensual")[0], "Pago mensual Netflix", 4500, "2026-11-05"), TC.parecido(null, "x", 1, "2026-11-05")], [true, false, false], "«pago» o «mensual» no alcanzan");
+});
+
+test("fechas: lo que pagas no cambia (anotado solo, por anotar o al pagar)", () => {
+  const t = TC.normalizar([conFecha])[0], sin = TC.normalizar([conCargos])[0];
+  const movs = [gasto("g1", "2026-10-20", 1170, { createdAt: 1 })];
+  const de = (x, l, hoy) => TC.estado(l, [x], hoy, 29).lista[0];
+  for (const hoy of ["2026-11-01", "2026-11-05", "2026-11-14"]) assert.strictEqual(de(t, anotar(t, movs, hoy), hoy).pagar.cent, de(sin, movs, hoy).pagar.cent, hoy);
+  assert.deepStrictEqual((p => [p.cargosYaCent, p.cargosCent, p.deudaCent])(de(t, anotar(t, movs, "2026-11-05"), "2026-11-05").pagar), [3450, 3000, 120450], "el ya anotado y el que falta, por separado");
+  // Paga todo el 3 nov, antes de que se debite: se anota con el pago y el 5 ya no se repite.
+  const pend = TC.cargosDelPago(t, movs, [t], "2026-11-03", 29);
+  const g = TC.gastosDeCargos(t, pend, "2026-11-03", "banco");
+  assert.deepStrictEqual(g.map(x => [x.cargoId, x.date, x.cargoCiclo]), [["seg", "2026-11-03", "2026-11-15"], ["man", "2026-10-28", "2026-11-15"]], "el que ya se debitó, con su fecha");
+  const pagado = movs.concat(g.map((x, i) => mov(`c${i}`, Object.assign({ createdAt: 5 }, x))), [pagoA("p", "2026-11-03", pend.cent / 100 + 1170, { createdAt: 6 })]);
+  assert.deepStrictEqual([auto(t, pagado, "2026-11-15"), de(t, pagado, "2026-11-05").pagar.alDia], [[], "2026-11-03"]);
+  // Los próximos débitos, el más cercano primero.
+  assert.deepStrictEqual(TC.proximosDebitos(t, [], [t], "2026-11-05", 29).map(x => [x.cargo.id, x.fecha]), [["seg", "2026-11-05"], ["man", "2026-11-28"]]);
+  assert.deepStrictEqual(de(t, anotar(t, [], "2026-11-05"), "2026-11-05").debitos.map(x => [x.cargo.id, x.fecha]), [["man", "2026-11-28"], ["seg", "2026-12-05"]], "el de hoy ya está anotado");
+  assert.deepStrictEqual(de(sin, [], "2026-11-05").debitos, []);
+});
+
+// ---- Mínimo para vigentar (D-187) ----
+test("mínimo: se guarda el % del banco y lo que dice el extracto", () => {
+  const v = o => TC.validar(Object.assign({ nombre: "Visa", limite: "5000" }, o), []);
+  assert.deepStrictEqual([v({}), v({ minimoPct: "10" }), v({ minimoPct: " 7,5 % " }), v({ minimoPct: "0" })].map(r => r.datos.minimoPct), [null, 10, 7.5, 0], "0 vale: solo los seguros");
+  assert.deepStrictEqual([v({ minimoPct: "101" }), v({ minimoPct: "diez" }), v({ minimoPct: "-1" }), v({ minimo: "0" }), v({ minimo: "x" })].map(r => r.errores.map(e => e.campo).join()), ["minimoPct", "minimoPct", "minimoPct", "minimo", "minimo"]);
+  assert.strictEqual(v({ minimo: "1.164,50" }).datos.minimoCent, 116450);
+  // Nueva y editar: lo del extracto, con su día de pago; lo de otros pagos queda.
+  const d = { nombre: "Visa", limiteCent: 500000, diaPago: 15, cargos: [], minimoPct: 10, minimoCent: 16400 };
+  const n = TC.nueva(d, [], 1, "2026-12-15");
+  assert.deepStrictEqual([n.minimoPct, n.minimos], [10, { "2026-12-15": 16400 }]);
+  const sin = TC.nueva({ nombre: "Otra", limiteCent: 100, diaPago: 5, cargos: [], minimoPct: null, minimoCent: null }, [], 1, "2026-12-05");
+  assert.ok(!("minimoPct" in sin) && !("minimos" in sin), "sin nada: la tarjeta queda como antes");
+  const e = TC.editar(n, Object.assign({}, d, { minimoPct: 0, minimoCent: 20000 }), 2, "2027-01-15");
+  assert.deepStrictEqual([e.minimoPct, e.minimos, n.minimos], [0, { "2026-12-15": 16400, "2027-01-15": 20000 }, { "2026-12-15": 16400 }]);
+  assert.deepStrictEqual([TC.editar(e, Object.assign({}, d, { minimoPct: null, minimoCent: null }), 3, "2027-01-15")].map(x => [x.minimoPct, x.minimos])[0], [null, { "2026-12-15": 16400 }], "borrarlo");
+  assert.deepStrictEqual(TC.normalizar([{ id: "a", nombre: "A", minimoPct: "10.126", minimos: { "2026-12-15": 100, mal: 5, "2027-01-15": -2, "2027-02-15": 1.5 } }]).map(t => [t.minimoPct, t.minimos])[0], [10.13, { "2026-12-15": 100 }]);
+  assert.deepStrictEqual([-1, 101, "x", "", null, 0].map(minimoPct => TC.normalizar([{ id: "a", nombre: "A", minimoPct }])[0].minimoPct), [null, null, null, null, null, 0]);
+});
+
+test("mínimo: el % de lo que debes + seguros y mantenimiento", () => {
+  const movs = [gasto("g1", "2026-10-20", 1170, { createdAt: 1 })];
+  const min = (mas, l, hoy) => TC.estado(l || movs, TC.normalizar([Object.assign({}, conCargos, mas)]), hoy || "2026-11-10", 29).lista[0].minimo;
+  // Sin el %, no se inventa: se dice que falta (al menos, los seguros).
+  assert.deepStrictEqual(min(), { cent: 6450, faltaCent: 6450, pagadoCent: 0, baseCent: 117000, cargosCent: 6450, pct: null, como: "falta", cubierto: false, ciclo: "2026-11-15", arrastre: false });
+  // 10 % de 1.170 + 64,50.
+  let m = min({ minimoPct: 10 });
+  assert.deepStrictEqual([m.cent, m.faltaCent, m.como, m.pct], [11700 + 6450, 11700 + 6450, "pct", 10]);
+  assert.strictEqual(min({ minimoPct: 0 }).cent, 6450, "0 %: solo los seguros");
+  assert.strictEqual(min({ minimoPct: 10 }, [gasto("g", "2026-10-20", 100.01)]).cent, 1001 + 6450, "se redondea para arriba: nunca de menos");
+  // Lo del extracto de este pago manda (y solo en ese pago).
+  m = min({ minimoPct: 10, minimos: { "2026-11-15": 20000 } });
+  assert.deepStrictEqual([m.cent, m.como], [20000, "extracto"]);
+  assert.strictEqual(min({ minimoPct: 10, minimos: { "2026-10-15": 20000 } }).como, "pct");
+  assert.strictEqual(min({ minimos: { "2026-11-15": 999999 } }).faltaCent, 123450, "nunca más que todo lo que debes");
+  // Si no debes nada más, son solo los seguros (sin saber el %).
+  assert.deepStrictEqual([min({}, []).cent, min({}, []).como, min({ cargos: [] }, []).cent], [6450, "cargos", 0]);
+  // Pagas una parte: el mínimo no baja, baja lo que te falta; y al cubrirlo, está vigente.
+  const parte = movs.concat([pagoA("p", "2026-11-09", 100, { createdAt: 5 })]);
+  m = min({ minimoPct: 10 }, parte);
+  assert.deepStrictEqual([m.cent, m.pagadoCent, m.faltaCent, m.cubierto], [18150, 10000, 8150, false]);
+  m = min({ minimoPct: 10 }, movs.concat([pagoA("p", "2026-11-09", 181.5, { createdAt: 5 })]));
+  assert.deepStrictEqual([m.faltaCent, m.cubierto], [0, true]);
+  // Pagaste todo: cubierto, aunque no sepamos el %.
+  const t = TC.normalizar([conCargos])[0], g = TC.gastosDeCargos(t, TC.cargosDelPago(t, movs, [t], "2026-11-09", 29), "2026-11-09", "otros");
+  const todo = movs.concat(g.map((x, i) => mov(`c${i}`, Object.assign({ createdAt: 4 }, x))), [pagoA("p", "2026-11-09", 1234.5, { createdAt: 5 })]);
+  assert.deepStrictEqual([min({}, todo).cubierto, min({}, todo).faltaCent, min({ minimoPct: 10 }, todo).cent], [true, 0, 18150]);
+  // Anotado solo (con fecha) o por anotar: el mínimo es el mismo.
+  const f = TC.normalizar([Object.assign({}, conFecha, { minimoPct: 10 })])[0];
+  assert.strictEqual(TC.estado(anotar(f, movs, "2026-11-10"), [f], "2026-11-10", 29).lista[0].minimo.cent, 18150);
+});
+
+test("mínimo: con corte, el del extracto", () => {
+  const t = TC.normalizar([Object.assign({}, conCorte, { minimoPct: 10 })])[0];
+  const min = (l, hoy) => TC.estado(l, [t], hoy, 29).lista[0].minimo;
+  // Extracto de Bs 1.000 (el de octubre ya se pagó) + seguro de 40; la cena no cuenta.
+  assert.deepStrictEqual((m => [m.cent, m.baseCent, m.faltaCent, m.arrastre, m.ciclo])(min(MESES, "2026-11-28")), [10000 + 4000, 100000, 14000, false, "2026-12-05"]);
+  // Paga 140 el 1 dic: vigente. Lo pagado antes del corte bajó el extracto, no el mínimo.
+  assert.strictEqual(min(MESES.concat([pagoA("p1", "2026-12-01", 140, { createdAt: 9 })]), "2026-12-01").cubierto, true);
+  const antes = min(MESES.concat([pagoA("p1", "2026-11-19", 500, { createdAt: 4.5 })]), "2026-11-28");
+  assert.deepStrictEqual([antes.baseCent, antes.cent, antes.faltaCent], [50000, 5000 + 4000, 9000]);
+});
+
+test("mínimo: avisa si quedó saldo del pago anterior (el banco suma intereses)", () => {
+  const de = (t, l, hoy) => TC.estado(l, TC.normalizar([t]), hoy, 29).lista[0].minimo.arrastre;
+  // Sin corte (paga el 15): pagó solo una parte en noviembre.
+  const nov = [gasto("a", "2026-11-01", 500, { createdAt: 1 }), pagoA("p", "2026-11-14", 100, { createdAt: 2 })];
+  assert.strictEqual(de(visa, nov, "2026-11-20"), true);
+  assert.strictEqual(de(visa, nov.concat([pagoA("q", "2026-11-22", 400, { createdAt: 3 })]), "2026-11-23"), false, "ya lo pagó");
+  // Pagó todo y después gastó, antes del día de pago: eso no es saldo de antes.
+  const todo = [gasto("a", "2026-11-01", 500, { createdAt: 1 }), pagoA("p", "2026-11-13", 500, { createdAt: 2 }), gasto("b", "2026-11-14", 50, { createdAt: 3 })];
+  assert.strictEqual(de(visa, todo, "2026-11-20"), false);
+  // Con corte.
+  assert.strictEqual(de(conCorte, MESES, "2026-11-28"), false);
+  assert.strictEqual(de(conCorte, MESES.filter(m => m.id !== "p0"), "2026-11-28"), true);
+});
+
+test("mínimo: el % sale de lo que dice tu extracto", () => {
+  assert.strictEqual(TC.pctDelMinimo(18150, 117000, 6450), 10, "181,50 − 64,50 = 10 % de 1.170");
+  assert.strictEqual(TC.pctDelMinimo(6450, 117000, 6450), 0, "solo los seguros");
+  assert.strictEqual(TC.pctDelMinimo(15225, 117000, 6450), 7.5);
+  assert.strictEqual(TC.pctDelMinimo(18200, 117000, 6450), 10, "el banco redondea a bolivianos");
+  assert.strictEqual(TC.pctDelMinimo(18900, 117000, 6450), null, "a Bs 7,50 del 10 %: no se inventa");
+  assert.strictEqual(TC.pctDelMinimo(16395, 117000, 6450), null, "8,5 %: ningún banco lo usa; mejor nada");
+  assert.deepStrictEqual([TC.pctDelMinimo(5000, 117000, 6450), TC.pctDelMinimo(100000, 117000, 0), TC.pctDelMinimo(400, 4000, 0), TC.pctDelMinimo(null, 117000, 0)], [null, null, null, null]);
 });

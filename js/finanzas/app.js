@@ -300,11 +300,12 @@ function renderStats() {
   renderIcons(document.getElementById("finance-stats"));
 }
 // D-165: lo que pagas este mes, si trae seguros y mantenimiento o vence pronto; o "ya pagaste todo".
+// D-187: y el mínimo para que siga vigente.
 function filaPagoResumen(t) {
-  const p = t.pagar;
+  const p = t.pagar, seguros = segurosDe(p), min = minimoFalta(t);
   if (p.alDia) return `<span class="fin-cartera-sub fin-cartera-pago is-ok">✓ Este mes ya pagaste todo</span>`;
-  if (p.cent > 0 && (p.cargosCent > 0 || p.urgencia === "mal" || p.urgencia === "aviso")) return `<span class="fin-cartera-sub fin-cartera-pago is-${p.urgencia}">A pagar: ${bsJusto(p.cent)}${p.cargosCent > 0 ? " (con seguros)" : ""}</span>`;
-  return "";
+  const todo = p.cent > 0 && (seguros > 0 || p.urgencia === "mal" || p.urgencia === "aviso") ? `<span class="fin-cartera-sub fin-cartera-pago is-${p.urgencia}">A pagar: ${bsJusto(p.cent)}${seguros > 0 ? " (con seguros)" : ""}</span>` : "";
+  return todo + (min ? `<span class="fin-cartera-sub" data-tc-min-fila>Mínimo: ${bsFijo(min)}</span>` : "");
 }
 // Cada tarjeta registrada: lo que debes, lo disponible de su límite y su pago.
 function filaTarjetaResumen(t) {
@@ -473,7 +474,7 @@ function renderMovements() {
           const cat = findCategory(m.type, m.category);
           const pay = findPayment(m.payment);
           let title = m.desc || cat.label;
-          let sub = [m.desc ? cat.label : "", m.payment === "credito" ? (tarjetasCache.length ? nombreTarjeta(m) : pay ? pay.label : "") : "", m.type === "gasto" && m.factura ? "Con factura" : "", m.recurrenteId ? "Recurrente" : "", m.excluded ? "Excluido del presupuesto" : ""].filter(Boolean).join(" · ");
+          let sub = [m.auto ? "Se anotó solo" : "", m.desc ? cat.label : "", m.payment === "credito" ? (tarjetasCache.length ? nombreTarjeta(m) : pay ? pay.label : "") : "", m.type === "gasto" && m.factura ? "Con factura" : "", m.recurrenteId && !m.auto ? "Recurrente" : "", m.excluded ? "Excluido del presupuesto" : ""].filter(Boolean).join(" · ");
           if (m.type === "transferencia") {
             const cartera = id => (id === "tarjeta" && tarjetasCache.length ? nombreTarjeta(m) : walletLabel(id));
             const route = `${cartera(m.from)} → ${cartera(m.to)}`;
@@ -578,8 +579,34 @@ function hideUndoToast() {
 function deleteMovement(id) {
   const m = financeCache.find(x => x.id === id);
   if (!m) { financeCollection().doc(id).delete(); return; }
-  removeWithUndo(m.type === "ingreso" ? "Ingreso eliminado" : "Transacción eliminada",
-    [{ ref: financeCollection().doc(id), data: withoutId(m) }]);
+  const salto = saltoAlBorrar(m);
+  removeWithUndo(salto ? `«${m.desc || "Pago recurrente"}» eliminado: esta vez no se vuelve a anotar` : m.type === "ingreso" ? "Ingreso eliminado" : "Transacción eliminada",
+    [{ ref: financeCollection().doc(id), data: withoutId(m) }], salto);
+}
+// D-186: si borras algo que se anota solo, esa fecha se salta (si no, volvería a
+// aparecer). "Deshacer" lo devuelve y quita el salto. Lo guardado cambia ya
+// mismo en memoria: así no se vuelve a anotar mientras llega el aviso.
+function saltoAlBorrar(m) {
+  const t = m.cargoId && m.cargoCiclo ? tarjetasCache.find(x => x.id === TC.tarjetaDe(m, tarjetasCache)) : null;
+  if (t && t.cargos.some(x => x.id === m.cargoId && x.dia)) {
+    const saltar = quitar => lote => {
+      const list = sinVacios(TC.saltarCargo(tarjetasCrudas(), t.id, m.cargoId, m.cargoCiclo, quitar));
+      ponerTarjetas(Object.assign({}, metaCrudo.finanzas_tarjetas, { list }));
+      lote.set(tarjetasDocRef(), { list }, { merge: true });
+    };
+    return { borrar: saltar(false), restaurar: saltar(true) };
+  }
+  const r = m.recurrenteId ? recurrentes.find(x => x.id === m.recurrenteId) : null;
+  if (!r || r.auto !== true || !(m.recurrenteFecha >= (r.autoDesde || "9"))) return null;
+  const saltar = quitar => lote => {
+    recurrentes = recurrentes.map(x => {
+      if (x.id !== r.id) return x;
+      const otros = (x.omitidos || []).filter(f => f !== m.recurrenteFecha);
+      return Object.assign({}, x, { omitidos: quitar ? otros : otros.concat([m.recurrenteFecha]) });
+    });
+    lote.set(recDocRef(), { list: recurrentes }, { merge: true });
+  };
+  return { borrar: saltar(false), restaurar: saltar(true) };
 }
 
 // ---- Pantallas de Finanzas: Resumen · Movimientos · Presupuesto · Análisis ----
@@ -908,13 +935,17 @@ function resAtencionHTML(period) {
     FD.proximosRecurrentes(recurrentes, financeCache, hoy, 3).forEach(p => {
       items.push({ peso: 2, html: `<a class="res-item" href="#fin-analisis"><span class="res-item-ic" aria-hidden="true"><span data-icon="calendar"></span></span><span><strong>${enDias(p.fecha)}:</strong> ${escapeHtml(p.rec.nombre)} · ${p.rec.type === "ingreso" ? "+" : ""}${bsCent(p.rec.montoCent || 0)}</span></a>` });
     });
+    // D-186: los seguros y el mantenimiento con fecha que se debitan en estos días.
+    if (tarjetasCache.length) estadoTarjetas().lista.forEach(t => t.debitos.filter(x => x.fecha > hoy && diasHasta(x.fecha) <= 3).forEach(x => {
+      items.push({ peso: 2, html: `<a class="res-item" href="#fin-tarjetas"><span class="res-item-ic" aria-hidden="true"><span data-icon="calendar"></span></span><span><strong>${enDias(x.fecha)}:</strong> se debita ${escapeHtml(x.cargo.nombre)} de ${escapeHtml(t.nombre)} · ${bsCent(x.cargo.montoCent)}</span></a>` });
+    }));
     // D-165: el pago de cada tarjeta, todo + seguros y mantenimiento (hoy o mañana, en rojo).
     pagosDeTarjeta().forEach(x => {
       if (!(x.pagarCent > 0 && x.dias <= 3)) return;
       const cuando = x.dias === 0 ? "Hoy" : x.dias === 1 ? "Mañana" : `En ${x.dias} días`;
       const href = tarjetasCache.length ? "#fin-tarjetas" : "#fin-movimientos";
       const ya = x.dias <= 1;
-      items.push({ peso: ya ? 4 : 2.5, html: `<a class="res-item ${ya ? "mal" : "aviso"}" href="${href}"><span class="res-item-ic" aria-hidden="true">${ya ? "!" : `<span data-icon="calendar"></span>`}</span><span><strong>${cuando}:</strong> pago de ${x.nombre ? escapeHtml(x.nombre) : "la tarjeta"} · ${bsJusto(x.pagarCent)}${x.cargosCent ? " (con seguros y mantenimiento)" : ""}</span></a>` });
+      items.push({ peso: ya ? 4 : 2.5, html: `<a class="res-item ${ya ? "mal" : "aviso"}" href="${href}"><span class="res-item-ic" aria-hidden="true">${ya ? "!" : `<span data-icon="calendar"></span>`}</span><span><strong>${cuando}:</strong> pago de ${x.nombre ? escapeHtml(x.nombre) : "la tarjeta"} · ${bsJusto(x.pagarCent)}${x.cargosCent ? " (con seguros y mantenimiento)" : ""}${x.minCent && x.minCent < x.pagarCent ? ` · mínimo para vigentar: ${bsFijo(x.minCent)}` : ""}</span></a>` });
     });
   }
   items.sort((a, b) => b.peso - a.peso);
@@ -1330,8 +1361,11 @@ function anMayoresHTML(a) {
   }).join("")}</div>`;
 }
 
+function diasHasta(fecha) {
+  return Math.round((new Date(fecha + "T12:00:00") - new Date(isoDate(new Date()) + "T12:00:00")) / 86400000);
+}
 function enDias(fecha) {
-  const n = Math.round((new Date(fecha + "T12:00:00") - new Date(isoDate(new Date()) + "T12:00:00")) / 86400000);
+  const n = diasHasta(fecha);
   return n <= 0 ? "Hoy" : n === 1 ? "Mañana" : `En ${n} días`;
 }
 function anProximosHTML() {
@@ -1658,7 +1692,7 @@ function renderTxnSheet() {
   document.getElementById("txn-sheet-cargos-row").hidden = !pendC;
   if (pendC) {
     document.getElementById("txn-sheet-cargos-texto").textContent = `Sumar seguros y mantenimiento · ${bsJusto(pendC.cent)}`;
-    document.getElementById("txn-sheet-cargos-hint").textContent = `Se anotan como gastos de ${pendC.tarjeta.nombre}: ${pendC.lista.map(c => c.nombre).join(", ")}.`;
+    document.getElementById("txn-sheet-cargos-hint").textContent = `Se anotan como gastos de ${pendC.tarjeta.nombre}: ${pendC.lista.map(c => c.nombre + (c.fecha && c.fecha < t.date ? ` (${fechaFija(c.fecha)})` : "")).join(", ")}.`;
     document.getElementById("txn-sheet-cargos").checked = t.cargos !== false;
   }
   const needsAmountTo = isTransfer && walletCurrency(t.from) !== walletCurrency(t.to);
@@ -1716,6 +1750,7 @@ function renderTxnSheet() {
   document.getElementById("txn-sheet-save-otro").hidden = !!t.id || !!t.readonly;
   document.getElementById("txn-sheet-repetir-row").hidden = !!t.id || !!t.recurrenteId || isTransfer || !editable;
   document.getElementById("txn-sheet-repetir").value = t.repetir || "";
+  document.getElementById("txn-sheet-repetir-hint").textContent = !t.repetir ? "pago recurrente" : soloPorDefecto(t) ? "se anota solo" : "te pregunta antes";
   document.getElementById("txn-sheet").classList.toggle("keypad-open", t.keypad && !t.readonly);
   renderIcons(document.getElementById("txn-sheet"));
 }
@@ -2053,6 +2088,7 @@ function saveTxn(yOtro) {
       const rec = { id: "rec_" + Date.now().toString(36), nombre: t.desc.trim() || findCategory(t.type, t.category).label, type: t.type, category: t.category, payment: t.payment,
         amount, montoCent: FD.aCentavos(amount), frecuencia: t.repetir, inicio: t.date, activo: true, omitidos: [], creado: Date.now() };
       if (data.tarjetaId) rec.tarjetaId = data.tarjetaId;
+      if (soloPorDefecto(rec)) Object.assign(rec, { auto: true, autoDesde: isoDate(new Date()) });   // D-186
       Object.assign(nuevo, { recurrenteId: rec.id, recurrenteFecha: t.date });
       lote.set(recDocRef(), { list: recurrentes.concat([rec]) }, { merge: true });
     }
@@ -2373,7 +2409,7 @@ document.getElementById("txn-sheet-excluded").addEventListener("change", e => {
   if (txnSheet) txnSheet.excluded = e.target.checked;
 });
 document.getElementById("txn-sheet-repetir").addEventListener("change", e => {
-  if (txnSheet) txnSheet.repetir = e.target.value || null;
+  if (txnSheet) { txnSheet.repetir = e.target.value || null; renderTxnSheet(); }
 });
 document.getElementById("txn-sheet-factura").addEventListener("change", e => {
   if (txnSheet) txnSheet.factura = e.target.checked;
@@ -3711,15 +3747,25 @@ function cardScheduleHTML(deuda) {
 // La cartera "tarjeta" sigue siendo la suma de todas; aquí se reparte por
 // tarjeta con el campo tarjetaId de cada movimiento. Lo anotado antes (sin
 // tarjetaId) cuenta para la primera, la "principal". Lógica: js/finanzas/tarjetas.js.
+// Se calcula una vez y vale mientras no cambien los movimientos, las tarjetas,
+// el día de hoy ni el día de pago de Ajustes (varias pantallas la piden).
+let tcMemo = null;
 function estadoTarjetas() {
-  return TC.estado(financeCache, tarjetasCache, isoDate(new Date()), diaPagoTarjeta());
+  const hoy = isoDate(new Date()), dia = diaPagoTarjeta();
+  if (!tcMemo || tcMemo.movs !== financeCache || tcMemo.tarjetas !== tarjetasCache || tcMemo.hoy !== hoy || tcMemo.dia !== dia) {
+    tcMemo = { movs: financeCache, tarjetas: tarjetasCache, hoy, dia, estado: TC.estado(financeCache, tarjetasCache, hoy, dia) };
+  }
+  return tcMemo.estado;
 }
+// Seguros y mantenimiento de este pago: los ya anotados y los que faltan.
+const segurosDe = p => p.cargosCent + p.cargosYaCent;
 // La tarjeta elegida (o la principal) con su deuda y disponible; null si no hay tarjetas.
 function tarjetaEstado(id) {
   if (!tarjetasCache.length) return null;
   const real = TC.tarjetaDe({ tarjetaId: id }, tarjetasCache);
   return estadoTarjetas().lista.find(c => c.id === real) || null;
 }
+const bsFijo = cent => bsJusto(cent).replace(/ /g, "\u00a0");   // no se corta entre "Bs" y el número
 const conSigno = cent => `${cent < 0 ? "−" : ""}${formatMoney(FD.aBs(Math.abs(cent)))}`;
 function textoDisponible(c) {
   return c.disponibleCent < 0 ? `te pasaste ${formatBsShort(FD.aBs(-c.disponibleCent))}` : `disponible ${formatBsShort(FD.aBs(c.disponibleCent))}`;
@@ -3737,7 +3783,7 @@ function pagosDeTarjeta() {
     const deudaCent = FD.saldos(financeCache).deuda;
     return [{ nombre: "", deudaCent, pagarCent: Math.max(0, deudaCent), cargosCent: 0, fecha: isoDate(date), dias: days }];
   }
-  return estadoTarjetas().lista.map(c => ({ nombre: c.nombre, deudaCent: c.deudaCent, pagarCent: c.pagar.cent, cargosCent: c.pagar.cargosCent, fecha: c.pago.fecha, dias: c.pago.dias }));
+  return estadoTarjetas().lista.map(c => ({ nombre: c.nombre, deudaCent: c.deudaCent, pagarCent: c.pagar.cent, cargosCent: segurosDe(c.pagar), minCent: minimoFalta(c), fecha: c.pago.fecha, dias: c.pago.dias }));
 }
 // Lo que paga "Pagar todo": lo de este mes (con seguros y mantenimiento); si
 // ya pagaste todo este mes, lo que debes (lo nuevo).
@@ -3779,13 +3825,14 @@ function pagoHTML(c) {
     : `Pagaste ${bs(p.pagadoCent)} desde el ${escapeHtml(fechaCorta(p.desde))}: sin intereses.`) + agregar;
   if (!p.cent) return agregar;
   const etiqueta = p.urgencia === "mal" ? "Urgente" : p.urgencia === "aviso" ? "Pronto" : "Pendiente";
+  const seguros = segurosDe(p), gastado = p.deudaCent - p.cargosYaCent;
   let que;
-  if (!p.corte) que = p.cargosCent > 0
-    ? (p.deudaCent > 0 ? `Lo que gastaste (${bs(p.deudaCent)}) + seguros y mantenimiento (${bs(p.cargosCent)}).` : `Seguros y mantenimiento (${bs(p.cargosCent)}): este mes no gastaste con esta tarjeta.`)
+  if (!p.corte) que = seguros > 0
+    ? (gastado > 0 ? `Lo que gastaste (${bs(gastado)}) + seguros y mantenimiento (${bs(seguros)}).` : p.pagadoCent > 0 ? "Lo que falta de tus seguros y mantenimiento." : `Seguros y mantenimiento (${bs(seguros)}): este mes no gastaste con esta tarjeta.`)
     : "Paga todo lo que debes.";
   else {
-    const partes = p.cargosCent > 0
-      ? (p.deudaCent > 0 ? `lo que gastaste (${bs(p.deudaCent)}) + seguros y mantenimiento (${bs(p.cargosCent)})` : `seguros y mantenimiento (${bs(p.cargosCent)})`)
+    const partes = seguros > 0
+      ? (gastado > 0 ? `lo que gastaste (${bs(gastado)}) + seguros y mantenimiento (${bs(seguros)})` : `seguros y mantenimiento (${bs(p.cent)})`)
       : `lo que gastaste (${bs(p.deudaCent)})`;
     que = `${p.abierto ? `Hasta hoy (el corte es el ${escapeHtml(fechaCorta(p.corte))})` : `Tu extracto del ${escapeHtml(fechaCorta(p.corte))}`}: ${partes}.`
       + (p.despuesCent > 0 ? ` Lo de después del corte (${bs(p.despuesCent)}) va al pago siguiente.` : "");
@@ -3793,6 +3840,89 @@ function pagoHTML(c) {
   const favor = p.favorCent > 0 ? ` Ya descuenta tu saldo a favor (${bs(p.favorCent)}).` : "";
   const ic = p.urgencia === "normal" ? `<span data-icon="calendar"></span>` : "!";
   return boton(p.urgencia, ic, `Para no pagar intereses: ${formatMoney(FD.aBs(p.cent))}`, `${etiqueta}: ${venceTexto(c.pago)}. ${que}${favor}`) + agregar;
+}
+
+// ---- Mínimo para vigentar (D-187) ----
+// Lo menos que puedes pagar para que la tarjeta siga vigente y de qué sale. Si
+// falta el % de tu banco, lo dice (no se inventa) y se toca para ponerlo.
+function minimoFalta(c) { return c.pagar.alDia || c.minimo.como === "falta" ? 0 : c.minimo.faltaCent; }
+function textoMinimo(c) {
+  const m = c.minimo, p = c.pagar, bs = bsFijo;
+  if (p.alDia || !(p.cent > 0)) return null;   // nada que pagar
+  const seguros = m.cargosCent > 0, parte = m.cent - m.cargosCent;
+  if (m.como === "falta") return { falta: true, titulo: "Mínimo para vigentar", texto: seguros
+    ? `Al menos ${bs(m.cargosCent)} (seguros y mantenimiento). Falta el % que pide tu banco: toca para ponerlo.`
+    : "Falta un dato: el % que pide tu banco, o lo que dice tu extracto. Toca para ponerlo." };
+  if (m.cubierto) return { ok: true, titulo: "✓ Mínimo pagado: sigue vigente", texto: `Eran ${bs(m.cent)} y pagaste ${bs(m.pagadoCent)}.` };
+  let de = m.como === "extracto" ? "Lo que dice tu extracto."
+    : m.como === "cargos" || !(parte > 0) ? "Tus seguros y mantenimiento."
+    : `${TC.pctTexto(m.pct)} % de lo que debes (${bs(parte)})${seguros ? ` + seguros y mantenimiento (${bs(m.cargosCent)})` : ""}.`;
+  if (m.pagadoCent > 0) de = `Son ${bs(m.cent)} y ya pagaste ${bs(m.pagadoCent)}. ${de}`;
+  if (p.abierto && m.como === "pct") de += " Con lo que llevas hasta hoy.";
+  if (m.arrastre && m.como !== "extracto") de += " Quedó saldo del pago anterior: con los intereses puede ser un poco más.";
+  return { titulo: "Mínimo para vigentar", monto: bs(m.faltaCent), texto: de };
+}
+function minimoHTML(c, detalle) {
+  const t = textoMinimo(c);
+  if (!t) return "";
+  const cuerpo = `<span class="fin-tc-pago-t"><span class="fin-tc-min-cab"><strong>${t.titulo}</strong>${t.monto ? ` <strong>${t.monto}</strong>` : ""}</span><small>${t.texto}${detalle && !t.falta ? " Lo que no pagues genera intereses." : ""}</small></span>`;
+  return t.falta
+    ? `<button type="button" class="fin-tc-min" data-tc-minimo="${escapeHtml(c.id)}">${cuerpo}<span class="fin-tc-pago-ver" aria-hidden="true"><span data-icon="chevronRight"></span></span></button>`
+    : `<div class="fin-tc-min${t.ok ? " is-ok" : ""}">${cuerpo}</div>`;
+}
+
+// ---- Pagos recurrentes de cada tarjeta (D-186) ----
+// Sus seguros y mantenimiento, y los de "Pagos recurrentes" que pagas con ella:
+// cuándo se debitan. Primero los que no tienen fecha (hay que ponerla).
+function recurrentesDeTarjeta(c) {
+  const hoy = isoDate(new Date()), prox = new Map(c.debitos.map(x => [x.cargo.id, x.fecha]));
+  const cat = findCategory("gasto", TC.categoriaCargos(c, gastoCategoriesCache));
+  const cargos = c.cargos.map((x, i) => {
+    const fecha = prox.get(x.id) || null;
+    return { cargo: i, nombre: x.nombre, cent: x.montoCent, cat, fecha, sinFecha: !x.dia, solo: !!x.dia,
+      texto: x.dia ? `El ${x.dia} de cada mes${fecha ? ` · próximo: ${fechaFija(fecha)}` : ""}` : "Sin fecha: toca para ponerla" };
+  });
+  const recs = recurrentes.filter(r => r.activo !== false && r.type === "gasto" && r.payment === "credito" && TC.tarjetaDe(r, tarjetasCache) === c.id).map(r => {
+    const fecha = FD.siguienteFecha(r, hoy, financeCache);
+    return { rec: r.id, nombre: r.nombre, cent: r.montoCent || 0, cat: findCategory("gasto", r.category), fecha, solo: r.auto === true,
+      texto: `${textoFrecuencia(r)}${fecha ? ` · próximo: ${fechaFija(fecha)}` : ""}${r.auto === true ? "" : " · te pregunta antes"}` };
+  });
+  return cargos.concat(recs).sort((a, b) => (b.sinFecha ? 1 : 0) - (a.sinFecha ? 1 : 0) || (a.fecha || "9").localeCompare(b.fecha || "9"));
+}
+const MAX_REC_TARJETA = 4;
+function recurrentesHTML(c) {
+  const l = recurrentesDeTarjeta(c);
+  if (!l.length) return "";
+  const cuando = f => { const n = diasHasta(f); return n <= 0 ? "Hoy" : n === 1 ? "Mañana" : fechaCorta(f); };
+  const fila = x => {
+    const resto = `<span class="fin-tc-rec-n">${escapeHtml(x.nombre)}</span><span class="fin-tc-rec-m">${bsFijo(x.cent)}</span>`;
+    return x.sinFecha
+      ? `<li><button type="button" class="fin-tc-rec-fila" data-tc-fecha="${escapeHtml(c.id)}" data-cargo="${x.cargo}"><span class="fin-tc-rec-f is-sin">Poner fecha</span>${resto}</button></li>`
+      : `<li class="fin-tc-rec-fila"><span class="fin-tc-rec-f">${x.fecha ? escapeHtml(cuando(x.fecha)) : "—"}</span>${resto}</li>`;
+  };
+  const nota = l.some(x => x.sinFecha) ? "Pon la fecha en que se debita: ese día se anota solo, todos los meses." : l.every(x => x.solo) ? "Se anotan solos en su fecha." : "";
+  const mas = l.length - MAX_REC_TARJETA;
+  return `<div class="fin-tc-rec${l.some(x => x.sinFecha) ? " con-poner" : ""}">
+        <h3 class="fin-tc-rec-t">Pagos recurrentes</h3>
+        <ul>${l.slice(0, MAX_REC_TARJETA).map(fila).join("")}</ul>
+        ${mas > 0 ? `<p class="fin-tc-rec-nota">Y ${mas} más: toca la tarjeta para verlos.</p>` : ""}${nota ? `<p class="fin-tc-rec-nota">${nota}</p>` : ""}
+      </div>`;
+}
+// En el detalle: todos, se tocan para cambiarlos, y para agregar otro.
+function recurrentesDetalleHTML(c) {
+  const l = recurrentesDeTarjeta(c);
+  const filas = l.map(x => `<li><button type="button" class="txn-row tcd-fila" ${x.rec ? `data-tcd-rec="${escapeHtml(x.rec)}"` : `data-tcd-cargo="${x.cargo}"`}>
+      ${txnIconHTML(x.cat)}
+      <span class="txn-body"><span class="txn-desc">${escapeHtml(x.nombre)}</span><span class="meta">${escapeHtml(x.texto)}</span></span>
+      <span class="txn-amount">${bsJusto(x.cent)}</span>
+    </button></li>`).join("");
+  return `<section class="tcd-grupo tcd-rec">
+      <h4 class="tcd-grupo-t"><span>Pagos recurrentes de esta tarjeta</span></h4>
+      ${filas ? `<ul class="tcd-lista">${filas}</ul>` : ""}
+      <p class="tcd-nota">${l.length ? "Los que tienen fecha se anotan solos ese día." : "Lo que se debita cada mes: ponle su fecha y se anota solo."}</p>
+      <button type="button" class="fin-tc-cargos-mas" data-tcd-cargo-nuevo><span data-icon="plus"></span>Agregar seguro o mantenimiento</button>
+      <button type="button" class="fin-tc-cargos-mas" data-tcd-rec-nuevo><span data-icon="plus"></span>Agregar otro (Netflix, gimnasio…)</button>
+    </section>`;
 }
 
 // ---- De qué sale lo que pagas (D-166): al tocar una tarjeta ----
@@ -3814,7 +3944,7 @@ function filaDetalle(m) {
   const cat = avance ? TRANSFER_CATEGORY : pago ? CARD_PAYMENT_CATEGORY : findCategory(m.type, m.category);
   const cent = TC.efectoDeuda(m);
   const titulo = m.desc || (avance ? "Avance de efectivo" : pago ? (m.type === "ajuste_tarjeta" ? "Ajuste" : "Pago") : cat.label);
-  const sub = [fechaCorta(m.date), avance ? `a ${walletLabel(m.to)}` : pago ? (m.type === "ajuste_tarjeta" ? "Ajuste" : "Pago") : m.desc ? cat.label : ""].filter(Boolean).join(" · ");
+  const sub = [fechaCorta(m.date), avance ? `a ${walletLabel(m.to)}` : pago ? (m.type === "ajuste_tarjeta" ? "Ajuste" : "Pago") : m.desc ? cat.label : "", m.auto ? "se anotó solo" : ""].filter(Boolean).join(" · ");
   return `<li><button type="button" class="txn-row tcd-fila" data-tcd-mov="${escapeHtml(m.id)}">
       ${txnIconHTML(cat)}
       <span class="txn-body"><span class="txn-desc">${escapeHtml(titulo)}</span><span class="meta">${escapeHtml(sub)}</span></span>
@@ -3846,9 +3976,16 @@ function renderDetalleTarjeta() {
   if (gastos.length) partes.push(grupoDetalle(`Gastos (${gastos.length})`, suma(gastos), gastos.map(filaDetalle).join("")));
   if (avances.length) partes.push(grupoDetalle("Avances de efectivo", suma(avances), avances.map(filaDetalle).join("")));
   if (k.cargos.length || k.pendientes.length) {
-    const pend = k.pendientes.map(x => `<li><div class="txn-row tcd-fila is-pend">${txnIconHTML(catCargos)}
-        <span class="txn-body"><span class="txn-desc">${escapeHtml(x.nombre)}</span><span class="meta">Se anota al pagar</span></span>
-        <span class="txn-amount">${bsJusto(x.montoCent)}</span></div></li>`).join("");
+    // Con fecha (D-186): cuándo se debita. Si pasó antes de que le pusieras la
+    // fecha, no se anotó solo: se anota al pagar, como siempre.
+    // El que ya pasó se puede anotar con un toque.
+    const pend = k.pendientes.map(x => {
+      const paso = x.fecha && diasHasta(x.fecha) <= 0;
+      const meta = !x.fecha ? "Se anota al pagar" : paso ? `Se debitó el ${fechaCorta(x.fecha)} · toca para anotarlo` : `Se debita el ${fechaCorta(x.fecha)}`;
+      const fila = `${txnIconHTML(catCargos)}<span class="txn-body"><span class="txn-desc">${escapeHtml(x.nombre)}</span><span class="meta">${escapeHtml(meta)}</span></span>
+        <span class="txn-amount">${bsJusto(x.montoCent)}</span>`;
+      return `<li>${paso ? `<button type="button" class="txn-row tcd-fila" data-tcd-anotar="${escapeHtml(x.id)}">${fila}</button>` : `<div class="txn-row tcd-fila is-pend">${fila}</div>`}</li>`;
+    }).join("");
     partes.push(grupoDetalle("Seguros y mantenimiento", suma(k.cargos) + k.pendientes.reduce((s, x) => s + x.montoCent, 0), k.cargos.map(filaDetalle).join("") + pend));
   }
   if (k.antesCent) partes.push(`<p class="tcd-linea"><span>${k.antesCent < 0 ? "Saldo a favor de antes" : k.corte ? "Extracto anterior" : "Saldo de antes"}</span><span>${k.antesCent < 0 ? "−" : ""}${bsJusto(Math.abs(k.antesCent))}</span></p>`);
@@ -3860,7 +3997,7 @@ function renderDetalleTarjeta() {
   const nuevos = k.nuevos.length
     ? `<div class="tcd-despues">${grupoDetalle(k.corte ? "Después del corte" : "Después de pagar", suma(k.nuevos), k.nuevos.map(filaDetalle).join(""), "Va a tu próximo pago.")}</div>` : "";
   document.getElementById("tcd-sheet-title").textContent = c.nombre;
-  document.getElementById("tcd-cuerpo").innerHTML = cab + cuerpo + nuevos;
+  document.getElementById("tcd-cuerpo").innerHTML = cab + minimoHTML(c, true) + cuerpo + nuevos + recurrentesDetalleHTML(c);
   const monto = montoPagar(c);
   const acciones = (tcdAbierta.desde === "movimientos" ? `<button type="button" class="fin-tc-pagar is-sec" data-tcd-ir>Ver tus tarjetas</button>` : "")
     + (monto > 0 ? `<button type="button" class="fin-tc-pagar" data-tcd-pagar>Pagar todo (${bsJusto(monto)})</button>` : "");
@@ -3880,9 +4017,29 @@ document.getElementById("tcd-sheet").addEventListener("click", e => {
     return;
   }
   if (e.target.closest("[data-tcd-pagar]")) { cerrarDetalleTarjeta(); pagarTarjeta(id); return; }
+  if (e.target.closest("[data-tc-minimo]")) { cerrarDetalleTarjeta(); abrirTarjeta(id, "minimoPct"); return; }
+  const an = e.target.closest("[data-tcd-anotar]");
+  if (an) { cerrarDetalleTarjeta(); anotarCargo(id, an.dataset.tcdAnotar); return; }
+  const cg = e.target.closest("[data-tcd-cargo]");
+  if (cg) { cerrarDetalleTarjeta(); abrirTarjeta(id, `cargoDia${cg.dataset.tcdCargo}`); return; }
+  if (e.target.closest("[data-tcd-cargo-nuevo]")) { cerrarDetalleTarjeta(); abrirTarjeta(id, "cargoNuevo"); return; }
+  const rc = e.target.closest("[data-tcd-rec]");
+  if (rc) { cerrarDetalleTarjeta(); abrirRec(rc.dataset.tcdRec); return; }
+  if (e.target.closest("[data-tcd-rec-nuevo]")) { cerrarDetalleTarjeta(); abrirRec(null, { payment: "credito", tarjetaId: id }); return; }
   if (e.target.closest("[data-tcd-ir]")) { cerrarDetalleTarjeta(); location.hash = "#fin-tarjetas"; return; }
   if (e.target.closest(".budget-sheet-close") || e.target.classList.contains("budget-sheet-overlay")) cerrarDetalleTarjeta();
 });
+
+// Anota ya, con su fecha, un cargo que se debitó antes de ponérsela (D-186).
+function anotarCargo(tarjetaId, cargoId) {
+  const t = tarjetaEstado(tarjetaId), cargo = t && t.pagar.cargos.find(x => x.id === cargoId && x.fecha);
+  if (!cargo) return;
+  const g = TC.gastoDelDia(t, { cargo, ciclo: t.pago.fecha, fecha: cargo.fecha }, TC.categoriaCargos(t, gastoCategoriesCache));
+  delete g.datos.auto;   // lo anotaste tú
+  const ref = financeCollection().doc(g.id);
+  ref.set(Object.assign(FD.conCentavos(g.datos), { createdAt: Date.now() })).catch(err => console.error("Manolo: no se pudo anotar", err));
+  showUndoToast(`«${cargo.nombre}» anotado el ${fechaCorta(cargo.fecha)}`, () => ref.delete());
+}
 
 function renderTarjetas() {
   const el = document.getElementById("fin-tarjetas");
@@ -3901,6 +4058,8 @@ function renderTarjetas() {
     return;
   }
   const tot = e.total;
+  // El mínimo de todas (D-187), si se sabe el de cada una.
+  const conMin = e.lista.every(c => c.minimo.como !== "falta" || c.pagar.alDia), minTotal = conMin ? e.lista.reduce((s, c) => s + minimoFalta(c), 0) : 0;
   el.innerHTML = `
     ${e.lista.length > 1 ? `
     <div class="fin-tc-total" aria-label="Todas tus tarjetas">
@@ -3911,6 +4070,7 @@ function renderTarjetas() {
       </div>
       <span class="fin-tc-barra is-${tot.nivel}" aria-hidden="true"><i style="width:${Math.min(100, Math.round(tot.uso * 100))}%"></i></span>
       ${e.pagarCent > 0 ? `<p class="fin-tc-pie"><span>Para no pagar intereses, este mes: <strong class="neg">${bsJusto(e.pagarCent)}</strong></span></p>` : ""}
+      ${minTotal > 0 ? `<p class="fin-tc-pie"><span>Mínimo para vigentar${e.lista.length === 2 ? " las dos" : " todas"}: <strong>${bsJusto(minTotal)}</strong></span></p>` : ""}
     </div>` : ""}
     ${e.lista.map((c, i) => tarjetaHTML(c, i === 0 && e.lista.length > 1)).join("")}
     <p class="fin-tc-nota">El disponible es tu límite menos lo que debes.${e.lista.length > 1 ? " La principal se queda con los gastos con tarjeta que anotaste antes de registrar tus tarjetas." : ""}</p>`;
@@ -3935,35 +4095,67 @@ function tarjetaHTML(c, principal) {
       ${c.pagar.cent > 0 || c.pagar.alDia ? "" : `<p class="fin-tc-pie"><span>${c.pago.dias === 0 ? "Hoy toca pagar" : `Pago: ${fechaCorta(c.pago.fecha)} (${c.pago.dias === 1 ? "falta 1 día" : `faltan ${c.pago.dias} días`})`}</span>${c.pagar.corte ? `<span>Corte: ${fechaCorta(c.pagar.corte)}</span>` : ""}</p>`}
       ${c.nivel === "pasado" ? `<p class="fin-tc-alerta">Te pasaste del límite por ${formatBsShort(FD.aBs(-c.disponibleCent))}.</p>` : c.nivel === "alto" ? `<p class="fin-tc-alerta is-aviso">Ya usaste el ${pct} % del límite.</p>` : ""}
       ${pagoHTML(c)}
+      ${minimoHTML(c)}
       <div class="fin-tc-acciones">
         ${montoPagar(c) > 0 ? `<button type="button" class="fin-tc-pagar${c.pagar.alDia ? " is-sec" : ""}" data-tc-pagar="${escapeHtml(c.id)}">Pagar todo (${formatMoney(FD.aBs(montoPagar(c)))})</button>` : ""}
         <button type="button" class="fin-tc-pagar is-sec" data-tc-avance="${escapeHtml(c.id)}">Avance de efectivo</button>
       </div>
+      ${recurrentesHTML(c)}
     </article>`;
 }
 
 // ---- Hoja para agregar o editar una tarjeta ----
-let tcEditando = null; // { id|null, nombre, limite, diaPago, diaCorte, avancePct, cargos: [{ id|null, nombre, monto }], cargosCategoria, viejoMinimoCent } tal como están en el formulario
+let tcEditando = null; // { id|null, nombre, limite, diaPago, diaCorte, avancePct, cargos: [{ id|null, nombre, monto, dia }], cargosCategoria, viejoMinimoCent, minimoPct, minimo } tal como están en el formulario
 // La lista tal como está guardada (se editan esas entradas para no perder campos).
 const tarjetasCrudas = () => (metaCrudo.finanzas_tarjetas && Array.isArray(metaCrudo.finanzas_tarjetas.list) ? metaCrudo.finanzas_tarjetas.list : []);
+// Sin campos vacíos (Firestore no acepta undefined).
+const sinVacios = list => JSON.parse(JSON.stringify(list));
+function ponerTarjetas(datos) {
+  metaCrudo.finanzas_tarjetas = datos;
+  tarjetasCache = TC.normalizar(datos ? datos.list : []);
+}
 function guardarTarjetas(list) {
-  // Sin campos vacíos (Firestore no acepta undefined).
-  tarjetasDocRef().set({ list: JSON.parse(JSON.stringify(list)) }, { merge: true }).catch(err => console.error("Manolo: no se pudieron guardar las tarjetas", err));
+  tarjetasDocRef().set({ list: sinVacios(list) }, { merge: true }).catch(err => console.error("Manolo: no se pudieron guardar las tarjetas", err));
 }
 function abrirTarjeta(id, enfocar) {
   const c = id ? tarjetasCache.find(x => x.id === id) : null;
   tcEditando = c
     ? { id: c.id, nombre: c.nombre, limite: String(FD.aBs(c.limiteCent)).replace(".", ","), diaPago: c.diaPago ? String(c.diaPago) : "", diaCorte: c.diaCorte ? String(c.diaCorte) : "", avancePct: c.avancePct ? TC.pctTexto(c.avancePct) : "",
-        cargos: c.cargos.map(x => ({ id: x.id, nombre: x.nombre, monto: montoHoja(x.montoCent) })),
-        cargosCategoria: TC.categoriaCargos(c, gastoCategoriesCache), viejoMinimoCent: c.cargos.length ? null : c.pagoMinimoCent }
-    : { id: null, nombre: "", limite: "", diaPago: "", diaCorte: "", avancePct: "", cargos: [], cargosCategoria: TC.categoriaCargos({}, gastoCategoriesCache), viejoMinimoCent: null };
-  // Dos filas para empezar: un seguro y el mantenimiento.
-  while (tcEditando.cargos.length < 2) tcEditando.cargos.push({ id: null, nombre: "", monto: "" });
+        cargos: c.cargos.map(x => ({ id: x.id, nombre: x.nombre, monto: montoHoja(x.montoCent), dia: x.dia ? String(x.dia) : "" })),
+        cargosCategoria: TC.categoriaCargos(c, gastoCategoriesCache), viejoMinimoCent: c.cargos.length ? null : c.pagoMinimoCent,
+        minimoPct: c.minimoPct == null ? "" : TC.pctTexto(c.minimoPct), minimo: "" }
+    : { id: null, nombre: "", limite: "", diaPago: "", diaCorte: "", avancePct: "", cargos: [], cargosCategoria: TC.categoriaCargos({}, gastoCategoriesCache), viejoMinimoCent: null, minimoPct: "", minimo: "" };
+  const extracto = c && c.minimos[cicloDelForm()];   // lo que dice el extracto de este pago (D-187)
+  if (extracto) tcEditando.minimo = montoHoja(extracto);
+  // Dos filas para empezar: un seguro y el mantenimiento. "cargoNuevo": una fila libre al final.
+  while (tcEditando.cargos.length < 2) tcEditando.cargos.push(cargoVacio());
+  if (enfocar === "cargoNuevo") {
+    let i = tcEditando.cargos.findIndex(x => !x.nombre && !x.monto);
+    if (i < 0 && tcEditando.cargos.length < TC.MAX_CARGOS) i = tcEditando.cargos.push(cargoVacio()) - 1;
+    enfocar = `cargoNombre${i < 0 ? 0 : i}`;
+  }
   renderTarjetaForm([]);
   document.getElementById("tc-sheet-title").textContent = c ? "Editar tarjeta" : "Nueva tarjeta";
   document.getElementById("tc-borrar").hidden = !c;
   showSheet(document.getElementById("tc-sheet"));
-  if (enfocar) setTimeout(() => { const i = document.getElementById("tc-form").elements[enfocar]; if (i) i.focus(); }, 280);
+  if (enfocar) setTimeout(() => mostrarCampo(enfocar), 280);
+}
+const cargoVacio = () => ({ id: null, nombre: "", monto: "", dia: "" });
+// Lleva la vista a ese campo del formulario y lo marca un momento.
+function mostrarCampo(nombre) {
+  const i = document.getElementById("tc-form").elements[nombre];
+  if (!i) return;
+  const caja = i.closest(".fin-tc-cargo, .rec-campo");
+  if (caja) {
+    caja.scrollIntoView({ block: "center" });
+    caja.classList.add("is-aqui");
+    setTimeout(() => caja.classList.remove("is-aqui"), 2500);
+  }
+  i.focus({ preventScroll: true });
+}
+// El día del pago que viene, según lo escrito en el formulario.
+function cicloDelForm() {
+  return TC.proximoPago(Number(tcEditando.diaPago) || diaPagoTarjeta(), isoDate(new Date())).fecha;
 }
 function renderTarjetaForm(errores) {
   const r = tcEditando;
@@ -3985,28 +4177,36 @@ function renderTarjetaForm(errores) {
     <label class="rec-campo">Avance de efectivo · comisión (%) · opcional<input type="text" name="avancePct" inputmode="decimal" value="${escapeHtml(r.avancePct || "")}" placeholder="1" autocomplete="off" aria-describedby="tc-avance-ayuda"></label>
     <p class="fin-aj-texto" id="tc-avance-ayuda">Lo que te cobra el banco cuando sacas plata con la tarjeta (por ejemplo, por QR). Con 1 %, si sacas Bs 300, en la tarjeta debes Bs 303.</p>
     ${cargosFormHTML(r)}
+    ${minimoFormHTML(r)}
     ${r.id && tarjetasCache.length > 1 ? (principal
       ? `<p class="fin-aj-texto">Es tu tarjeta principal: los gastos con tarjeta que anotaste antes de registrar tus tarjetas cuentan aquí.</p>`
       : `<button type="button" class="fin-aj-btn fin-tc-hacer-principal" data-tc-principal>Hacer principal</button>`) : ""}
     <p class="txn-sheet-error" id="tc-error" role="alert"${errores.length ? "" : " hidden"}>${errores.map(x => escapeHtml(x.texto)).join("<br>")}</p>`;
   errores.forEach(x => { const i = f.elements[x.campo]; if (i) { i.classList.add("is-error"); i.setAttribute("aria-invalid", "true"); } });
   renderIcons(f);
+  pintarMinimoForm();
 }
 // Seguros y mantenimiento (D-165): lo que el banco cobra cada mes, siempre igual.
+// Con el día en que se debita (D-186), ese día se anota solo.
 const CARGO_EJEMPLOS = ["Seguro de desgravamen", "Mantenimiento", "Otro seguro"];
 function cargosFormHTML(r) {
   const total = r.cargos.reduce((s, x) => { const m = TC.leerMonto(x.monto); return s + (Number.isFinite(m) && m > 0 ? m : 0); }, 0);
+  const dias = Array.from({ length: 31 }, (_, i) => String(i + 1));
   const filas = r.cargos.map((x, i) => `
       <div class="fin-tc-cargo">
         <input type="text" name="cargoNombre${i}" maxlength="40" value="${escapeHtml(x.nombre)}" placeholder="${CARGO_EJEMPLOS[Math.min(i, 2)]}" autocomplete="off" aria-label="Cargo ${i + 1}: qué es">
         <input type="text" name="cargoMonto${i}" inputmode="decimal" value="${escapeHtml(x.monto)}" placeholder="Bs" autocomplete="off" aria-label="Cargo ${i + 1}: Bs al mes">
+        <select name="cargoDia${i}" class="txn-filtro-select" aria-label="Cargo ${i + 1}: qué día se debita">
+          <option value="">¿Qué día se debita?</option>
+          ${dias.map(d => `<option value="${d}"${d === x.dia ? " selected" : ""}>Se debita el ${d}</option>`).join("")}
+        </select>
         <button type="button" class="fin-tc-cargo-quitar" data-tc-cargo-quitar="${i}" aria-label="Quitar el cargo ${i + 1}${x.nombre ? ` (${escapeHtml(x.nombre)})` : ""}"><span data-icon="close"></span></button>
       </div>`).join("");
   return `
     <fieldset class="fin-tc-cargos" aria-describedby="tc-cargos-ayuda">
       <legend>Seguros y mantenimiento · cada mes</legend>
-      <p class="fin-aj-texto" id="tc-cargos-ayuda">Lo que el banco te cobra cada mes, siempre igual. Se suma a lo que gastas: así sabes cuánto pagar para no pagar intereses.</p>
-      ${r.viejoMinimoCent ? `<p class="fin-aj-texto fin-tc-viejo">Antes anotaste un pago mínimo de ${bsJusto(r.viejoMinimoCent)}. Ya no se usa, porque pagas todo. Si eran tus seguros, anótalos aquí.</p>` : ""}
+      <p class="fin-aj-texto" id="tc-cargos-ayuda">Lo que el banco te cobra cada mes, siempre igual. Se suma a lo que gastas: así sabes cuánto pagar para no pagar intereses. Con la fecha en que se debita, ese día se anota solo, todos los meses.</p>
+      ${r.viejoMinimoCent ? `<p class="fin-aj-texto fin-tc-viejo">Antes anotaste un pago mínimo de ${bsJusto(r.viejoMinimoCent)}. Si eran tus seguros, anótalos aquí.</p>` : ""}
       ${filas}
       ${r.cargos.length < TC.MAX_CARGOS ? `<button type="button" class="fin-tc-cargos-mas" data-tc-cargo-mas><span data-icon="plus"></span>Agregar otro</button>` : ""}
       ${total ? `<p class="fin-tc-cargos-total">Total al mes: <strong>${bsJusto(total)}</strong></p>` : ""}
@@ -4015,19 +4215,53 @@ function cargosFormHTML(r) {
       </select></label>
     </fieldset>`;
 }
+// Mínimo para vigentar (D-187): lo que dice el extracto de este pago o el % que
+// pide el banco. Abajo, cuánto da (y el % que sale de tu extracto, si calza).
+function minimoFormHTML(r) {
+  return `
+    <fieldset class="fin-tc-cargos fin-tc-minimo" aria-describedby="tc-minimo-ayuda">
+      <legend>Mínimo para vigentar · opcional</legend>
+      <p class="fin-aj-texto" id="tc-minimo-ayuda">Lo menos que puedes pagar para que tu tarjeta siga vigente: casi siempre un % de lo que debes, más tus seguros y mantenimiento. Con uno de estos datos alcanza: están en tu extracto o te los dice tu banco.</p>
+      <label class="rec-campo">% de lo que debes que pide tu banco (0 si son solo los seguros)<input type="text" name="minimoPct" inputmode="decimal" value="${escapeHtml(r.minimoPct || "")}" placeholder="10" autocomplete="off"></label>
+      <label class="rec-campo">Pago mínimo que dice tu extracto, para el ${escapeHtml(fechaCorta(cicloDelForm()))} (Bs)<input type="text" name="minimo" inputmode="decimal" value="${escapeHtml(r.minimo || "")}" placeholder="164" autocomplete="off"></label>
+      <div id="tc-minimo-vista" class="fin-tc-min-vista" aria-live="polite"></div>
+    </fieldset>`;
+}
+// El mínimo con lo que está escrito ahora (sin guardar).
+function minimoDelForm() {
+  const r = tcEditando, d = TC.validar(Object.assign({}, r, { nombre: "x", limite: "1" }), [], "x").datos;
+  const cruda = r.id ? tarjetasCrudas().find(x => x && x.id === r.id) : null;
+  const t = TC.normalizar([cruda ? TC.editar(cruda, d, Date.now(), cicloDelForm()) : TC.nueva(d, tarjetasCache, Date.now(), cicloDelForm())])[0];
+  const lista = r.id ? tarjetasCache.map(x => (x.id === r.id ? t : x)) : tarjetasCache.concat([t]);
+  return TC.minimo(t, financeCache, lista, isoDate(new Date()), diaPagoTarjeta());
+}
+function pintarMinimoForm() {
+  const el = document.getElementById("tc-minimo-vista");
+  if (!el) return;
+  const m = minimoDelForm(), bs = bsFijo, seguros = m.cargosCent > 0 ? ` + ${bs(m.cargosCent)} de seguros y mantenimiento` : "";
+  const sale = m.como === "extracto" ? TC.pctDelMinimo(m.cent, m.baseCent, m.cargosCent) : null;
+  let texto = "";
+  if (m.como === "extracto") texto = `Para este pago: <strong>${bs(m.cent)}</strong>, lo que dice tu extracto.${sale != null && sale !== m.pct ? ` Es el ${TC.pctTexto(sale)} % de lo que debes${m.cargosCent > 0 ? " + tus seguros" : ""}.` : ""}`;
+  else if (m.pct != null && m.cent > 0) texto = `Para este pago: <strong>${bs(m.cent)}</strong> (${TC.pctTexto(m.pct)} % de ${bs(m.baseCent)}${seguros}).`;
+  else if (m.pct != null) texto = "Hoy no debes nada en esta tarjeta.";
+  el.innerHTML = (texto ? `<p>${texto}</p>` : "")
+    + (sale != null && sale !== m.pct ? `<button type="button" class="fin-tc-cargos-mas" data-tc-usar-pct="${sale}">Usar ${TC.pctTexto(sale)} % todos los meses</button>` : "");
+  if (texto && el.closest("fieldset").contains(document.activeElement)) el.scrollIntoView({ block: "nearest" });   // que se vea mientras escribes
+}
 function leerTarjetaForm() {
   const f = document.getElementById("tc-form");
   Object.assign(tcEditando, { nombre: f.elements.nombre.value, limite: f.elements.limite.value, diaPago: f.elements.diaPago.value, diaCorte: f.elements.diaCorte.value, avancePct: f.elements.avancePct.value,
-    cargos: tcEditando.cargos.map((x, i) => ({ id: x.id, nombre: f.elements[`cargoNombre${i}`].value, monto: f.elements[`cargoMonto${i}`].value })),
+    cargos: tcEditando.cargos.map((x, i) => ({ id: x.id, nombre: f.elements[`cargoNombre${i}`].value, monto: f.elements[`cargoMonto${i}`].value, dia: f.elements[`cargoDia${i}`].value })),
+    minimoPct: f.elements.minimoPct.value, minimo: f.elements.minimo.value,
     cargosCategoria: f.elements.cargosCategoria ? f.elements.cargosCategoria.value : tcEditando.cargosCategoria });
 }
 // Agregar o quitar una fila de cargos (lo escrito se conserva).
 function cambiarCargos(quitar) {
   leerTarjetaForm();
   const lista = tcEditando.cargos;
-  if (quitar == null) lista.push({ id: null, nombre: "", monto: "" });
+  if (quitar == null) lista.push(cargoVacio());
   else lista.splice(quitar, 1);
-  if (!lista.length) lista.push({ id: null, nombre: "", monto: "" });
+  if (!lista.length) lista.push(cargoVacio());
   renderTarjetaForm([]);
   const f = document.getElementById("tc-form");
   const foco = quitar == null ? f.elements[`cargoNombre${lista.length - 1}`] : (f.querySelector("[data-tc-cargo-mas]") || f.elements[`cargoNombre${Math.max(0, quitar - 1)}`]);
@@ -4038,11 +4272,11 @@ function guardarTarjeta() {
   const r = tcEditando;
   const v = TC.validar(r, tarjetasCache, r.id);
   if (!v.ok) { renderTarjetaForm(v.errores); return; }
-  const crudas = tarjetasCrudas();
-  guardarTarjetas(r.id ? crudas.map(x => (x && x.id === r.id ? TC.editar(x, v.datos, Date.now()) : x)) : crudas.concat([TC.nueva(v.datos, tarjetasCache)]));
+  const crudas = tarjetasCrudas(), ciclo = cicloDelForm();
+  guardarTarjetas(r.id ? crudas.map(x => (x && x.id === r.id ? TC.editar(x, v.datos, Date.now(), ciclo) : x)) : crudas.concat([TC.nueva(v.datos, tarjetasCache, Date.now(), ciclo)]));
   hideSheet(document.getElementById("tc-sheet"));
-  const cargosCent = v.datos.cargos.reduce((s, x) => s + x.montoCent, 0);
-  const extra = cargosCent ? ` · seguros y mantenimiento: ${bsJusto(cargosCent)} al mes` : "";
+  const cargosCent = v.datos.cargos.reduce((s, x) => s + x.montoCent, 0), conFecha = v.datos.cargos.filter(x => x.dia).length;
+  const extra = !cargosCent ? "" : ` · seguros y mantenimiento: ${bsJusto(cargosCent)} al mes${!conFecha ? "" : conFecha === v.datos.cargos.length ? ", se anotan solos en su fecha" : ", los que tienen fecha se anotan solos"}`;
   avisoFin(r.id ? `«${v.datos.nombre}» guardada${extra}` : `«${v.datos.nombre}» agregada · límite ${formatBsShort(FD.aBs(v.datos.limiteCent))}${extra}`);
 }
 function borrarTarjeta() {
@@ -4070,6 +4304,11 @@ document.getElementById("panel-fin-tarjetas").addEventListener("click", e => {
   if (pg) { pagarTarjeta(pg.dataset.tcPagar); return; }
   const ag = e.target.closest("[data-tc-cargos-agregar]");
   if (ag) { abrirTarjeta(ag.dataset.tcCargosAgregar, "cargoNombre0"); return; }
+  // D-186 y D-187: ponerle la fecha a un pago recurrente; el dato que falta del mínimo.
+  const fe = e.target.closest("[data-tc-fecha]");
+  if (fe) { abrirTarjeta(fe.dataset.tcFecha, `cargoDia${fe.dataset.cargo}`); return; }
+  const mi = e.target.closest("[data-tc-minimo]");
+  if (mi) { abrirTarjeta(mi.dataset.tcMinimo, "minimoPct"); return; }
   if (e.target.closest("[data-tc-nueva]")) { abrirTarjeta(null); return; }
   // D-167: sacar plata con la tarjeta (a Débito; se puede cambiar a Efectivo).
   const av = e.target.closest("[data-tc-avance]");
@@ -4087,9 +4326,25 @@ document.getElementById("tc-sheet").addEventListener("click", e => {
   const q = e.target.closest("[data-tc-cargo-quitar]");
   if (q) { cambiarCargos(Number(q.dataset.tcCargoQuitar)); return; }
   if (e.target.closest("[data-tc-cargo-mas]")) { cambiarCargos(null); return; }
+  const up = e.target.closest("[data-tc-usar-pct]");
+  if (up) {
+    document.getElementById("tc-form").elements.minimoPct.value = TC.pctTexto(Number(up.dataset.tcUsarPct));
+    leerTarjetaForm();
+    pintarMinimoForm();
+    return;
+  }
   if (e.target.closest(".budget-sheet-close") || e.target.classList.contains("budget-sheet-overlay")) hideSheet(document.getElementById("tc-sheet"));
 });
 document.getElementById("tc-form").addEventListener("submit", e => { e.preventDefault(); guardarTarjeta(); });
+// El mínimo se calcula mientras escribes (el resto del formulario no se toca).
+document.getElementById("tc-form").addEventListener("input", () => { leerTarjetaForm(); pintarMinimoForm(); });
+// Otro día de pago: cambia para qué pago es el mínimo del extracto.
+document.getElementById("tc-form").addEventListener("change", e => {
+  if (e.target.name !== "diaPago") return;
+  leerTarjetaForm();
+  renderTarjetaForm([]);
+  document.getElementById("tc-form").elements.diaPago.focus();
+});
 
 // ================= Herramientas: RE-IVA =================
 // Cada compra marcada "con factura" suma el 5 % de su monto al mes
@@ -5572,7 +5827,10 @@ document.getElementById("fin-ajustes").addEventListener("change", e => {
 // «pendientes de confirmar»: Confirmar crea el movimiento (con recurrenteId
 // y recurrenteFecha), Omitir lo salta, y tocar el nombre abre la hoja para
 // ajustar el monto antes de guardar.
+// Con "Anotarlo solo" (D-186, auto), en su fecha se anotan sin preguntar (ver
+// anotarDebitos): es lo normal en lo que se debita de una tarjeta.
 let recurrentes = [];
+function soloPorDefecto(r) { return r.type === "gasto" && r.payment === "credito"; }
 function recDocRef() {
   return raiz().collection("meta").doc("finanzas_recurrentes");
 }
@@ -5624,13 +5882,18 @@ function renderPendientes() {
 function fechaCorta(f) {
   return new Date(f + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }).replace(".", "");
 }
+// El movimiento de un recurrente en esa fecha.
+function datosDeRecurrente(r, fecha) {
+  const datos = FD.conCentavos({ date: fecha, type: r.type, category: r.category, payment: r.payment, desc: r.nombre, amount: FD.aBs(r.montoCent || 0), excluded: false, factura: false, recurrenteId: r.id, recurrenteFecha: fecha, createdAt: Date.now() });
+  if (r.payment === "credito" && tarjetasCache.length) datos.tarjetaId = TC.tarjetaDe(r, tarjetasCache);
+  return datos;
+}
+const fechaFija = f => fechaCorta(f).replace(/ /g, "\u00a0");   // "5 ene" no se corta en dos líneas
 function confirmarPendiente(recId, fecha) {
   const r = recurrentes.find(x => x.id === recId);
   if (!r) return;
   const ref = financeCollection().doc();
-  const datos = FD.conCentavos({ date: fecha, type: r.type, category: r.category, payment: r.payment, desc: r.nombre, amount: FD.aBs(r.montoCent || 0), excluded: false, factura: false, recurrenteId: r.id, recurrenteFecha: fecha, createdAt: Date.now() });
-  if (r.payment === "credito" && tarjetasCache.length) datos.tarjetaId = TC.tarjetaDe(r, tarjetasCache);
-  ref.set(datos).catch(err => console.error("Manolo: no se pudo confirmar", err));
+  ref.set(datosDeRecurrente(r, fecha)).catch(err => console.error("Manolo: no se pudo confirmar", err));
   try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* sin vibración */ }
   showUndoToast(`${r.nombre} confirmado`, () => ref.delete());
 }
@@ -5656,27 +5919,97 @@ document.getElementById("fin-pendientes").addEventListener("click", e => {
   }
 });
 
+// ---- Lo que se anota solo (D-186) ----
+// En su fecha se anotan los seguros y el mantenimiento de las tarjetas (los
+// que tienen día) y los recurrentes con "Anotarlo solo". Si no abriste Manolo
+// ese día, al abrirlo, cada uno con su fecha. Para no repetir ni revivir algo:
+// - solo con los datos del servidor, y antes de escribir se le vuelve a
+//   preguntar (en otro teléfono pudiste anotarlo, cambiarlo o borrarlo);
+// - cada uno tiene un id fijo (tarjeta + cargo + mes, o recurrente + fecha);
+// - si lo anotaste a mano (mismo monto, fecha y nombre parecidos), o ese cobro
+//   está en la tarjeta y también en Pagos recurrentes, no se repite;
+// - si lo borras, esa vez se salta (saltoAlBorrar).
+let categoriasListas = false, anotando = false, anotarReloj = null;
+const anotadosSolos = new Set();   // en esta sesión: si no se pudo guardar, no insiste
+function yaAnotado(movs, r, fecha) {
+  return movs.some(m => m.type === r.type && !m.recurrenteId && m.payment === r.payment
+    && (r.payment !== "credito" || TC.tarjetaDe(m, tarjetasCache) === TC.tarjetaDe(r, tarjetasCache)) && TC.parecido(m, r.nombre, r.montoCent, fecha));
+}
+function porAnotarSolos(tarjetas, recs) {
+  if (!delServidor.finanzas || !delServidor.tarjetas || !delServidor.recurrentes || !categoriasListas || !ajustesCargados) return [];
+  const hoy = isoDate(new Date()), out = [];
+  tarjetas.forEach(t => TC.cargosPorAnotar(t, financeCache, tarjetas, hoy, diaPagoTarjeta()).forEach(x => out.push(TC.gastoDelDia(t, x, TC.categoriaCargos(t, gastoCategoriesCache)))));
+  // A mano, o porque el mismo cobro también está en la tarjeta (anotado o por anotar).
+  const movs = financeCache.concat(out.map(x => FD.conCentavos(x.datos)));
+  FD.recurrentesPorAnotar(recs, financeCache, hoy, (r, f) => yaAnotado(movs, r, f)).forEach(x => out.push({ id: `auto_${x.rec.id}_${x.fecha}`.replace(/[^\w-]/g, "-"), datos: Object.assign(datosDeRecurrente(x.rec, x.fecha), { auto: true }) }));
+  const ya = new Set(financeCache.map(m => m.id));
+  return out.filter(x => !ya.has(x.id) && !anotadosSolos.has(x.id)).slice(0, 200);
+}
+// Un momento después del último cambio (así llegan juntos el movimiento
+// borrado y su salto).
+function pedirAnotar(ms) {
+  clearTimeout(anotarReloj);
+  anotarReloj = setTimeout(anotarDebitos, ms || 1200);
+}
+async function anotarDebitos() {
+  if (anotando || !porAnotarSolos(tarjetasCache, recurrentes).length) return;
+  anotando = true;
+  try {
+    const servidor = ref => ref.get({ source: "server" });
+    const [tj, rc] = (await Promise.all([tarjetasDocRef(), recDocRef()].map(servidor))).map(d => (d.exists && Array.isArray(d.data().list) ? d.data().list : []));
+    const lista = porAnotarSolos(TC.normalizar(tj), rc.filter(r => r && r.id));
+    const docs = await Promise.all(lista.map(x => servidor(financeCollection().doc(x.id))));
+    const nuevos = lista.filter((x, i) => !docs[i].exists);
+    lista.forEach(x => anotadosSolos.add(x.id));
+    if (!nuevos.length) return;
+    const lote = nuevoLote(), creado = Date.now();
+    nuevos.forEach((x, i) => lote.set(financeCollection().doc(x.id), Object.assign(FD.conCentavos(x.datos), { createdAt: creado + i })));
+    lote.commit().catch(err => console.error("Manolo: no se pudo anotar lo que se debita solo", err));
+    // El aviso, si estás en Finanzas y no tapa un "Deshacer".
+    if (finanzasVisible() && !undoRestore) {
+      const d = nuevos[0].datos, total = nuevos.reduce((s, x) => s + FD.aCentavos(x.datos.amount), 0);
+      avisoFin(nuevos.length === 1 ? `Se anotó solo: ${d.desc} · ${bsJusto(total)} (${fechaCorta(d.date)})` : `Se anotaron solos ${nuevos.length} pagos recurrentes${nuevos.every(x => x.datos.type === "gasto") ? ` · ${bsJusto(total)}` : ""}`);
+    }
+  } catch (err) {
+    // Sin internet: queda para cuando vuelva (o al abrir Manolo otra vez).
+  } finally {
+    anotando = false;
+  }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) pedirAnotar(4000); });
+window.addEventListener("online", () => pedirAnotar(4000));
+
 // ---- Lista de recurrentes y hoja para crear o editar ----
 function renderRecurrentes() {
   const el = document.getElementById("fin-recurrentes-lista");
   if (!el) return;
   const hoy = isoDate(new Date());
-  el.innerHTML = recurrentes.length ? recurrentes.slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre))).map(r => {
+  const lista = recurrentes.length ? recurrentes.slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre))).map(r => {
     const cat = findCategory(r.type, r.category);
-    const sig = r.activo === false ? null : FD.siguienteFecha(r, hoy);
+    const sig = r.activo === false ? null : FD.siguienteFecha(r, hoy, financeCache);
     return `<button type="button" class="fin-rec-fila${r.activo === false ? " is-pausado" : ""}" data-rec-editar="${escapeHtml(r.id)}">
       ${txnIconHTML(cat)}
       <span class="fin-pend-txt"><span class="fin-pend-nombre">${escapeHtml(r.nombre)}</span>
-        <span class="fin-pend-sub">${textoFrecuencia(r)}${r.activo === false ? " · En pausa" : sig ? ` · Próximo: ${fechaCorta(sig)}` : ""}</span></span>
+        <span class="fin-pend-sub">${textoFrecuencia(r)}${r.activo === false ? " · En pausa" : sig ? ` · Próximo: ${fechaFija(sig)}` : ""}${r.activo !== false && r.auto === true ? " · Se anota solo" : ""}</span></span>
       <span class="fin-rec-monto">${r.type === "ingreso" ? "+" : ""}${formatBsShort(FD.aBs(r.montoCent || 0))}</span>
     </button>`;
   }).join("") : `<p class="empty-state">Todavía no tienes pagos recurrentes. Crea uno aquí, o marca «Repetir» al registrar un gasto.</p>`;
+  // Los seguros y el mantenimiento de las tarjetas (D-186): se cambian en su tarjeta.
+  const deTarjetas = tarjetasCache.length ? estadoTarjetas().lista.map(t => recurrentesDeTarjeta(t).filter(x => x.cargo != null).map(x => `
+    <button type="button" class="fin-rec-fila" data-rec-cargo="${x.cargo}" data-tc="${escapeHtml(t.id)}">
+      ${txnIconHTML(x.cat)}
+      <span class="fin-pend-txt"><span class="fin-pend-nombre">${escapeHtml(x.nombre)}</span>
+        <span class="fin-pend-sub">${escapeHtml(t.nombre)} · ${escapeHtml(x.texto)}${x.solo ? " · Se anota solo" : ""}</span></span>
+      <span class="fin-rec-monto">${bsJusto(x.cent)}</span>
+    </button>`).join("")).join("") : "";
+  el.innerHTML = lista + (deTarjetas ? `<h2 class="fin-rec-t">De tus tarjetas</h2>${deTarjetas}` : "");
   renderIcons(el);
 }
 let recEditando = null;
-function abrirRec(id) {
+// inicial: para uno nuevo ya empezado (desde una tarjeta: { payment, tarjetaId }).
+function abrirRec(id, inicial) {
   const r = id ? recurrentes.find(x => x.id === id) : null;
-  recEditando = r ? Object.assign({}, r) : { id: null, nombre: "", type: "gasto", category: null, payment: ultimaCartera("gasto"), montoCent: 0, frecuencia: "mensual", inicio: isoDate(new Date()), activo: true, omitidos: [] };
+  recEditando = r ? Object.assign({}, r) : Object.assign({ id: null, nombre: "", type: "gasto", category: null, payment: ultimaCartera("gasto"), montoCent: 0, frecuencia: "mensual", inicio: isoDate(new Date()), activo: true, omitidos: [] }, inicial);
   renderRecForm();
   document.getElementById("rec-sheet-title").textContent = r ? "Editar pago recurrente" : "Nuevo pago recurrente";
   document.getElementById("rec-borrar").hidden = !r;
@@ -5686,8 +6019,10 @@ function renderRecForm() {
   const r = recEditando;
   const secciones = r.type === "ingreso" ? [{ title: "Ingresos", items: CATEGORIES.ingreso || [] }] : catSheetSections("gasto");
   const pagos = r.type === "ingreso" ? PAYMENTS.filter(p => p.id !== "credito") : PAYMENTS;
+  const solo = seAnotaSolo(r), sig = FD.siguienteFecha(r, isoDate(new Date()), financeCache);
+  const cuando = r.type === "ingreso" ? "¿Cuándo entra?" : r.payment === "efectivo" ? "¿Cuándo se paga?" : "¿Cuándo se debita?";
   document.getElementById("rec-form").innerHTML = `
-    <label class="rec-campo">Nombre<input type="text" name="nombre" maxlength="40" value="${escapeHtml(r.nombre)}" placeholder="Alquiler" autocomplete="off"></label>
+    <label class="rec-campo">Nombre<input type="text" name="nombre" maxlength="40" value="${escapeHtml(r.nombre)}" placeholder="${r.payment === "credito" ? "Netflix" : "Alquiler"}" autocomplete="off"></label>
     <label class="rec-campo">Monto (Bs)<input type="text" name="monto" inputmode="decimal" value="${escapeHtml(r.montoTexto != null ? r.montoTexto : r.montoCent ? String(FD.aBs(r.montoCent)).replace(".", ",") : "")}" placeholder="0" autocomplete="off"></label>
     <h4>Tipo</h4>
     <div class="txn-filtro-chips" role="radiogroup">
@@ -5708,14 +6043,21 @@ function renderRecForm() {
       <option value="semanal"${r.frecuencia === "semanal" ? " selected" : ""}>Cada semana</option>
       <option value="anual"${r.frecuencia === "anual" ? " selected" : ""}>Cada año</option>
     </select></label>
-    <label class="rec-campo">Primera fecha<input type="date" name="inicio" value="${r.inicio}"></label>
-    <p class="fin-aj-texto">${textoFrecuencia(r)}.</p>
+    <label class="rec-campo">${cuando}<input type="date" name="inicio" value="${r.inicio}"></label>
+    <p class="fin-aj-texto">${textoFrecuencia(r)}${sig ? ` · próximo: ${fechaCorta(sig)}` : ""}.</p>
+    <label class="budget-sheet-row txn-toggle-row rec-activo rec-auto"><span class="txn-toggle-label">Anotarlo solo<small class="txn-toggle-hint">${solo ? "Ese día se anota sin preguntarte." : "Ese día te pregunta antes de anotarlo."}</small></span><input type="checkbox" name="auto" class="switch"${solo ? " checked" : ""}></label>
     ${r.id ? `<label class="budget-sheet-row txn-toggle-row rec-activo"><span class="txn-toggle-label">Activo</span><input type="checkbox" name="activo" class="switch"${r.activo !== false ? " checked" : ""}></label>` : ""}
     <p class="txn-sheet-error" id="rec-error" role="alert" hidden></p>`;
+}
+// Los nuevos que pagas con tarjeta se anotan solos (el banco los debita solo);
+// los demás, y los que ya tenías, preguntan hasta que lo prendas.
+function seAnotaSolo(r) {
+  return r.auto == null ? !r.id && soloPorDefecto(r) : r.auto === true;
 }
 function leerRecForm() {
   const f = document.getElementById("rec-form");
   const r = recEditando;
+  if (f.auto.checked !== seAnotaSolo(r)) r.auto = f.auto.checked;   // lo cambiaste tú
   r.nombre = f.nombre.value.trim();
   r.montoTexto = f.monto.value;
   r.category = f.category.value || null;
@@ -5735,9 +6077,12 @@ function guardarRec() {
   const limpio = { id: r.id || "rec_" + Date.now().toString(36), nombre: r.nombre, type: r.type, category: r.category, payment: r.payment,
     montoCent: cent, amount: FD.aBs(cent), frecuencia: r.frecuencia, inicio: r.inicio, activo: r.activo !== false, omitidos: r.omitidos || [], creado: r.creado || Date.now() };
   if (r.payment === "credito" && r.tarjetaId) limpio.tarjetaId = r.tarjetaId;
+  const hoy = isoDate(new Date());
+  if (seAnotaSolo(r)) Object.assign(limpio, { auto: true, autoDesde: FD.autoDesde(recurrentes.find(x => x.id === r.id), limpio, hoy) });
+  else if (r.id && r.auto === false) limpio.auto = false;
   guardarRecurrentes(r.id ? recurrentes.map(x => x.id === r.id ? limpio : x) : recurrentes.concat([limpio]));
   hideSheet(document.getElementById("rec-sheet"));
-  avisoFin(`«${limpio.nombre}» guardado: ${textoFrecuencia(limpio).toLowerCase()}.`);
+  avisoFin(`«${limpio.nombre}» guardado: ${textoFrecuencia(limpio).toLowerCase()}${limpio.auto && limpio.activo ? ", se anota solo" : ""}.`);
 }
 function borrarRec() {
   const r = recurrentes.find(x => x.id === recEditando.id);
@@ -5751,6 +6096,8 @@ function borrarRec() {
 document.getElementById("panel-fin-recurrentes").addEventListener("click", e => {
   const ed = e.target.closest("[data-rec-editar]");
   if (ed) { abrirRec(ed.dataset.recEditar); return; }
+  const cg = e.target.closest("[data-rec-cargo]");
+  if (cg) { abrirTarjeta(cg.dataset.tc, `cargoDia${cg.dataset.recCargo}`); return; }
   if (e.target.closest("[data-rec-nuevo]")) abrirRec(null);
 });
 document.getElementById("rec-sheet").addEventListener("click", e => {
@@ -5766,7 +6113,7 @@ document.getElementById("rec-sheet").addEventListener("click", e => {
   if (e.target.closest(".budget-sheet-close") || e.target.classList.contains("budget-sheet-overlay")) hideSheet(document.getElementById("rec-sheet"));
 });
 document.getElementById("rec-sheet").addEventListener("change", e => {
-  if (e.target.name === "frecuencia" || e.target.name === "inicio") { leerRecForm(); renderRecForm(); }
+  if (["frecuencia", "inicio", "payment", "auto"].includes(e.target.name)) { leerRecForm(); renderRecForm(); }
 });
 
 // ================= Tabs =================
@@ -5912,7 +6259,7 @@ function respaldosCollection() {
   return raiz().collection("finanzas_respaldos");
 }
 const crudos = { finanzas: [], ahorros: [], carteras: [] };      // tal como están en Firestore
-const delServidor = { finanzas: false, ahorros: false, carteras: false };
+const delServidor = { finanzas: false, ahorros: false, carteras: false, tarjetas: false, recurrentes: false };
 let esquema = null, esquemaCargado = false, respaldando = false, respaldoError = null;
 
 function verificacionActual() {
@@ -5976,7 +6323,7 @@ function pintarEstadoDatos(el) {
 function avisarHabitos(servidor) {
   window.dispatchEvent(new CustomEvent("manolo:fuente", { detail: {
     fuente: "finanzas", servidor,
-    datos: financeCache.map(m => ({ date: m.date, type: m.type, category: m.category })),
+    datos: financeCache.map(m => Object.assign({ date: m.date, type: m.type, category: m.category }, m.auto ? { auto: true } : {})),
     categorias: gastoCategoriesCache.map(c => ({ id: c.id, label: c.label }))
   } }));
 }
@@ -6041,7 +6388,8 @@ window.FinanzasResumen = {
   tarjetas() {
     if (!tarjetasCache.length) return [];
     return estadoTarjetas().lista.filter(c => c.pagar.cent > 0 && c.pago.dias <= 3)
-      .map(c => ({ nombre: c.nombre, falta: bsJusto(c.pagar.cent), faltaCent: c.pagar.cent, dias: c.pago.dias, cargos: c.pagar.cargosCent > 0 }));
+      .map(c => ({ nombre: c.nombre, falta: bsJusto(c.pagar.cent), faltaCent: c.pagar.cent, dias: c.pago.dias, cargos: segurosDe(c.pagar) > 0,
+        minimo: minimoFalta(c) > 0 && minimoFalta(c) < c.pagar.cent ? bsJusto(minimoFalta(c)) : null }));   // D-187
   },
   hoy() {
     if (!financeCache.length && !delServidor.finanzas) return null;
@@ -6071,11 +6419,22 @@ onAuthReady(() => {
     }
     avisarHabitos(!(snap.metadata && snap.metadata.fromCache));
     intentarRespaldo();
+    pedirAnotar();
   });
-  recDocRef().onSnapshot(doc => {
-    metaCrudo.finanzas_recurrentes = doc.exists ? doc.data() : null;
-    recurrentes = (doc.exists && Array.isArray(doc.data().list)) ? doc.data().list.filter(r => r && r.id) : [];
-    pedirRender();
+  // includeMetadataChanges en estos dos: para saber cuándo ya son los del
+  // servidor (D-186). Solo se dibuja si algo cambió.
+  const conServidor = (ref, clave, poner) => {
+    let antes;
+    ref.onSnapshot({ includeMetadataChanges: true }, doc => {
+      if (!(doc.metadata && doc.metadata.fromCache)) delServidor[clave] = true;
+      const datos = doc.exists ? doc.data() : null, texto = JSON.stringify(datos);
+      if (texto !== antes) { antes = texto; poner(datos); pedirRender(); }
+      pedirAnotar();
+    });
+  };
+  conServidor(recDocRef(), "recurrentes", datos => {
+    metaCrudo.finanzas_recurrentes = datos;
+    recurrentes = datos && Array.isArray(datos.list) ? datos.list.filter(r => r && r.id) : [];
   });
   ajustesDocRef().onSnapshot(doc => {
     metaCrudo.finanzas_ajustes = doc.exists ? doc.data() : null;
@@ -6153,6 +6512,7 @@ onAuthReady(() => {
       categoriasDocRef().set({ groups: DEFAULT_CATEGORY_GROUPS }, { merge: true });
     }
     updateGastoCategoriesCache();
+    if (!soloCache || (data && Array.isArray(data.groups) && data.groups.length)) categoriasListas = true;   // las tuyas, no las de siempre
     if (!soloCache && data && Array.isArray(data.groups) && data.groups.length) categoriasDelServidor = true;
     migrarCategoriasFijas();
     groupsLoaded = !soloCache || groupsLoaded;
@@ -6183,11 +6543,7 @@ onAuthReady(() => {
     pedirRender();
     intentarRespaldo();
   });
-  tarjetasDocRef().onSnapshot(doc => {
-    metaCrudo.finanzas_tarjetas = doc.exists ? doc.data() : null;
-    tarjetasCache = TC.normalizar(doc.exists ? doc.data().list : []);
-    pedirRender();
-  });
+  conServidor(tarjetasDocRef(), "tarjetas", ponerTarjetas);
   carterasCustomDocRef().onSnapshot(doc => {
     metaCrudo.carteras_custom = doc.exists ? doc.data() : null;
     carterasCustomCache = (doc.exists && Array.isArray(doc.data().list)) ? doc.data().list : [];

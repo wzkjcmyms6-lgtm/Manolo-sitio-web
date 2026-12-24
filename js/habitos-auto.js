@@ -68,7 +68,7 @@ function porDia(id, datos, cfg) {
   } else if (id === "biblia") {
     (datos || []).forEach(l => sumar(l && l.fecha, { n: 1 }));
   } else if (id === "finanzas") {
-    (datos || []).forEach(m => sumar(m && m.date, { n: 1 }));
+    (datos || []).forEach(m => { if (!(m && m.auto)) sumar(m && m.date, { n: 1 }); });   // lo que se anotó solo (D-186) no lo anotaste tú
   } else if (id === "gasto") {
     (datos || []).forEach(m => { if (m && m.type === "gasto" && (!c.categoria || m.category === c.categoria)) sumar(m.date, { n: 1 }); });
   }

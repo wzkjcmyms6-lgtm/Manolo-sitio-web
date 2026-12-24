@@ -1,8 +1,17 @@
 # Estado del proyecto
 
-Actualizado: 2026-12-22 (los nombres de las prendas, "Personas que me
-inspiran", las que quedaban sin planchar y "Buscarla en la tienda", D-181 a
-D-185).
+Actualizado: 2026-12-24 (tarjetas: la fecha de cada pago recurrente y el mínimo
+para vigentar, D-186 y D-187).
+
+- **Tarjetas: la fecha y el mínimo (2026-12-24)**: cada seguro y el
+  mantenimiento tienen el día en que se debitan y ese día se anotan solos, una
+  vez por pago (`anotarDebitos` en `js/finanzas/app.js`; la lógica en
+  `js/finanzas/tarjetas.js` y `datos.js`); borrarlo lo salta esa vez. Los de
+  "Pagos recurrentes" tienen "Anotarlo solo" (los nuevos con tarjeta, prendido).
+  Cada tarjeta muestra los suyos con la próxima fecha y el **mínimo para
+  vigentar**: el % que pide su banco de lo que debe + los seguros, o lo que dice
+  su extracto; sin el dato no se inventa. `docs/FINANZAS.md` (D-186, D-187).
+  Falta que el dueño ponga las fechas y el %.
 
 - **"Buscarla en la tienda" (2026-12-22)**: en cada prenda, con el código de la
   etiqueta (escrito o con una foto) o solo con la marca, la IA la busca en el

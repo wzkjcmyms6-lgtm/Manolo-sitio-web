@@ -3686,3 +3686,50 @@ a otra página a quien entra desde otros países (pasó desde Londres); ahí est
 también la IA y las demás tiendas. Pinterest se comprobó desde ahí. Pruebas:
 `puente-logica` 44, puente 29, E2E `ropa-catalogo` 78; y de verdad, con ropa de
 ejemplo: `puente/README.md`.
+
+**D-186 (2026-12-24) · Tarjetas: la fecha en que se debita cada pago
+recurrente, y se anota solo.** Pedido del dueño: "en tarjeta de créditos, al
+momento de anotar los pagos recurrentes déjame ponerle las fechas por fa en las
+cuales se debita, para que igual pueda ser recurrente, así no me equivoco".
+Hasta ahora los seguros y el mantenimiento (D-165) no tenían fecha: se anotaban
+al pagar. (1) **El día**: en cada uno, "¿Qué día se debita?" (1 a 31, opcional;
+en meses cortos, el último día). Se guarda `dia` y `desde` (cuándo se lo puso).
+(2) **Se anota solo ese día**, como gasto de la tarjeta (`auto: true`), una vez
+por pago. Solo desde que le puso la fecha: lo anterior de ese mes no se anota de
+golpe (pudo haberlo anotado), queda por pagar como siempre y se anota con un
+toque. Sin fecha, nada cambia: al pagar. (3) **Uno por pago**: la fecha cae
+siempre dentro del ciclo del pago (con corte, el del extracto), así lo que paga
+no cambia, solo cuándo se anota; si después cambia la fecha del cobro, el día de
+pago o el de corte, no se repite ni se pierde ninguno. (4) **No repite ni
+revive nada**: el id es fijo (tarjeta + cargo + fecha), solo escribe con los
+datos del servidor y antes le vuelve a preguntar (otro teléfono), no repite lo
+que ya anotó a mano (mismo monto, a 3 días o menos y una palabra del nombre), y
+si lo borra, ese mes se salta (`omitidos`; "Deshacer" lo quita). Si no abre
+Manolo ese día, se anota al abrirlo, con su fecha (hasta un año atrás). (5) **Los otros** (Netflix, el
+gimnasio): la herramienta "Pagos recurrentes" ya tenía fecha; ahora tiene
+**"Anotarlo solo"**, prendido en los nuevos que se pagan con tarjeta y en
+"Repetir"; los que ya tenía siguen preguntando hasta que lo prenda. Cada tarjeta
+muestra todos los suyos con su próxima fecha, y se agregan desde ahí. (6) Lo que
+se anota solo no cuenta para el hábito "Al anotar un movimiento": no lo anotó
+él. **Alternativas**: recordar y que confirme (es lo que ya hacían los
+recurrentes, y lo que quiso evitar) o anotarlo desde un servidor (no hay, D-001).
+Pruebas: `finanzas-tarjetas` +8, `finanzas-datos` +1, E2E `tarjetas-fechas`.
+
+**D-187 (2026-12-24) · Tarjetas: el mínimo para vigentar.** Mismo pedido: "igual
+añade lo que es el pago mínimo para vigentar para que lo sepa directamente". El
+fijo de D-121 se había quitado (D-165) porque paga siempre todo; ahora vuelve
+**calculado y solo para saberlo**: no hay un botón para pagar el mínimo, "Pagar
+todo" sigue siendo lo que conviene. **Cómo se calcula**: los bancos piden un %
+de lo que debes más intereses, comisiones y cargos (Banco Económico); en el BCP
+el mantenimiento y los seguros van adentro del mínimo (su contrato). El % cambia
+por banco y casi ninguno lo publica: **no se inventa**. Sin él, la tarjeta dice
+"Al menos Bs X (seguros y mantenimiento)" y lo pide. Se puede poner el % (0 =
+solo los seguros, como dijo en D-165) o lo que dice el extracto de ese pago
+(`minimos`, por día de pago), y si calza con un % de los que se usan (con Bs 1
+de margen) ofrece usarlo todos los meses. Es el % de lo que se debía (con corte,
+lo del extracto), redondeado para arriba, + todos los seguros y el mantenimiento
+de ese pago. Al pagar una parte no baja: baja lo que falta; al cubrirlo dice
+"sigue vigente". Avisa que lo que no se pague genera intereses, y si quedó saldo
+del pago anterior, que puede ser un poco más (los intereses no los sabe). Se ve
+en la tarjeta, su detalle, Movimientos, "Atención" y "Mi día". Pruebas:
+`finanzas-tarjetas` +5, E2E `tarjetas-fechas`.

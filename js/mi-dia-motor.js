@@ -97,7 +97,7 @@ function filas(d) {
     const vence = t.dias <= 0 ? "Vence hoy" : t.dias === 1 ? "Vence mañana" : `Vence en ${t.dias} días`;
     const con = t.cargos ? " Incluye seguros y mantenimiento." : "";
     out.push(tc.length === 1
-      ? { id: "tarjeta", icono: "finance", titulo: `Pago de ${t.nombre}: ${t.falta}`, detalle: `${vence}. Págala completa para no pagar intereses.${con}`, estado: t.dias <= 1 ? "pendiente" : "aviso", href: "#fin-tarjetas" }
+      ? { id: "tarjeta", icono: "finance", titulo: `Pago de ${t.nombre}: ${t.falta}`, detalle: `${vence}. Págala completa para no pagar intereses.${con}${t.minimo ? ` Mínimo para vigentar: ${t.minimo}.` : ""}`, estado: t.dias <= 1 ? "pendiente" : "aviso", href: "#fin-tarjetas" }
       : { id: "tarjeta", icono: "finance", titulo: `Pagos de ${tc.length} tarjetas`, detalle: `${vence} el de ${t.nombre} (${t.falta}). Págalas completas para no pagar intereses.`, estado: t.dias <= 1 ? "pendiente" : "aviso", href: "#fin-tarjetas" });
   }
   // Dinero (D-116): lo que te queda por día desde hoy, según lo que entró de

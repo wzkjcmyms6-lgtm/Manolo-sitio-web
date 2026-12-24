@@ -1,5 +1,19 @@
 # Cambios
 
+## 2026-12-24 · Tarjetas: la fecha de cada pago recurrente y el mínimo
+- **¿Qué día se debita?** En cada seguro y en el mantenimiento de tu tarjeta
+  pones el día: ese día **se anota solo** como gasto de la tarjeta, todos los
+  meses. Si no abriste Manolo, se anota al abrirlo, con su fecha. Si lo borras,
+  ese mes no vuelve a aparecer.
+- **Tus pagos recurrentes, en la tarjeta**: cada una muestra los suyos con la
+  próxima fecha (también Netflix, el gimnasio…) y desde ahí agregas otros.
+- **"Anotarlo solo"** en Pagos recurrentes: los nuevos que pagas con tarjeta
+  vienen así; los que ya tenías siguen preguntando hasta que lo prendas.
+- **Mínimo para vigentar**: en cada tarjeta, lo menos que puedes pagar para que
+  siga vigente y de qué sale. Pones una vez el % que pide tu banco (o lo que
+  dice tu extracto) y se calcula solo. También en Movimientos, "Atención" y Mi
+  día.
+
 ## 2026-12-22 · Buscar tu prenda en la tienda
 - **"Buscarla en la tienda"**, en cada prenda: con el código de la etiqueta de
   adentro (lo escribes o le sacas foto) la IA encuentra la exacta; sin él, te

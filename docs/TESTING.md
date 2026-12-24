@@ -1,6 +1,22 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-24 (Tarjetas: la fecha de cada pago recurrente, D-186, y el mínimo
+  para vigentar, D-187): `npm test` → **1007** (`finanzas-tarjetas` +13: una
+  fecha por pago con cualquier día, corte y mes corto —360 combinaciones por 27
+  meses—, un año da doce cobros abriendo la app todos los días o recién al año,
+  desde que se puso la fecha, borrarlo lo salta, cambiar el día del cobro, de
+  pago o de corte no lo repite ni lo pierde, lo anotado a mano tampoco se
+  repite, lo que pagas no cambia; el mínimo sin el %, con él, con lo del
+  extracto, con corte, pagando por partes y con saldo de antes;
+  `finanzas-datos` +1: los recurrentes que se anotan solos). E2E `tarjetas-fechas` **109** (nueva, en 4 partes que corren a
+  la vez: `PARTE=fecha`, `solo`, `minimo`, `recurrentes`): ponerles la fecha a
+  375 y 320 px, sin internet no anota nada, en su día sí, no se repite al
+  volver a abrir, borrar y Deshacer, el mes siguiente, el mínimo en cada
+  pantalla y pagando. `tarjetas-cargos` **96**. Las 67
+  suites en verde (5.455 comprobaciones). Una de `ejercicio` esperaba poco a que
+  se arme la imagen para compartir y fallaba con la máquina ocupada: ahora
+  espera más (y se puede correr por partes con `SOLO=entreno`).
 - 2026-12-22 (con el código, directo a la tienda, D-185): `npm test` → **993**
   (`puente-logica` 44: los códigos de cada tienda, lo que dice la página de un
   producto con todos sus colores, qué fotos se miran, la misma dos veces). El
@@ -1020,6 +1036,19 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
 
+**Tarjetas: la fecha y el mínimo (2026-12-24, D-186, D-187)**
+- [ ] Finanzas › Tarjetas de crédito: abajo de tu tarjeta, "Pagos recurrentes"
+  dice **Poner fecha** en cada seguro. Tócalo, elige qué día se debita y
+  Guardar. ¿Queda con su próxima fecha (por ejemplo, "5 ene")?
+- [ ] El día que se debita, abre Manolo (cualquier parte). En Movimientos,
+  ¿aparece ese seguro con "Se anotó solo", una sola vez?
+- [ ] Toca **Mínimo para vigentar** y pon el % que pide tu banco, o lo que dice
+  tu extracto. ¿El monto es igual al de tu extracto? Si no, dime los dos
+  números.
+- [ ] Toca la tarjeta › abajo, "Agregar otro (Netflix, gimnasio…)": pon cuándo
+  se debita y guarda con "Anotarlo solo" prendido. Si ya los tenías en Pagos
+  recurrentes, ábrelos y préndelo.
+
 **Buscarla en la tienda (2026-12-22, D-184, D-185)**
 - [ ] Ropa › una prenda con marca › **Buscarla en la tienda**: toca "O sácale
   foto a la etiqueta" y sácale a la chiquita de adentro, la que va detrás de la
@@ -1211,7 +1240,7 @@ En el iPhone donde sacaste las fotos (ahí están las grandes).
 - [ ] Copia de seguridad › "Descargar copia de todo": cuenta las fotos de tus
   perfumes. Ajustes › Apariencia › Claro: mira Perfumes en modo claro.
 
-**Tarjetas: seguros y mantenimiento (2026-11-25, D-165)**
+**Tarjetas: seguros y mantenimiento (2026-11-25, D-165; las fechas, arriba)**
 - [ ] Finanzas › Tarjetas: en tu tarjeta toca "Agregar seguros y
   mantenimiento" (o el lápiz). Anota cada seguro y el mantenimiento con lo
   que te cobran al mes y guarda: la tarjeta dice "Para no pagar intereses:

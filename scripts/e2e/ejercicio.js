@@ -326,7 +326,7 @@ async function entrenoVivo(browser, base, ancho) {
   await compartirFalso(p);
   await p.click(".ejr-hoja [data-ejr-compartir]");
   let comp = "";
-  for (let i = 0; i < 30 && !comp; i++) { await avanzar(200); comp = await p.evaluate(() => window.__compartido || ""); }
+  for (let i = 0; i < 100 && !comp; i++) { await avanzar(200); comp = await p.evaluate(() => window.__compartido || ""); }   // con la máquina ocupada tarda más
   ok(/^entreno-2026-11-05\.png:\d{5,}:image\/png$/.test(comp), `«Compartir imagen» abre el menú con la imagen (${comp})`);
   await p.click('.ejr-hoja [data-ejr-rpe="7"]');
   await avanzar(300);

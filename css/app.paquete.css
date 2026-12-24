@@ -4280,17 +4280,51 @@ button.res-cat { cursor: pointer; }
 .fin-cartera-pago.is-mal { color: var(--estado-mal); font-weight: 700; }
 .fin-cartera-pago.is-aviso { color: var(--estado-aviso); font-weight: 700; }
 .fin-cartera-pago.is-ok { color: var(--estado-ok); }
-/* Formulario: seguros y mantenimiento, cada uno con qué es y cuánto por mes. */
+/* Mínimo para vigentar (D-187): menos fuerte que "Para no pagar intereses"
+   (lo que conviene pagar es todo). Si falta un dato, se toca para ponerlo. */
+.fin-tc-min { display: flex; align-items: flex-start; gap: 0.6rem; width: 100%; margin: 0; padding: 0.65rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radio-caja); background: none; color: var(--ink); font: inherit; font-size: 0.9rem; line-height: 1.4; text-align: left; }
+button.fin-tc-min { cursor: pointer; border-style: dashed; }
+.fin-tc-min strong { font-variant-numeric: tabular-nums; }
+.fin-tc-min-cab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.6rem; }
+.fin-tc-min small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 0.1rem; }
+.fin-tc-min.is-ok strong { color: var(--estado-ok); }
+.tcd-cuerpo .fin-tc-min { margin-top: 0.6rem; }
+/* Pagos recurrentes de la tarjeta (D-186): cuándo se debita cada uno. */
+.fin-tc-rec { display: flex; flex-direction: column; gap: 0.25rem; padding-top: 0.7rem; border-top: 1px solid var(--border); }
+.fin-tc-rec-t { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.fin-tc-rec ul { list-style: none; margin: 0; padding: 0; }
+.fin-tc-rec-fila { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; width: 100%; min-height: 34px; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.9rem; text-align: left; }
+.con-poner .fin-tc-rec-fila { grid-template-columns: 5.6rem minmax(0, 1fr) auto; }
+button.fin-tc-rec-fila { min-height: 44px; cursor: pointer; }
+.fin-tc-rec-f { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-tc-rec-f.is-sin { justify-self: start; padding: 0.2rem 0.55rem; border: 1px solid var(--accent-2); border-radius: 999px; color: var(--accent-2); font-size: 0.78rem; font-weight: 600; }
+.fin-tc-rec-n { overflow-wrap: anywhere; }
+.fin-tc-rec-m { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-tc-rec-nota { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
+.tcd-rec { margin-top: 1.4rem; padding-top: 0.9rem; border-top: 1px dashed var(--border); }
+.tcd-rec .fin-tc-cargos-mas { display: flex; }
+.fin-rec-fila .fin-pend-nombre, .fin-rec-fila .fin-pend-sub { white-space: normal; }   /* ni el nombre ni la fecha se cortan */
+.fin-rec-t { margin: 1.2rem 0 0.2rem; font-size: 0.95rem; font-weight: 600; color: var(--muted); }
+/* Formulario: seguros y mantenimiento, cada uno con qué es, cuánto por mes y
+   qué día se debita (D-186), en dos líneas para que quepa en 320 px. */
 .fin-tc-cargos { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; margin: 0.9rem 0 0; padding: 0; border: 0; }
 .fin-tc-cargos legend { padding: 0; margin-bottom: 0.35rem; font-size: 0.85rem; color: var(--muted); }
 .fin-tc-cargos .fin-aj-texto { margin: 0 0 0.2rem; }
-.fin-tc-cargo { display: grid; grid-template-columns: minmax(0, 1fr) 5.2rem 44px; gap: 0.35rem; align-items: center; }
+.fin-tc-cargo { display: grid; grid-template: "nombre nombre quitar" auto "monto dia dia" auto / 5.4rem minmax(0, 1fr) 44px; gap: 0.35rem; align-items: center; border-radius: 12px; }
+.fin-tc-cargo + .fin-tc-cargo { margin-top: 0.35rem; padding-top: 0.75rem; border-top: 1px solid var(--border); border-radius: 0; }
+.fin-tc-cargo [name^="cargoNombre"] { grid-area: nombre; }
+.fin-tc-cargo [name^="cargoMonto"] { grid-area: monto; }
+.fin-tc-cargo select { grid-area: dia; width: 100%; min-width: 0; min-height: 44px; }
+.fin-tc-cargo-quitar { grid-area: quitar; }
+.fin-tc-cargo.is-aqui select, .rec-campo.is-aqui input { outline: 2px solid var(--accent-2); outline-offset: 1px; }
 .fin-tc-cargo input { min-width: 0; min-height: 44px; padding: 0 0.6rem; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-soft); color: var(--ink); font: inherit; }
 .fin-tc-cargo-quitar { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
 .fin-tc-cargo-quitar [data-icon] { display: flex; width: 16px; height: 16px; }
 .fin-tc-cargos-total { margin: 0; color: var(--muted); font-size: 0.85rem; }
 .fin-tc-cargos-total strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 .fin-tc-cargos .rec-campo { margin-top: 0.3rem; }
+.fin-tc-min-vista p { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.88rem; line-height: 1.4; }
+.fin-tc-min-vista strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 /* De qué sale lo que pagas (D-166): la hoja al tocar una tarjeta. */
 .tcd-cab { display: flex; flex-direction: column; gap: 0.1rem; margin-top: 0.3rem; padding: 0.85rem 1rem; border-radius: var(--radio-caja); background: var(--surface-raised); }
 .tcd-cab span { color: var(--muted); font-size: 0.85rem; }
@@ -4326,6 +4360,7 @@ button.res-cat { cursor: pointer; }
 .fin-tc-acciones .fin-tc-pagar { align-self: auto; }
 /* En la hoja de pago: "Sumar seguros y mantenimiento" (la nota va abajo). */
 .txn-avance-row .txn-toggle-hint,
+.rec-auto .txn-toggle-hint,
 .txn-cargos-row .txn-toggle-hint { display: block; margin: 0.1rem 0 0; letter-spacing: 0; font-weight: 500; font-size: 0.78rem; }
 .fin-tc-nota { margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
 .fin-tc-vacio { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; padding: 1.1rem; border-radius: 18px; background: var(--surface); border: 1px dashed var(--border); }

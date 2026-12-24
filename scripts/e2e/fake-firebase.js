@@ -7,6 +7,9 @@
 //                luego manda __STORE__, que se actualiza con cada escritura)
 //   __USERS__    { "usuario@manolo-panel.local": { uid, pass } }  (login)
 //   __SESION__   uid con sesión ya iniciada ("" = pantalla de login)
+//   __SIN_SERVIDOR__  "1": sin internet: llega lo guardado en el teléfono
+//                (fromCache) y pedirle algo al servidor falla, hasta
+//                __fakeStore.servidor(true)
 // Simula, de forma mínima, las reglas de accesos/admins de firestore.rules
 // para probar cómo reacciona la app; las reglas reales se verifican al
 // publicarlas (docs/ADMIN.md).
@@ -14,6 +17,7 @@
   const store = new Map();
   const listeners = [];
   let autoId = 0;
+  let sinServidor = localStorage.getItem("__SIN_SERVIDOR__") === "1";
   const clone = x => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
   const colMap = p => { if (!store.has(p)) store.set(p, new Map()); return store.get(p); };
   const split = p => { const i = p.lastIndexOf("/"); return [p.slice(0, i), p.slice(i + 1)]; };
@@ -39,7 +43,7 @@
   function snapDoc(p) {
     const [c, id] = split(p);
     const d = colMap(c).get(id);
-    return { id, exists: d !== undefined, data: () => clone(d), ref: docRef(p), metadata: { fromCache: false } };
+    return { id, exists: d !== undefined, data: () => clone(d), ref: docRef(p), metadata: { fromCache: sinServidor } };
   }
   function filas(q) {
     let docs = [...colMap(q.path).keys()].map(id => snapDoc(q.path + "/" + id));
@@ -61,7 +65,7 @@
       else if (previos.get(doc.id) !== ahora.get(doc.id)) cambios.push({ type: "modified", doc });
     });
     if (previos) previos.forEach((v, id) => { if (!ahora.has(id)) cambios.push({ type: "removed", doc: { id, exists: false, data: () => JSON.parse(v) } }); });
-    return { docs, empty: !docs.length, size: docs.length, forEach: f => docs.forEach(f), docChanges: () => cambios, metadata: { fromCache: false }, _vistos: ahora };
+    return { docs, empty: !docs.length, size: docs.length, forEach: f => docs.forEach(f), docChanges: () => cambios, metadata: { fromCache: sinServidor }, _vistos: ahora };
   }
   function emitir(l) {
     if (l.kind === "col") {
@@ -163,7 +167,8 @@
         if (!puedeEscribir(path, "borrar", existe())) return negado();
         colMap(c).delete(id); notify(); return Promise.resolve();
       },
-      get: () => (puedeLeer(path) ? Promise.resolve(snapDoc(path)) : negado()),
+      get: o => (o && o.source === "server" && sinServidor ? Promise.reject(Object.assign(new Error("client is offline"), { code: "unavailable" }))
+        : puedeLeer(path) ? Promise.resolve(snapDoc(path)) : negado()),
       onSnapshot: (a, b, c2) => { const [cb, err] = args(a, b, c2); return listen({ kind: "doc", path, cb, err }); }
     };
   }
@@ -218,5 +223,6 @@
 
   const seed = JSON.parse(localStorage.getItem("__STORE__") || localStorage.getItem("__SEED__") || "{}");
   Object.keys(seed).forEach(p => Object.keys(seed[p]).forEach(id => colMap(p).set(id, seed[p][id])));
-  window.__fakeStore = { store, notify, colMap };
+  const servidor = hay => { sinServidor = !hay; localStorage.setItem("__SIN_SERVIDOR__", hay ? "" : "1"); notify(); };
+  window.__fakeStore = { store, notify, colMap, servidor };
 })();

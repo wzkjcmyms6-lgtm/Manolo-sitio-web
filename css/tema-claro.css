@@ -1664,6 +1664,33 @@ html[data-modo="claro"] {
 :where(html[data-modo="claro"]) .fin-cartera-pago.is-ok {
   color: var(--estado-ok);
 }
+:where(html[data-modo="claro"]) .fin-tc-min {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .fin-tc-min small {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .fin-tc-min.is-ok strong {
+  color: var(--estado-ok);
+}
+:where(html[data-modo="claro"]) .fin-tc-rec-t {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .fin-tc-rec-fila {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .fin-tc-rec-f {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .fin-tc-rec-f.is-sin {
+  color: var(--accent-2);
+}
+:where(html[data-modo="claro"]) .fin-tc-rec-nota {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .fin-rec-t {
+  color: var(--muted);
+}
 :where(html[data-modo="claro"]) .fin-tc-cargos legend {
   color: var(--muted);
 }
@@ -1677,6 +1704,12 @@ html[data-modo="claro"] {
   color: var(--muted);
 }
 :where(html[data-modo="claro"]) .fin-tc-cargos-total strong {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .fin-tc-min-vista p {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .fin-tc-min-vista strong {
   color: var(--ink);
 }
 :where(html[data-modo="claro"]) .txn-filtros-cuerpo .tcd-grupo-t {

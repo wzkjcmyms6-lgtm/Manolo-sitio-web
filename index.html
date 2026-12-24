@@ -18,7 +18,7 @@
   <link rel="preload" href="fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/fuentes.css?v=202610010700">
   <!-- Todos los estilos de la app en un archivo (D-127): js/paquete.json › npm run listo -->
-  <link rel="stylesheet" href="css/app.paquete.css?v=02cca235b130">
+  <link rel="stylesheet" href="css/app.paquete.css?v=b5bec15fc4f8">
   <!-- Modo claro (D-126): generado con "npm run tema"; js/tema.js lo apaga en
        el modo oscuro y elige el modo antes de pintar (sin "defer": es chico) -->
   <link rel="stylesheet" href="css/tema-claro.css?v=202611171200" id="tema-claro-css">
@@ -1087,7 +1087,7 @@
           <section id="panel-fin-recurrentes" hidden>
             <a class="back-link" href="#fin-ajustes"><span class="icon-sm" data-icon="chevronLeft"></span>Ajustes</a>
             <h1 class="page-title">Pagos recurrentes</h1>
-            <p class="panel-sub">Alquiler, servicios, suscripciones o tu sueldo: en su fecha aparecen en Vista general como «pendientes de confirmar».</p>
+            <p class="panel-sub">Alquiler, servicios, suscripciones o tu sueldo. En su fecha se anotan solos o aparecen en Resumen como «pendientes de confirmar»: tú eliges.</p>
             <div id="fin-recurrentes-lista" class="fin-rec-lista"></div>
             <button type="button" class="fin-aj-btn is-principal fin-rec-nuevo" data-rec-nuevo><span data-icon="plus"></span>Nuevo pago recurrente</button>
           </section>
@@ -1232,7 +1232,7 @@
                   </label>
                   <label class="budget-sheet-row txn-toggle-row txn-extra txn-no-transfer" id="txn-sheet-repetir-row">
                     <span class="txn-row-icon" data-icon="calendar"></span>
-                    <span class="txn-toggle-label">Repetir <small class="txn-toggle-hint">pago recurrente</small></span>
+                    <span class="txn-toggle-label">Repetir <small class="txn-toggle-hint" id="txn-sheet-repetir-hint">pago recurrente</small></span>
                     <select id="txn-sheet-repetir" class="txn-repetir" aria-label="Repetir este movimiento">
                       <option value="">No</option>
                       <option value="mensual">Cada mes</option>
@@ -1629,6 +1629,6 @@
   <script defer src="vendor/firebase-10.7.1/firebase-firestore-compat.js"></script>
   <!-- Todos los módulos de la app en un archivo (D-127): cada uno corre como su
        propio <script>. Se editan los de js/ y después: npm run listo -->
-  <script defer src="js/app.paquete.js?v=bfb90055543a"></script>
+  <script defer src="js/app.paquete.js?v=33bc8321171f"></script>
 </body>
 </html>

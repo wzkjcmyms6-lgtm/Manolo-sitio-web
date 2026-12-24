@@ -46,9 +46,9 @@ Reemplaza al pago mínimo (D-121): el dueño paga siempre todo, para no pagar
 intereses.
 
 - **Dónde:** Finanzas › Tarjetas de crédito › editar una tarjeta ›
-  "Seguros y mantenimiento · cada mes". Una fila por cargo (qué es y cuánto
-  por mes; hasta 6) y en qué categoría se anotan como gasto. Si la tarjeta
-  tenía un pago mínimo de antes, el formulario avisa que ya no se usa.
+  "Seguros y mantenimiento · cada mes". Una fila por cargo (qué es, cuánto
+  por mes y qué día se debita; hasta 6) y en qué categoría se anotan como
+  gasto.
 - **Lo que pagas antes del día de pago** (`aPagar`):
   - Todo lo que debes + los cargos de este ciclo que todavía no se anotaron.
     El ciclo va del día de pago anterior (sin incluirlo) al próximo.
@@ -81,6 +81,61 @@ intereses.
 - **Lógica:** `js/finanzas/tarjetas.js` (`cargosPendientes`, `cargosDelPago`,
   `gastosDeCargos`, `categoriaCargos`, `corteDe`, `cuenta`, `aPagar`). Pruebas:
   `tests/finanzas-tarjetas.test.js` y `scripts/e2e/tarjetas-cargos.js`.
+
+## La fecha en que se debita cada pago recurrente (2026-12-24, D-186)
+
+- **Seguros y mantenimiento con fecha:** en la tarjeta, "¿Qué día se debita?".
+  Desde ese día se anotan solos como gasto de la tarjeta (`auto: true`), una
+  vez por pago, con su fecha. Sin fecha, como siempre: al pagar.
+  - En meses cortos, el último día. Con día de corte, entra en el extracto que
+    cierra ese día o después. Lo que pagas no cambia.
+  - Solo desde que le pusiste la fecha (`desde`). El que ya se debitó ese mes
+    sigue por pagar; en el detalle de la tarjeta se anota con un toque.
+  - Si pagas la tarjeta antes, se anota con el pago y ese día no se repite.
+  - Es uno por pago: si cambias la fecha del cobro, el día de pago o el de
+    corte, no se repite ni se pierde ninguno.
+- **Los demás (Netflix, gimnasio…):** Finanzas › Ajustes › Pagos recurrentes, o
+  desde el detalle de la tarjeta ("Agregar otro"). "¿Cuándo se debita?" y
+  **"Anotarlo solo"**: prendido en los nuevos con tarjeta (también con
+  "Repetir"); apagado, en su fecha aparece en "Pendientes de confirmar". Uno
+  por mes (semana o año); al volver de una pausa o cambiar la fecha, cuenta
+  desde ese día.
+- **Cómo se anota** (`anotarDebitos` en `js/finanzas/app.js`): al abrir Manolo
+  (en cualquier sección), al volver a él o al volver internet. Solo con los
+  datos del servidor, y antes de escribir le vuelve a preguntar. Id fijo:
+  `cargo_{tarjeta}_{cargo}_{fecha}` o `auto_{recurrente}_{fecha}`. No
+  repite lo que ya anotaste a mano ni un cobro que está en los dos lados.
+- **Borrarlo** lo salta esa vez (`omitidos`); "Deshacer" lo devuelve.
+- **Se ve en:** la tarjeta ("Pagos recurrentes", con la próxima fecha, y "Poner
+  fecha" en los que no la tienen), su detalle, la lista de Pagos recurrentes
+  ("De tus tarjetas"), "Atención" (los de los próximos 3 días) y Movimientos
+  ("Se anotó solo").
+- **Lógica:** `js/finanzas/tarjetas.js` (`cicloDe`, `fechaDeCargo`,
+  `cargosPorAnotar`, `gastoDelDia`, `proximosDebitos`, `parecido`,
+  `saltarCargo`) y `js/finanzas/datos.js` (`recurrentesPorAnotar`, `autoDesde`,
+  `siguienteFecha`). Pruebas: `tests/finanzas-tarjetas.test.js`,
+  `tests/finanzas-datos.test.js` y `scripts/e2e/tarjetas-fechas.js`.
+
+## Mínimo para vigentar (2026-12-24, D-187)
+
+Lo menos que se paga para que la tarjeta siga vigente. Es para saberlo: lo que
+conviene es pagar todo.
+
+- **Los datos** (editar la tarjeta › "Mínimo para vigentar"), uno alcanza:
+  - el **% de lo que debes** que pide tu banco (0 = solo los seguros), para
+    todos los meses; o
+  - lo que dice tu **extracto** para el pago que viene. Si calza con un % de
+    los que se usan, ofrece usarlo siempre.
+- **La cuenta** (`minimo`): el % de lo que debías (con corte, lo del extracto;
+  sin corte, lo gastado en el ciclo + el saldo de antes), para arriba al
+  centavo, + los seguros y el mantenimiento de ese pago. Lo del extracto manda.
+  Nunca más que todo lo que debes. Lo que pagas baja lo que falta, no el mínimo.
+- **Sin el %:** "Al menos Bs X (seguros y mantenimiento)" y pide el dato. No se
+  inventa: cada banco usa el suyo.
+- **No sabe los intereses:** si quedó saldo del pago anterior, avisa que puede
+  ser un poco más.
+- **Se ve en:** la tarjeta y su detalle, el total de todas (si se sabe el de
+  cada una), Movimientos, "Atención" y "Mi día" (3 días antes o menos).
 
 ## Avance de efectivo (2026-11-25, D-167)
 

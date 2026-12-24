@@ -1,7 +1,8 @@
-// Tarjetas de crédito: seguros y mantenimiento de cada mes, en vez del pago
-// mínimo (D-165, reemplaza a D-121); de qué sale lo que pagas y el día de
-// corte (D-166), a 375 px.
-// El dueño paga siempre todo: lo que gastó + seguros y mantenimiento.
+// Tarjetas de crédito: seguros y mantenimiento de cada mes (D-165); de qué
+// sale lo que pagas y el día de corte (D-166), a 375 px.
+// El dueño paga siempre todo: lo que gastó + seguros y mantenimiento. Las
+// fechas en que se debitan (D-186) y el mínimo para vigentar (D-187), en
+// tarjetas-fechas.js.
 // Uso: node scripts/e2e/tarjetas-cargos.js [carpeta-para-capturas]
 const { chromium, servidor, abrir, ok, captura: capturar, terminar, auditarContraste } = require("./comun.js");
 
@@ -44,14 +45,15 @@ const SEED2 = { "users/test/meta": { finanzas_tarjetas: { list: lista({ cargos: 
   p.on("console", m => { if ((m.type() === "error" || m.type() === "warning") && !/Failed to load resource|net::ERR/.test(m.text())) consola.push(`${m.type()}: ${m.text()}`); });
   await p.waitForTimeout(1200);
 
-  console.log("\nEn cada tarjeta: pagar todo, sin pago mínimo");
+  console.log("\nEn cada tarjeta: pagar todo");
   const visa = await texto(p, sel(VISA, ".fin-tc-pago"));
   ok(/Para no pagar intereses: Bs\s?1\.100,00/.test(visa) && /Pronto: vence el 30 nov \(en 2 días\)\. Paga todo lo que debes\./.test(visa), `Visa: «Para no pagar intereses: Bs 1.100», vence en 2 días (${visa.slice(0, 70)}…)`);
   ok(await p.$eval(sel(VISA, ".fin-tc-pago"), el => el.classList.contains("is-aviso") && el.querySelector(".fin-tc-pago-ic").textContent.trim() === "!"), "a 2 días: ámbar, con ícono y texto (no solo color)");
   ok(/Pagar todo \(Bs\s?1\.100,00\)/.test(await texto(p, sel(VISA, "[data-tc-pagar]"))), "botón «Pagar todo (Bs 1.100,00)»");
   ok(/Agregar seguros y mantenimiento/.test(await texto(p, sel(VISA, "[data-tc-cargos-agregar]"))), "la tarjeta sin seguros ofrece agregarlos");
   const todo = await texto(p, "#fin-tarjetas");
-  ok(!/mínimo|buró/i.test(todo) && !(await p.$("[data-tc-pagar-min]")), "ya no hay pago mínimo en ninguna parte");
+  ok(!/buró/i.test(todo) && !(await p.$("[data-tc-pagar-min]")), "sin botón para pagar solo el mínimo: siempre «Pagar todo»");
+  ok(/Mínimo para vigentar Falta un dato: el % que pide tu banco, o lo que dice tu extracto\./.test(await texto(p, sel(VISA, ".fin-tc-min"))) && /Al menos Bs\s?64,50 \(seguros y mantenimiento\)\. Falta el % que pide tu banco/.test(await texto(p, sel(MASTER, ".fin-tc-min"))), "el mínimo para vigentar (D-187): sin el % del banco no se inventa");
   const master = await texto(p, sel(MASTER, ".fin-tc-pago"));
   ok(/Para no pagar intereses: Bs\s?464,50/.test(master) && /Pendiente: vence el 10 dic \(en 12 días\)\. Lo que gastaste \(Bs\s?400\) \+ seguros y mantenimiento \(Bs\s?64,50\)\./.test(master), `Master: lo que gastó + seguros y mantenimiento (${master.slice(0, 60)}…)`);
   ok(await p.$eval(sel(MASTER, ".fin-tc-pago"), el => el.classList.contains("is-normal") && !!el.querySelector(".fin-tc-pago-ic [data-icon]")), "a 12 días: sin alarma, con un calendario");
@@ -65,7 +67,7 @@ const SEED2 = { "users/test/meta": { finanzas_tarjetas: { list: lista({ cargos: 
   await p.waitForTimeout(550);
   ok(await p.evaluate(() => document.activeElement && document.activeElement.name === "cargoNombre0"), "abre la tarjeta con el cursor en el primer cargo");
   ok(/Lo que el banco te cobra cada mes, siempre igual/.test(await texto(p, "#tc-cargos-ayuda")), "explica qué anotar");
-  ok(/Antes anotaste un pago mínimo de Bs\s?250\. Ya no se usa, porque pagas todo\. Si eran tus seguros, anótalos aquí\./.test(await texto(p, "#tc-form .fin-tc-viejo")), "avisa que el pago mínimo de antes ya no se usa");
+  ok(/Antes anotaste un pago mínimo de Bs\s?250\. Si eran tus seguros, anótalos aquí\./.test(await texto(p, "#tc-form .fin-tc-viejo")), "recuerda el pago mínimo que anotaste antes, por si eran los seguros");
   ok((await p.$$eval("#tc-form .fin-tc-cargo input[name^=cargoNombre]", is => is.map(i => i.placeholder).join("|"))) === "Seguro de desgravamen|Mantenimiento", "dos filas para empezar: «Seguro de desgravamen» y «Mantenimiento»");
   ok((await p.$eval('#tc-form [name="cargosCategoria"]', s => s.options[s.selectedIndex].text)) === "Otros", "se anotan como gasto en «Otros» (puedes elegir otra)");
   await p.fill('#tc-form [name="cargoNombre0"]', "Seguro de desgravamen");
@@ -116,7 +118,7 @@ const SEED2 = { "users/test/meta": { finanzas_tarjetas: { list: lista({ cargos: 
   ok(/Gastos \(1\) Bs\s?1\.200 Supermercado 2 nov · Otros Bs\s?1\.200/.test(det), "los gastos que lo componen: Supermercado, 2 nov, Bs 1.200");
   ok(/Seguros y mantenimiento Bs\s?55,50 Seguro de desgravamen Se anota al pagar Bs\s?25,50 Mantenimiento Se anota al pagar Bs\s?30/.test(det), "los seguros y el mantenimiento, que se anotan al pagar");
   ok(/Ya pagaste −Bs\s?100 Pago de Visa BNB 10 nov · Pago −Bs\s?100/.test(det), "lo que ya pagaste (10 nov)");
-  ok(/Para no pagar intereses Bs\s?1\.155,50$/.test(det), "y el total: Bs 1.155,50 (1.200 + 55,50 − 100)");
+  ok(/Para no pagar intereses Bs\s?1\.155,50 Pagos recurrentes de esta tarjeta/.test(det), "y el total: Bs 1.155,50 (1.200 + 55,50 − 100)");
   ok((await p.$eval("#tcd-acciones [data-tcd-pagar]", b => b.textContent.trim())) === "Pagar todo (Bs 1.155,50)" && !(await p.$("#tcd-acciones [data-tcd-ir]")), "con «Pagar todo (Bs 1.155,50)» (sin «Ver tus tarjetas»: ya estás ahí)");
   const malosDet = await p.evaluate(auditarContraste);
   ok(!malosDet.length, `el detalle se lee bien${malosDet.length ? `: ${malosDet.slice(0, 2).map(m => `«${m.texto}» ${m.k}`).join(" · ")}` : ""}`);
@@ -190,7 +192,7 @@ const SEED2 = { "users/test/meta": { finanzas_tarjetas: { list: lista({ cargos: 
   ok(/^✓ Este mes ya pagaste todo Bs\s?1\.255,50 Lo que pagaste desde el 30 oct: sin intereses\./.test(pagado), `al día: «Este mes ya pagaste todo», Bs 1.255,50 (${pagado.slice(0, 60)}…)`);
   ok(/Gastos \(1\) Bs\s?1\.200 Supermercado/.test(pagado) && /Seguros y mantenimiento Bs\s?55,50/.test(pagado) && /Seguro de desgravamen 28 nov · Otros Bs\s?25,50/.test(pagado) && /Mantenimiento 28 nov · Otros Bs\s?30/.test(pagado), "lo que cubrió tu pago: el gasto y los seguros ya anotados");
   ok(/Ya pagaste −Bs\s?1\.255,50/.test(pagado) && /Queda por pagar Bs\s?0/.test(pagado), "lo que pagaste (100 + 1.155,50) y «Queda por pagar Bs 0»");
-  ok(/Después de pagar Bs\s?80 Cena 28 nov · Comida Bs\s?80 Va a tu próximo pago\.$/.test(pagado), "y aparte, lo de después (la cena), que va a tu próximo pago");
+  ok(/Después de pagar Bs\s?80 Cena 28 nov · Comida Bs\s?80 Va a tu próximo pago\. Pagos recurrentes de esta tarjeta/.test(pagado), "y aparte, lo de después (la cena), que va a tu próximo pago");
   await captura(p, "tarjetas-detalle-al-dia-375.png");
   await p.click("#tcd-sheet .budget-sheet-close");
   await p.waitForTimeout(450);
@@ -212,7 +214,7 @@ const SEED2 = { "users/test/meta": { finanzas_tarjetas: { list: lista({ cargos: 
   await p2.waitForTimeout(800);
   const atencion = await texto(p2, "#res-atencion");
   ok(/En 2 días: pago de Visa BNB · Bs\s?1\.155,50 \(con seguros y mantenimiento\)/.test(atencion), `«Atención»: el pago de la Visa con seguros (${(atencion.match(/En 2 días[^)]*\)/) || [""])[0]})`);
-  ok(!/mínimo|buró/i.test(atencion) && !/pago de Master/.test(atencion), "sin pago mínimo; la Master (en 12 días) todavía no avisa");
+  ok(!/mínimo/i.test(atencion) && !/pago de Master/.test(atencion), "sin el % del banco, no dice un mínimo; la Master (en 12 días) todavía no avisa");
   await p2.evaluate(() => { location.hash = "#fin-analisis"; });
   await p2.waitForTimeout(800);
   const analisis = await texto(p2, "#panel-fin-analisis");
