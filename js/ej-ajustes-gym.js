@@ -19,6 +19,8 @@ function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 const n = v => String(v).replace(".", ",");
+// Los kg aceptan la coma: 7,5 (js/decimal.js, D-188).
+const KG = 'type="text" inputmode="decimal" autocomplete="off" data-decimal data-paso="0.5"';
 const chip = (attr, val, txt, on) => `<button type="button" class="ejg-chip${on ? " is-on" : ""}" ${attr}="${esc(val)}" aria-pressed="${!!on}">${esc(txt)}</button>`;
 
 function contenido() {
@@ -39,22 +41,22 @@ function contenido() {
     <div class="ejg-chips">${TENGO.map(([k, t]) => chip("data-ejg-tengo", k, t, p[k])).join("")}</div>
     ${p.barras ? `
     <div class="ejg-fila">
-      <label class="ejg-campo">Barra (kg)<input type="number" inputmode="decimal" step="0.5" min="0" max="60" data-ejg="barra" value="${esc(p.barra)}"></label>
-      <label class="ejg-campo">Barra EZ (kg)<input type="number" inputmode="decimal" step="0.5" min="0" max="60" data-ejg="barraEz" value="${esc(p.barraEz)}"></label>
+      <label class="ejg-campo">Barra (kg)<input ${KG} data-ejg="barra" value="${esc(Decimal.texto(p.barra))}"></label>
+      <label class="ejg-campo">Barra EZ (kg)<input ${KG} data-ejg="barraEz" value="${esc(Decimal.texto(p.barraEz))}"></label>
     </div>
     <span class="ejg-label">Discos que tienes (de a pares)</span>
     <div class="ejg-chips">${DISCOS.map(d => chip("data-ejg-disco", d, n(d), p.discos.includes(d))).join("")}</div>` : ""}
     ${p.mancuernasSi ? `
     <span class="ejg-label">Mancuernas (kg)</span>
     <div class="ejg-fila ejg-3">
-      <label class="ejg-campo">Desde<input type="number" inputmode="decimal" step="0.5" min="0.5" data-ejg="mancuernas.min" value="${esc(p.mancuernas.min)}"></label>
-      <label class="ejg-campo">Hasta<input type="number" inputmode="decimal" step="0.5" min="0.5" data-ejg="mancuernas.max" value="${esc(p.mancuernas.max)}"></label>
-      <label class="ejg-campo">De a<input type="number" inputmode="decimal" step="0.5" min="0.5" data-ejg="mancuernas.paso" value="${esc(p.mancuernas.paso)}"></label>
+      <label class="ejg-campo">Desde<input ${KG} data-ejg="mancuernas.min" value="${esc(Decimal.texto(p.mancuernas.min))}"></label>
+      <label class="ejg-campo">Hasta<input ${KG} data-ejg="mancuernas.max" value="${esc(Decimal.texto(p.mancuernas.max))}"></label>
+      <label class="ejg-campo">De a<input ${KG} data-ejg="mancuernas.paso" value="${esc(Decimal.texto(p.mancuernas.paso))}"></label>
     </div>` : ""}
     ${p.maquinas || p.poleas ? `
     <div class="ejg-fila">
-      ${p.maquinas ? `<label class="ejg-campo">Máquinas suben de (kg)<input type="number" inputmode="decimal" step="0.5" min="0.5" data-ejg="pasoMaquina" value="${esc(p.pasoMaquina)}"></label>` : ""}
-      ${p.poleas ? `<label class="ejg-campo">Poleas suben de (kg)<input type="number" inputmode="decimal" step="0.5" min="0.5" data-ejg="pasoPolea" value="${esc(p.pasoPolea)}"></label>` : ""}
+      ${p.maquinas ? `<label class="ejg-campo">Máquinas suben de (kg)<input ${KG} data-ejg="pasoMaquina" value="${esc(Decimal.texto(p.pasoMaquina))}"></label>` : ""}
+      ${p.poleas ? `<label class="ejg-campo">Poleas suben de (kg)<input ${KG} data-ejg="pasoPolea" value="${esc(Decimal.texto(p.pasoPolea))}"></label>` : ""}
     </div>` : ""}
     ${Object.keys(ed.perfiles).length > 1 ? `<button type="button" class="ejf-link ejg-borrar" data-ejg-borrar>Eliminar este perfil</button>` : ""}
     <h4 class="ejf-sub">Tu meta</h4>
@@ -111,7 +113,7 @@ function alEscribir(e) {
   const p = ed.perfiles[ed.activo];
   if (c === "nombre") { p.nombre = e.target.value; return; }
   const [a, b] = c.split(".");
-  const v = e.target.value === "" ? "" : Number(String(e.target.value).replace(",", "."));
+  const v = e.target.value === "" ? "" : Decimal.leer(e.target.value);
   if (b) p[a][b] = v; else p[a] = v;
 }
 function alClick(e) {

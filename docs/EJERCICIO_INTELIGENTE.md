@@ -122,6 +122,7 @@ Recuperación 🧍 listo / recuperándose / cansado
 | `meta/ajustes_ejercicio` | `descargas: { desde: hasta }` | Semanas de descarga (aplicadas o del bloque) |
 | `meta/ajustes_ejercicio` | `bloque: { desde, semanas, descarga }` | Bloque de 4–6 semanas del generador |
 | `meta/ejercicio_fichas` | `{ [exerciseId]: { video, nota } }` | "Mi video" y notas por ejercicio |
+| `meta/ejercicios_propios` | `tipo: "reps"` | Solo repeticiones, sin peso: los Kegel (D-189) |
 
 Todo entra en "Descargar respaldo (JSON)". Los entrenos guardados no se
 reescriben; los Rangos no cambian de calibración.
@@ -373,6 +374,11 @@ editor lo que ya cambiaste entrenando.
   isométrico o cardio), sin movilidad; con perfil de equipo (fase 4), solo
   el equipo disponible.
 
+- **Solo repeticiones** (`tipo: "reps"`: los Kegel, D-189): la progresión suma
+  1 rep por serie hasta el tope del rango y ahí se queda; en descarga, solo
+  menos series. Sin peso, volumen, 1RM, calentamiento, discos ni RIR; la mejor
+  serie es la de más reps. Un Kegel se reconoce por el nombre
+  (`js/ej-sin-peso.js`), aunque se haya creado "Con peso" o "Peso corporal".
 - **Calentamiento**: 40 % × 8, 60 % × 5 y 80 % × 3 del peso de trabajo,
   redondeados a tu equipo; con barra, primero la barra sola × 10 si el
   peso de trabajo es ≥ 3 veces la barra. Solo compuestos con peso o con

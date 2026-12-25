@@ -17,7 +17,14 @@ const captura = (p, n) => capturar(p, CAPTURAS, n);
 const ZONA = "America/La_Paz";
 const FECHA = "2026-11-24T09:00:00-04:00";
 const COL = "users/test/ropa";
-const txt = (p, sel) => p.$eval(sel, el => el.innerText.replace(/\s+/g, " ").trim()).catch(() => "");
+// Con el reloj fijo, a veces una lectura llega sin estilos y sale vacía: se repite.
+const txt = async (p, sel) => {
+  for (let k = 0; ; k++) {
+    const t = await p.$eval(sel, el => el.innerText.replace(/\s+/g, " ").trim()).catch(() => "");
+    if (t || k === 5) return t;
+    await p.waitForTimeout(80);
+  }
+};
 const sobra = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 const docs = p => p.evaluate(c => Object.fromEntries(window.__fakeStore.colMap(c)), COL);
 const porTipo = async (p, tipo) => Object.entries(await docs(p)).find(([, d]) => d.tipo === tipo) || [null, null];

@@ -35,9 +35,11 @@ function pesoPara(rm, n) {
 }
 
 // Carga real de una serie según el tipo de ejercicio:
-// carga → kg; peso corporal → peso × factor + lastre (o − asistencia).
+// carga → kg; peso corporal → peso × factor + lastre (o − asistencia);
+// solo repeticiones (los Kegel, D-189) → nada.
 function cargaSerie(s, tipo, opciones) {
   const o = opciones || {};
+  if (tipo === "reps") return 0;
   if (tipo === "peso_corporal") {
     const pc = num(o.pesoCorporal) * (o.factor != null ? num(o.factor) : 1);
     return Math.max(0, pc + num(s.kg) - num(s.asistencia));
@@ -53,6 +55,7 @@ const deTrabajo = s => !s.calentamiento && (num(s.reps) > 0 || num(s.seg) > 0);
 function sesiones(entrenos, mismo, opciones) {
   const o = opciones || {};
   const tipo = o.tipo || "carga";
+  const soloReps = tipo === "reps"; // su mejor serie es la de más reps
   const out = [];
   (entrenos || []).forEach(w => {
     (w.exercises || []).filter(mismo).forEach(ex => {
@@ -64,13 +67,14 @@ function sesiones(entrenos, mismo, opciones) {
       series.forEach(s => {
         const carga = cargaSerie(s, tipo, { pesoCorporal: pc, factor: o.factor });
         const rm = e1rm(carga, s.reps, s.rir);
+        const kg = soloReps ? 0 : num(s.kg);
         volumen += carga * num(s.reps);
         reps += num(s.reps);
-        maxKg = Math.max(maxKg, num(s.kg));
+        maxKg = Math.max(maxKg, kg);
         maxReps = Math.max(maxReps, num(s.reps));
         maxSeg = Math.max(maxSeg, num(s.seg));
-        if (!mejor || rm > mejor.e1rm || (rm === mejor.e1rm && num(s.kg) > num(mejor.kg)))
-          mejor = { kg: num(s.kg), reps: num(s.reps), carga, e1rm: rm };
+        if (!mejor || rm > mejor.e1rm || (rm === mejor.e1rm && (kg > mejor.kg || (soloReps && num(s.reps) > mejor.reps))))
+          mejor = { kg, reps: num(s.reps), carga, e1rm: rm };
       });
       out.push({
         id: w.id, fecha: w.date, startedAt: num(w.startedAt), series: series.length, reps,

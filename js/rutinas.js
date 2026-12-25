@@ -11,10 +11,12 @@
 //
 // Plan semanal en users/{uid}/meta/plan_semanal: { dias: { "1": idRutina, ... } }
 // con 1 = lunes … 6 = sábado y 0 = domingo (como Date.getDay()).
+//
+// Los Kegel nunca llevan peso ni subida de peso (js/ej-sin-peso.js, D-189).
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.EjRutinas = factory();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./ej-sin-peso.js"));
+  else root.EjRutinas = factory(root.EjSinPeso);
+})(typeof self !== "undefined" ? self : this, function (SP) {
 "use strict";
 
 const POR_DEFECTO = { series: 3, repsMin: 8, repsMax: 12, peso: null, descansoSeg: 90, notas: "", incremento: null };
@@ -43,15 +45,16 @@ function item(x) {
   let repsMin = entero(o.repsMin, 1, 100, POR_DEFECTO.repsMin);
   let repsMax = entero(o.repsMax, 1, 100, Math.max(repsMin, POR_DEFECTO.repsMax));
   if (repsMax < repsMin) [repsMin, repsMax] = [repsMax, repsMin];
+  const sinPeso = SP.es(o.nombre);
   const out = {
     nombre: String(o.nombre || "").trim().slice(0, 80),
     exerciseId: o.exerciseId || null,
     series: entero(o.series, 1, 20, POR_DEFECTO.series),
     repsMin, repsMax,
-    peso: decimal(o.peso, 0, 1000),
+    peso: sinPeso ? null : decimal(o.peso, 0, 1000),
     descansoSeg: entero(o.descansoSeg, 0, 900, POR_DEFECTO.descansoSeg),
     notas: String(o.notas || "").trim().slice(0, 200),
-    incremento: decimal(o.incremento, 0.25, 50)
+    incremento: sinPeso ? null : decimal(o.incremento, 0.25, 50)
   };
   // Superserie o circuito con los ejercicios vecinos de la misma letra (D-093).
   if (/^[A-Z]$/.test(String(o.grupo || ""))) out.grupo = o.grupo;

@@ -145,3 +145,16 @@ test("carga de la sesión: RPE × minutos en la escala de Running", () => {
   assert.strictEqual(E.cargaSesion(0, 60), 0);
   assert.strictEqual(E.cargaSesion(12, 60), 125); // tope 10
 });
+
+test("solo repeticiones (Kegel, D-189): el porqué y las series no mencionan peso", () => {
+  const P = require("../js/progresion.js");
+  const it = { nombre: "Kegel", series: 3, repsMin: 10, repsMax: 15, peso: null };
+  const hist = (...reps) => [{ date: "2026-12-20", exercises: [{ name: "Kegel", sets: reps.map(r => ({ kg: 0, reps: r })) }] }];
+  const sug = (h, op) => P.sugerir(it, h, () => true, Object.assign({ tipo: "reps" }, op));
+  assert.strictEqual(E.porque(sug(hist(12, 12, 12)), it), "Hoy 3 × 13 reps · la última vez 3 × 12 → +1 rep");
+  assert.strictEqual(E.porque(sug(hist(15, 15, 15)), it), "Hoy 3 × 15 reps · la última vez 3 × 15: ya estás en el tope. Si te queda fácil, sube las reps en la rutina");
+  assert.strictEqual(E.porque(sug(hist(15, 15, 15), { descarga: true }), it), "Semana de descarga: 2 × 10 reps · menos series");
+  assert.strictEqual(E.porque(sug([]), it), "Primera vez: empieza con el objetivo de la rutina (3 × 10-15).");
+  assert.deepStrictEqual(E.objetivoSeries(it, sug(hist(12, 12, 12))), [{ kg: "", meta: 13 }, { kg: "", meta: 13 }, { kg: "", meta: 13 }]);
+  assert.deepStrictEqual(E.calentamiento(20, { tipo: "reps", mec: "c" }, null), []);
+});

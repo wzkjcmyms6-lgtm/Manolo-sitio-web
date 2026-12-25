@@ -67,6 +67,7 @@ curl y usar `--local archivo.json`. El resultado es determinista.
 
 Campos de cada ejercicio: `id, nombre, alias[], tipo (carga | peso_corporal |
 cardio | isometrico), equipo, primarios[], secundarios[], factorPesoCorporal`.
+Los propios también pueden ser `reps` (solo repeticiones: los Kegel, D-189).
 Desde 2026-11 (D-091), opcionales: `mec` (`c` compuesto, `a` aislamiento),
 `fz` (`e` empuje, `t` tirón, `s` estático), `niv` (1 principiante, 2
 intermedio, 3 experto) y `demo: 1` si tiene sus 2 fotos en
@@ -90,6 +91,8 @@ intermedio, 3 experto) y `demo: 1` si tiene sus 2 fotos en
   lastre se anota en la columna de kg. Factores estimados (fracción del peso
   que se mueve): flexiones 0,64; dominadas 1; fondos 0,92; sentadilla/zancada
   0,7; abdominales 0,3; etc. (tabla `FACTORES` del script).
+- **Solo repeticiones** (`reps`: los Kegel, D-189): volumen 0; cada serie
+  cuenta 1.
 - **Cardio**: volumen = minutos × RPE × `cardioK`; series efectivas =
   minutos ÷ `minutosPorSerieCardio`. Ej.: 30 min a RPE 7 = 30 × 7 × 10 = 2100.
 - **Isométrico** (y cualquier serie anotada solo con segundos): volumen por
@@ -185,7 +188,8 @@ intermedio, 3 experto) y `demo: 1` si tiene sus 2 fotos en
   muestra los músculos de cada opción. "Agregar" sin elegir: si el nombre
   coincide con seguridad se usa ese ejercicio; si no, abre el creador.
 - Cada ejercicio guarda `exerciseId`. Columnas según tipo: carga (KG × REPS),
-  peso corporal (+KG de lastre × REPS), isométrico (SEG), cardio (minutos).
+  peso corporal (+KG de lastre × REPS), solo repeticiones (REPS: los Kegel,
+  D-189), isométrico (SEG), cardio (minutos). Los KG aceptan la coma (D-188).
   Además RPE 1–10 y notas por ejercicio, y la fecha del entreno.
 - Historial: botón ✎ para editar (ejercicios, series, fecha, duración) y 🗑
   para borrar. El mapa y el radar se recalculan al instante.
@@ -196,7 +200,8 @@ intermedio, 3 experto) y `demo: 1` si tiene sus 2 fotos en
 ### Ejercicios propios
 - Si buscas un ejercicio que no existe: "+ Crear «…»" abre el maniquí. Tocar
   un músculo 1 vez = primario, 2 = secundario, 3 = quitar. También tipo,
-  equipo y (si es de peso corporal) la parte del peso que mueves.
+  equipo y (si es de peso corporal) la parte del peso que mueves. Un Kegel
+  viene en "Solo reps" y no deja elegir los tipos con peso (D-189).
 - Se guardan en `users/{uid}/meta/ejercicios_propios` (un mapa id → ficha) y
   se listan en Ajustes → Mis ejercicios (se pueden borrar).
 

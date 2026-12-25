@@ -4,6 +4,7 @@
 // "Crear «…»" si no existe. ExerciseCreator.abrir({ nombre, alGuardar }) abre
 // una hoja con el maniquí: 1 toque = primario, 2 = secundario, 3 = quitar.
 // Los ejercicios creados se guardan en users/{uid}/meta/ejercicios_propios.
+// Un Kegel se crea sin peso: solo repeticiones, segundos o minutos (D-189).
 (function () {
 
 function escapeHtml(str) {
@@ -93,7 +94,7 @@ function adjuntar(input, opciones) {
 // ------------------------------------------------------------------
 // Creador de ejercicios propios
 // ------------------------------------------------------------------
-const TIPOS = [["carga", "Con peso"], ["peso_corporal", "Peso corporal"], ["cardio", "Cardio (min)"], ["isometrico", "Isométrico (seg)"]];
+const TIPOS = [["carga", "Con peso"], ["peso_corporal", "Peso corporal"], ["reps", "Solo reps"], ["cardio", "Cardio (min)"], ["isometrico", "Isométrico (seg)"]];
 
 let hoja = null;
 let estadoCreador = null;
@@ -128,7 +129,7 @@ function construirHoja() {
           </label>
         </div>
         <label class="ex-field" id="ex-creator-factor-wrap" hidden>Parte de tu peso que mueves (0,1 a 1)
-          <input type="number" id="ex-creator-factor" min="0.05" max="1" step="0.05" value="0.6" inputmode="decimal">
+          <input type="text" id="ex-creator-factor" inputmode="decimal" autocomplete="off" data-decimal data-paso="0.05" value="0,6">
         </label>
         <p class="ex-creator-help">Toca un músculo: <b>1 vez</b> = primario · <b>2</b> = secundario · <b>3</b> = quitar</p>
         <div class="ex-creator-figs">
@@ -156,7 +157,25 @@ function construirHoja() {
     hoja.querySelector("#ex-creator-factor-wrap").hidden = e.target.value !== "peso_corporal";
     if (e.target.value === "peso_corporal") hoja.querySelector("#ex-creator-equipo").value = "peso_corporal";
   });
+  hoja.querySelector("#ex-creator-nombre").addEventListener("input", tipoSegunNombre);
   hoja.querySelector("form").addEventListener("submit", e => { e.preventDefault(); guardar(); });
+}
+
+// Con un Kegel en el nombre no se puede elegir un tipo con peso. Si se
+// cambia el nombre por otro, vuelve lo que estaba elegido.
+function tipoSegunNombre() {
+  const sel = hoja.querySelector("#ex-creator-tipo");
+  const nombre = hoja.querySelector("#ex-creator-nombre").value;
+  const tipo = EjSinPeso.tipo(nombre, sel.value);
+  if (tipo !== sel.value) {
+    estadoCreador.tipoAntes = sel.value;
+    sel.value = tipo;
+  } else if (estadoCreador.tipoAntes && !EjSinPeso.es(nombre)) {
+    if (sel.value === "reps") sel.value = estadoCreador.tipoAntes;
+    estadoCreador.tipoAntes = null;
+  }
+  sel.querySelectorAll("option").forEach(o => { o.disabled = EjSinPeso.tipo(nombre, o.value) !== o.value; });
+  hoja.querySelector("#ex-creator-factor-wrap").hidden = sel.value !== "peso_corporal";
 }
 
 function alternar(m) {
@@ -193,7 +212,7 @@ function slug(s) {
 
 function guardar() {
   const nombre = hoja.querySelector("#ex-creator-nombre").value.trim().replace(/\s+/g, " ");
-  const tipo = hoja.querySelector("#ex-creator-tipo").value;
+  const tipo = EjSinPeso.tipo(nombre, hoja.querySelector("#ex-creator-tipo").value);
   const equipo = hoja.querySelector("#ex-creator-equipo").value;
   const r = estadoCreador.roles;
   const primarios = Object.keys(r).filter(m => r[m] === "primario");
@@ -204,7 +223,7 @@ function guardar() {
   if (!primarios.length) { error("Marca al menos un músculo primario (1 toque)."); return; }
   let factor = 0;
   if (tipo === "peso_corporal") {
-    factor = parseFloat(String(hoja.querySelector("#ex-creator-factor").value).replace(",", "."));
+    factor = Decimal.leer(hoja.querySelector("#ex-creator-factor").value);
     if (!(factor > 0 && factor <= 1)) { error("La parte del peso corporal va de 0,05 a 1 (ej: 0,6)."); return; }
   }
   const id = "propio-" + (slug(nombre) || "ejercicio") + "-" + Date.now().toString(36).slice(-5);
@@ -222,7 +241,7 @@ function abrir(opciones) {
   hoja.querySelector("#ex-creator-nombre").value = (opciones && opciones.nombre) || "";
   hoja.querySelector("#ex-creator-tipo").value = "carga";
   hoja.querySelector("#ex-creator-equipo").value = "otro";
-  hoja.querySelector("#ex-creator-factor-wrap").hidden = true;
+  tipoSegunNombre();
   error("");
   pintar();
   hoja.hidden = false;

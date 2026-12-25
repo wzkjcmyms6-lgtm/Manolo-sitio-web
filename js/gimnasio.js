@@ -3,7 +3,8 @@
 // historial. Cada ejercicio queda ligado a su ficha de la base
 // (exerciseId), así el mapa y el radar saben qué músculos trabajó. Las
 // columnas cambian según el tipo: carga (KG × REPS), peso corporal
-// (+KG de lastre × REPS), isométrico (SEG) o cardio (minutos).
+// (+KG de lastre × REPS), solo repeticiones (REPS: los Kegel, D-189),
+// isométrico (SEG) o cardio (minutos).
 
 let historyCache = [];
 // { name, startedAt, date, editingId, durationMin, descanso: {fin, total},
@@ -44,7 +45,7 @@ function fmtKg(n) {
 
 function defaultSets(tipo) {
   if (tipo === "cardio") return [];
-  const vacia = tipo === "isometrico" ? { seg: "" } : { kg: "", reps: "" };
+  const vacia = tipo === "isometrico" ? { seg: "" } : tipo === "reps" ? { reps: "" } : { kg: "", reps: "" };
   return [0, 1, 2].map(() => Object.assign({}, vacia));
 }
 
@@ -53,7 +54,7 @@ function fichaDe(ex) {
 }
 
 function nuevoEjercicio(ficha, nombreLibre) {
-  const tipo = ficha ? ficha.tipo : "carga";
+  const tipo = EjSinPeso.tipo(ficha ? ficha.nombre : nombreLibre, ficha && ficha.tipo);
   const ex = {
     name: ficha ? ficha.nombre : nombreLibre,
     exerciseId: ficha ? ficha.id : null,
@@ -73,7 +74,7 @@ function nuevoEjercicio(ficha, nombreLibre) {
 // Volumen de un entreno con las mismas fórmulas que el mapa y el radar.
 function volumenEntreno(w) {
   const cfg = EjercicioDatos.config();
-  return (w.exercises || []).reduce((sum, ex) => {
+  return (w.exercises || []).map(EjSinPeso.ejercicio).reduce((sum, ex) => {
     const f = fichaDe(ex);
     if (f) return sum + MuscleEngine.cargaEjercicio({ ejercicio: f, series: ex.sets || [], minutos: ex.minutos, rpe: ex.rpe }, cfg).volumen;
     return sum + (ex.sets || []).reduce((s, set) => s + (set.kg || 0) * (set.reps || 0), 0);
@@ -238,6 +239,9 @@ function estancamientoDe(ficha, it) {
   return { texto: EjPrograma.textoEstancamiento(e), sugerencias: EjPrograma.sugerenciasEstancamiento(it, alt ? alt.nombre : "") };
 }
 
+function seriePrecargada(ex, kg, meta) {
+  return Object.assign(ex.tipo === "reps" ? {} : { kg }, { reps: "", meta, pre: true });
+}
 // Empieza una rutina: cada ejercicio con sus series listas y su objetivo
 // (reps, peso, descanso y notas de la rutina) a la vista.
 function empezarRutina(r) {
@@ -247,15 +251,17 @@ function empezarRutina(r) {
     startedAt: Date.now(),
     date: isoHoy(),
     editingId: null,
-    exercises: (r.items || []).map(it => {
-      const ficha = EjercicioDatos.resolver(it.nombre, it.exerciseId);
-      const ex = nuevoEjercicio(ficha, it.nombre);
+    exercises: (r.items || []).map(item => {
+      const ficha = EjercicioDatos.resolver(item.nombre, item.exerciseId);
+      const ex = nuevoEjercicio(ficha, item.nombre);
+      // Solo repeticiones: sin peso aunque la rutina lo tuviera anotado.
+      const it = ex.tipo === "reps" ? Object.assign({}, item, { peso: null, incremento: null }) : item;
       const g = sugerenciaPara(it, ficha, ex.tipo);
       if (ex.tipo === "isometrico") ex.sets = Array.from({ length: it.series }, () => ({ seg: "" }));
       else if (ex.tipo !== "cardio") {
         // "pre": serie precargada con el objetivo de hoy (peso de la
         // progresión y reps como guía); si no la marcas, no se guarda.
-        ex.sets = EjEntreno.objetivoSeries(it, g).map(s => ({ kg: s.kg, reps: "", meta: s.meta, pre: true }));
+        ex.sets = EjEntreno.objetivoSeries(it, g).map(s => seriePrecargada(ex, s.kg, s.meta));
       }
       if (it.descansoSeg > 0) ex.descansoSeg = it.descansoSeg;
       if (it.grupo) ex.grupo = it.grupo;
@@ -284,7 +290,7 @@ function editWorkout(w) {
       return {
         name: ex.name,
         exerciseId: ex.exerciseId || (f ? f.id : null),
-        tipo: f ? f.tipo : "carga",
+        tipo: EjSinPeso.tipo(ex.name, f && f.tipo),
         // Lo guardado ya se hizo: entra marcado.
         sets: (ex.sets || []).map(s => Object.assign({
           kg: s.asistencia != null ? s.asistencia : s.kg != null ? s.kg : "",
@@ -325,12 +331,21 @@ function borrarBorrador() {
   clearTimeout(borradorTimer);
   try { localStorage.removeItem(claveBorrador()); } catch (e) { /* sin almacenamiento */ }
 }
+// Un entreno que quedó a medias con un Kegel anotado con kg: sigue sin peso.
+function quitarPeso(ex) {
+  const tipo = EjSinPeso.tipo(ex.name, ex.tipo);
+  if (tipo === ex.tipo) return;
+  Object.assign(ex, { tipo, asistencia: false, sugerencia: null, porque: "" });
+  (ex.sets || []).forEach(s => { delete s.kg; });
+  if (ex.objetivo) Object.assign(ex.objetivo, { peso: null, incremento: null });
+}
 function recuperarBorrador() {
   let b = null;
   try { b = JSON.parse(localStorage.getItem(claveBorrador()) || "null"); } catch (e) { b = null; }
   if (!b || !b.entreno || Date.now() - (b.guardado || 0) > BORRADOR_MAX_MS) { borrarBorrador(); return; }
   if (activeWorkout) return;
   activeWorkout = b.entreno;
+  activeWorkout.exercises.forEach(quitarPeso);
   // Un descanso que terminó mientras la app estaba cerrada ya no se muestra.
   if (activeWorkout.descanso && Date.now() - activeWorkout.descanso.fin > 5000) activeWorkout.descanso = null;
   abrirEditor();
@@ -380,10 +395,15 @@ function pintarDuracionEditada() {
 }
 
 const COLUMNAS = {
-  carga: { titulos: ["KG", "REPS"], campos: [["kg", "decimal", "0.5"], ["reps", "numeric", "1"]] },
-  peso_corporal: { titulos: ["+KG", "REPS"], campos: [["kg", "decimal", "0.5"], ["reps", "numeric", "1"]] },
-  isometrico: { titulos: ["SEG"], campos: [["seg", "numeric", "1"]] }
+  carga: { titulos: ["KG", "REPS"], campos: ["kg", "reps"] },
+  peso_corporal: { titulos: ["+KG", "REPS"], campos: ["kg", "reps"] },
+  reps: { titulos: ["REPS"], campos: ["reps"] },
+  isometrico: { titulos: ["SEG"], campos: ["seg"] }
 };
+// El peso acepta la coma (22,5): js/decimal.js. Reps y segundos son enteros.
+const ENTERO = 'type="number" inputmode="numeric" min="0" step="1"';
+const CASILLAS = { kg: 'type="text" inputmode="decimal" autocomplete="off" data-decimal data-paso="0.5"', reps: ENTERO, seg: ENTERO };
+const enCasilla = (campo, v) => (campo === "kg" ? Decimal.texto(v) : v != null ? v : "");
 
 // En peso corporal, la columna de kg es lastre (+KG) o asistencia (−KG).
 // En mancuernas se anota el peso de cada mancuerna (KG C/U).
@@ -423,8 +443,8 @@ function pista(ex, campo, set, ant) {
     return v ? String(v.reps) : "0";
   }
   if (campo === "kg") {
-    if (o && o.peso != null) return String(o.peso);
-    return v ? String(v.kg).replace(".", ",") : "0";
+    if (o && o.peso != null) return Decimal.texto(o.peso);
+    return v ? Decimal.texto(v.kg) : "0";
   }
   if (campo === "seg") return v ? String(v.seg) : "0";
   return "0";
@@ -509,7 +529,7 @@ function usarSugerencia(ex) {
     i++;
   });
   while (i < g.reps.length) {
-    ex.sets.push({ kg: g.kg, reps: "", meta: g.reps[i], pre: true });
+    ex.sets.push(seriePrecargada(ex, g.kg, g.reps[i]));
     i++;
   }
   g.aplicada = true;
@@ -569,13 +589,12 @@ function filaSerie(ex, set, i, numero, ant) {
   const col = COLUMNAS[ex.tipo] || COLUMNAS.carga;
   const una = col.campos.length === 1 ? " cols-1" : "";
   const textoAnt = S.textoAnterior(ant, ex.tipo);
-  const valor = v => v != null ? v : "";
   return `
     <div class="set-row gx-fila${una}${set.calentamiento ? " is-warm" : ""}${set.hecha ? " is-hecha" : ""}" data-set-index="${i}">
       <div class="gx-fila-in">
         <button type="button" class="set-num${set.calentamiento ? " warm" : ""}" aria-label="Serie ${i + 1}${set.calentamiento ? ", calentamiento" : ""}. Tocar para marcar o quitar calentamiento">${numero}</button>
         <button type="button" class="gx-ant"${ant ? "" : " disabled"} aria-label="Anterior: ${escapeHtml(textoAnt)}${ant ? ". Tocar para copiarla" : ""}">${escapeHtml(textoAnt)}</button>
-        ${col.campos.map(([campo, modo, paso]) => `<input type="number" class="set-${campo}" inputmode="${modo}" min="0" step="${paso}" placeholder="${escapeHtml(pista(ex, campo, set, ant))}" value="${escapeHtml(valor(set[campo]))}" aria-label="${campo} serie ${i + 1}">`).join("")}
+        ${col.campos.map(campo => `<input ${CASILLAS[campo]} class="set-${campo}" placeholder="${escapeHtml(pista(ex, campo, set, ant))}" value="${escapeHtml(enCasilla(campo, set[campo]))}" aria-label="${campo} serie ${i + 1}">`).join("")}
         <button type="button" class="gx-check" aria-pressed="${!!set.hecha}" aria-label="Serie ${i + 1} hecha"><span data-icon="check"></span></button>
       </div>
       <button type="button" class="delete-set gx-borrar" tabindex="-1" aria-label="Eliminar serie ${i + 1}">Eliminar</button>
@@ -622,7 +641,7 @@ function bloqueEjercicio(ex, exIndex) {
     ? `<p class="exercise-muscles">${ExercisePicker.resumenMusculos(f)}</p>`
     : `<p class="exercise-muscles sin">Sin músculos asignados · <button type="button" class="link-btn ex-definir">Definir</button></p>`;
   const cuerpo = ex.tipo === "cardio"
-    ? `<label class="ex-inline-field gx-minutos">Minutos <input type="number" class="ex-min" inputmode="decimal" min="0" step="1" placeholder="0" value="${escapeHtml(ex.minutos)}"></label>`
+    ? `<label class="ex-inline-field gx-minutos">Minutos <input type="text" class="ex-min" inputmode="decimal" autocomplete="off" data-decimal placeholder="0" value="${escapeHtml(Decimal.texto(ex.minutos))}"></label>`
     : tablaSeries(ex, exIndex);
   const conDescanso = !activeWorkout.editingId && ex.tipo !== "cardio";
   return `
@@ -691,7 +710,7 @@ function pintarFila(fila, set) {
   fila.querySelector(".gx-check").setAttribute("aria-pressed", String(!!set.hecha));
   ["kg", "reps", "seg"].forEach(c => {
     const inp = fila.querySelector(".set-" + c);
-    if (inp && document.activeElement !== inp) inp.value = set[c] != null ? set[c] : "";
+    if (inp && document.activeElement !== inp) inp.value = enCasilla(c, set[c]);
   });
 }
 function sacudir(fila) {
@@ -1081,12 +1100,12 @@ function onCampo(e) {
   const t = e.target;
   if (t.classList.contains("ex-rpe")) { ex.rpe = t.value ? Number(t.value) : ""; actualizarResumen(); guardarBorrador(); return; }
   if (t.classList.contains("ex-notas")) { ex.notas = t.value; guardarBorrador(); return; }
-  if (t.classList.contains("ex-min")) { ex.minutos = parseFloat(t.value) || ""; actualizarResumen(); guardarBorrador(); return; }
+  if (t.classList.contains("ex-min")) { ex.minutos = Decimal.leer(t.value) || ""; actualizarResumen(); guardarBorrador(); return; }
   const fila = t.closest(".gx-fila");
   if (!fila) return;
   const set = ex.sets[Number(fila.dataset.setIndex)];
   delete set.pre;
-  if (t.classList.contains("set-kg")) { set.kg = t.value === "" ? "" : parseFloat(t.value) || 0; refrescarAyudas(exCard, ex); }
+  if (t.classList.contains("set-kg")) { set.kg = t.value === "" ? "" : Decimal.leer(t.value) || 0; refrescarAyudas(exCard, ex); }
   if (t.classList.contains("set-reps")) set.reps = t.value === "" ? "" : parseInt(t.value, 10) || 0;
   if (t.classList.contains("set-seg")) set.seg = t.value === "" ? "" : parseInt(t.value, 10) || 0;
   // Si borras las reps de una serie marcada, deja de contar como hecha.
@@ -1234,7 +1253,7 @@ $("gym-active-discard").addEventListener("click", () => {
 onAuthReady(() => {
   recuperarBorrador();
   entrenamientosCollection().onSnapshot(snap => {
-    historyCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    historyCache = snap.docs.map(d => EjSinPeso.entreno({ id: d.id, ...d.data() }));
     cacheAnteriores = new WeakMap();
     avisarHistorial();
     // Medir tiempos se llena solo con la duración de tus entrenos (fase 6, D-113).

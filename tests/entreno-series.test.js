@@ -92,3 +92,21 @@ test("textos del descanso y del reloj", () => {
   assert.equal(S.reloj(0.2), "0:01");
   assert.equal(S.reloj(-3), "0:00");
 });
+
+test("solo repeticiones (Kegel, D-189): nunca aparece un kg", () => {
+  // «Anterior» y copiarla, aunque la vez pasada se hubiera guardado con kg.
+  assert.equal(S.textoAnterior({ kg: 10, reps: 15 }, "reps"), "15 reps");
+  assert.equal(S.textoAnterior({ asistencia: 5, reps: 15 }, "reps"), "15 reps");
+  assert.equal(S.textoAnterior({ kg: 10, reps: 0 }, "reps"), "—");
+  assert.deepEqual(S.valoresAnterior({ kg: 10, reps: 15 }, "reps"), { reps: 15 });
+  // ✓ con la casilla vacía: solo pone las reps.
+  assert.deepEqual(S.completar({ reps: "" }, "reps", { anterior: { kg: 10, reps: 15 } }), { reps: 15 });
+  assert.deepEqual(S.completar({ reps: "", meta: 20, pre: true }, "reps", {}), { reps: 20, meta: 20, pre: true });
+  assert.deepEqual(S.completar({ reps: "" }, "reps", { objetivo: { repsMin: 12 } }), { reps: 12 });
+  assert.equal(S.completar({ reps: "" }, "reps", {}), null);
+  // Una serie sin reps no tiene datos, aunque hubiera un kg suelto.
+  assert.equal(S.serieConDatos({ kg: 10, reps: "" }, "reps"), false);
+  assert.equal(S.serieConDatos({ reps: 15 }, "reps"), true);
+  assert.deepEqual(S.limpiar({ name: "Kegel", tipo: "reps", sets: [{ reps: 15, hecha: true }, { kg: 10, reps: 12 }, { reps: "" }, { reps: 8, calentamiento: true }] }),
+    { name: "Kegel", sets: [{ kg: 0, reps: 15 }, { kg: 0, reps: 12 }, { kg: 0, reps: 8, calentamiento: true }] });
+});

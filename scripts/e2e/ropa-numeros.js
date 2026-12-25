@@ -18,7 +18,14 @@ const captura = (p, n) => capturar(p, CAPTURAS, n);
 const ZONA = "America/La_Paz";
 const FECHA = "2026-11-23T09:00:00-04:00";   // lunes
 const HOY = "2026-11-23";
-const txt = (p, sel) => p.$eval(sel, el => el.innerText.replace(/\s+/g, " ").trim()).catch(() => "");
+// Con el reloj fijo, a veces una lectura llega sin estilos y sale vacía: se repite.
+const txt = async (p, sel) => {
+  for (let k = 0; ; k++) {
+    const t = await p.$eval(sel, el => el.innerText.replace(/\s+/g, " ").trim()).catch(() => "");
+    if (t || k === 5) return t;
+    await p.waitForTimeout(80);
+  }
+};
 const sobra = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 const ir = (p, h) => p.evaluate(x => { location.hash = x; }, h);
 const SEC = id => `section[aria-labelledby="rn-${id}-t"]`;
@@ -266,7 +273,7 @@ async function otras(browser, base, seed) {
   ok(await sobra(p) <= 0, "320 px: nada se sale a lo ancho");
   const lineas = await p.evaluate(() => [...document.querySelectorAll(".rn-cifra b")].map(b => ({ t: b.innerText, alto: Math.round(b.getBoundingClientRect().height), linea: parseFloat(getComputedStyle(b).lineHeight), cabe: b.scrollWidth <= b.clientWidth })));
   ok(lineas.every(x => x.alto < x.linea * 1.5 && x.cabe), `320 px: cada cifra en una línea (lo invertido no se parte)${lineas.every(x => x.alto < x.linea * 1.5 && x.cabe) ? "" : `: ${JSON.stringify(lineas)}`}`);
-  const corta = await p.$$eval(".rn-colores li", lis => lis.every(li => li.getBoundingClientRect().right <= innerWidth && li.querySelector(".rn-pista").getBoundingClientRect().width >= 40));
+  const corta = await p.waitForFunction(() => { const lis = [...document.querySelectorAll(".rn-colores li")]; return lis.length && lis.every(li => li.getBoundingClientRect().right <= innerWidth && li.querySelector(".rn-pista").getBoundingClientRect().width >= 40); }, null, { timeout: 3000 }).then(() => true, () => false);
   ok(corta, "320 px: los colores entran, con barras visibles");
   ok((await p.evaluate(auditarContraste)).length === 0, "en oscuro, cada texto se lee bien");
   await captura(p, "numeros-320.png");

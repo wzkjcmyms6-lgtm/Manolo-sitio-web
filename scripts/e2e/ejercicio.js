@@ -363,7 +363,7 @@ async function programacion(browser, base, ancho) {
   const sug = await texto(p, `${ej(0)} .gx-estanca ul`);
   ok(/rango de reps a 10–12/.test(sug) && /Prueba una variante: /.test(sug) && /descarga/.test(sug), "con qué hacer: otro rango, una variante o una descarga");
   ok(!(await p.$(`${ej(2)} .gx-estanca`)), "el press militar, que sigue subiendo, no");
-  const kgMancuerna = await p.$$eval(`${ej(1)} .set-kg`, els => els.map(e => Number(e.value)));
+  const kgMancuerna = await p.$$eval(`${ej(1)} .set-kg`, els => els.map(e => Number(e.value.replace(",", "."))));
   ok(kgMancuerna.every(k => k > 0 && k % 2 === 0), `press inclinado con mancuernas: pesos que existen (${kgMancuerna.join(", ")} kg)`);
   await foto(p, `estancado-${ancho}.png`);
   await p.click("#gym-active-discard");

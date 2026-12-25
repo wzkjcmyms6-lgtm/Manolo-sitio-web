@@ -1796,6 +1796,9 @@ body.in-running .topbar-ajustes[data-engranaje="running"] span { width: 20px; he
 .rut-item-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
 .rut-item-nums input { padding: 0 0.4rem; text-align: center; font-variant-numeric: tabular-nums; }
 .rut-item-sel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
+/* Los Kegel no llevan peso (D-189): sin "Peso" ni "Subida de peso". */
+.is-sin-peso .con-peso { display: none; }
+.is-sin-peso .rut-item-nums, .is-sin-peso .imp-item-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .rut-agregar { display: flex; align-items: center; justify-content: center; gap: 0.4rem; width: 100%; min-height: 48px; border-radius: 14px; border: 1px dashed var(--border); background: none; color: var(--accent-2); font: inherit; font-weight: 600; cursor: pointer; }
 .rut-agregar [data-icon] { width: 18px; height: 18px; }
 .rut-error { color: var(--danger); font-size: 0.88rem; margin: 0.6rem 0 0; }

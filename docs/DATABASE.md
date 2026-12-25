@@ -10,7 +10,7 @@ por dueño).
 |---|---|
 | `users/{uid}/habitos/{id}` | `v:2, name, emoji, tipo, freqType, days, timesPerWeek, cadaN, timeOfDay, dificultad, area, minima, despuesDe, vinculo, meta?, unidad?, done[], registros{AAAA-MM-DD:{…, n: nota del día}}, createdAt, inicio, orden, archivado?` |
 | `users/{uid}/meta/*` | `habitos_juego`, `habitos_dias`, `perfil`, `plan_semanal`, `ajustes_ejercicio`, `ejercicios_propios`, `asignaciones_ejercicios`, `perfil_ejercicio`, `rangos_vinculos`, `rangos_snapshot`, finanzas (`presupuestos`, `finanzas_ajustes`, categorías…) |
-| `users/{uid}/entrenamientos/{id}` | gimnasio: `date, name, startedAt, durationMin, exercises[], prs, rutinaId?`; desde 2026-11 (D-093), opcionales: `rpeSesion` (1–10), `exercises[].grupo` ("A"–"Z", superserie) y `exercises[].sets[].rir` (0–4) |
+| `users/{uid}/entrenamientos/{id}` | gimnasio: `date, name, startedAt, durationMin, exercises[], prs, rutinaId?`; desde 2026-11 (D-093), opcionales: `rpeSesion` (1–10), `exercises[].grupo` ("A"–"Z", superserie) y `exercises[].sets[].rir` (0–4). En los Kegel y otros de solo repeticiones (`ejercicios_propios` con `tipo: "reps"`, D-189) las series se guardan con `kg: 0` |
 | `users/{uid}/rutinas/{id}` | rutinas de gimnasio |
 | `users/{uid}/running/{id}` · `bicicleta/{id}` | `date, distance (km), duration (min), notes, rpe?` (manual) |
 | `users/{uid}/finanzas`, `ahorros`, `carteras_movimientos`, `inversiones`, `finanzas_respaldos` | Finanzas / Inversiones |

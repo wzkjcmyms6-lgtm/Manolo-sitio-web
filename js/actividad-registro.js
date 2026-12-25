@@ -161,7 +161,7 @@ function registro(o) {
   $("form").addEventListener("submit", e => {
     e.preventDefault();
     const date = $("date").value;
-    const distance = parseFloat($("distance").value);
+    const distance = Decimal.leer($("distance").value); // con coma o con punto (D-188)
     const duration = parseFloat($("duration").value);
     const notes = $("notes").value.trim();
     const rpe = parseInt($("rpe").value, 10);

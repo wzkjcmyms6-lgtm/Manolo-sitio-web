@@ -204,7 +204,7 @@ function renderHoja() {
             <span class="muscle-ex-name">${escapeHtml(e.nombre)}</span>
             <span class="muscle-ex-role ${e.rol}">${e.rol === "primario" ? "Primario" : "Secundario"}</span>
           </div>
-          <span class="muscle-ex-meta">${fmtNum(e.series, true)} series ef. · ${fmtNum(e.volumen)} kg</span>
+          <span class="muscle-ex-meta">${fmtNum(e.series, true)} series ef.${e.volumen > 0 ? ` · ${fmtNum(e.volumen)} kg` : ""}</span>
         </li>`).join("")
     : `<li class="muscle-ex-empty">Ningún ejercicio trabajó este músculo esta semana.</li>`;
 }

@@ -152,10 +152,16 @@ function opcionesSubida(v) {
   const lista = SUBIDAS.includes(v) ? SUBIDAS : SUBIDAS.concat([v]);
   return lista.map(x => `<option value="${x == null ? "" : x}"${x === v ? " selected" : ""}>${x == null ? "Automática" : `+${String(x).replace(".", ",")} kg`}</option>`).join("");
 }
+// Los Kegel (y los propios de solo repeticiones) no llevan peso (D-189): sus
+// campos de kg se ocultan apenas escribes o eliges el nombre.
+function sinPeso(it) {
+  const nombre = String(it.nombre || "").trim();
+  return EjSinPeso.es(nombre) || EjercicioDatos.estado.propios.some(f => f.tipo === "reps" && (f.id === it.exerciseId || f.nombre === nombre));
+}
 function itemHTML(it, i, total) {
   const n = i + 1;
   return `
-    <fieldset class="rut-item" data-rut-item="${i}">
+    <fieldset class="rut-item${sinPeso(it) ? " is-sin-peso" : ""}" data-rut-item="${i}">
       <legend class="visually-hidden">Ejercicio ${n}</legend>
       <div class="rut-item-top">
         <span class="rut-item-n" aria-hidden="true">${n}</span>
@@ -173,11 +179,11 @@ function itemHTML(it, i, total) {
         <label>Series<input type="number" class="rut-in" data-campo="series" inputmode="numeric" min="1" max="20" value="${it.series}"></label>
         <label>Reps mín<input type="number" class="rut-in" data-campo="repsMin" inputmode="numeric" min="1" max="100" value="${it.repsMin}"></label>
         <label>Reps máx<input type="number" class="rut-in" data-campo="repsMax" inputmode="numeric" min="1" max="100" value="${it.repsMax}"></label>
-        <label>Peso (kg)<input type="number" class="rut-in" data-campo="peso" inputmode="decimal" min="0" step="0.5" value="${it.peso == null ? "" : it.peso}" placeholder="—"></label>
+        <label class="con-peso">Peso (kg)<input type="text" class="rut-in" data-campo="peso" inputmode="decimal" autocomplete="off" data-decimal data-paso="0.5" value="${esc(Decimal.texto(it.peso))}" placeholder="—"></label>
       </div>
       <div class="rut-item-sel">
         <label>Descanso<select class="rut-in" data-campo="descansoSeg">${opcionesDescanso(it.descansoSeg)}</select></label>
-        <label>Subida de peso<select class="rut-in" data-campo="incremento">${opcionesSubida(it.incremento)}</select></label>
+        <label class="con-peso">Subida de peso<select class="rut-in" data-campo="incremento">${opcionesSubida(it.incremento)}</select></label>
         <label>Superserie<select class="rut-in" data-campo="grupo"><option value="">No</option>${["A", "B", "C", "D"].map(l => `<option value="${l}"${it.grupo === l ? " selected" : ""}>${l}</option>`).join("")}</select></label>
       </div>
       <label class="rut-item-notas">Notas<input type="text" class="rut-in" data-campo="notas" maxlength="200" value="${esc(it.notas)}" placeholder="Ej: pausa abajo, agarre cerrado"></label>
@@ -187,10 +193,17 @@ function renderEditor() {
   const cont = $("rut-items");
   cont.innerHTML = editor.items.map((it, i) => itemHTML(it, i, editor.items.length)).join("");
   cont.querySelectorAll(".rut-in-nombre").forEach(input => {
-    const i = Number(input.closest("[data-rut-item]").dataset.rutItem);
+    const fila = input.closest("[data-rut-item]");
+    const i = Number(fila.dataset.rutItem);
+    const elegir = f => {
+      input.value = f.nombre;
+      editor.items[i].nombre = f.nombre;
+      editor.items[i].exerciseId = f.id;
+      fila.classList.toggle("is-sin-peso", f.tipo === "reps" || sinPeso(editor.items[i]));
+    };
     ExercisePicker.adjuntar(input, {
-      alElegir: f => { input.value = f.nombre; editor.items[i].nombre = f.nombre; editor.items[i].exerciseId = f.id; },
-      alCrear: nombre => ExerciseCreator.abrir({ nombre, alGuardar: f => { input.value = f.nombre; editor.items[i].nombre = f.nombre; editor.items[i].exerciseId = f.id; } })
+      alElegir: elegir,
+      alCrear: nombre => ExerciseCreator.abrir({ nombre, alGuardar: elegir })
     });
   });
   renderIcons(cont);
@@ -234,6 +247,7 @@ $("rut-items").addEventListener("input", e => {
     // Si escribe otro nombre a mano, deja de estar ligado a la ficha elegida.
     if (t.value.trim() !== it.nombre) it.exerciseId = null;
     it.nombre = t.value;
+    fila.classList.toggle("is-sin-peso", sinPeso(it));
     return;
   }
   const campo = t.dataset.campo;
@@ -282,7 +296,7 @@ $("rut-form").addEventListener("submit", e => {
   const malo = items.findIndex(it => Number(it.repsMin) > Number(it.repsMax) && it.repsMax !== "");
   if (malo >= 0) { errorEditor(`En «${items[malo].nombre}», las reps mínimas son más que las máximas.`); return; }
   const orden = editor.orden != null ? editor.orden : Math.max(0, ...rutinas.map(r => r.orden || 0)) + 1;
-  const datos = R.aGuardar({ name, orden, items });
+  const datos = R.aGuardar({ name, orden, items: items.map(it => (sinPeso(it) ? Object.assign({}, it, { peso: null, incremento: null }) : it)) });
   const ref = editor.id ? col().doc(editor.id) : col().doc();
   ref.set(datos).catch(err => console.error("Manolo: no se pudo guardar la rutina", err));
   cerrarEditor(true);

@@ -28,7 +28,8 @@ dentro de WebKit (Safari / pantalla de inicio).
   `users/{uid}/habitos`, `meta/habitos_juego`, `meta/habitos_dias`.
 - **Ejercicio** — Feed (`ej-social.js`, `ej-vistas.js`), Entrenamiento
   (`gimnasio.js`, `entreno-series.js`, `rutinas*.js`, `importar-*.js`,
-  `progresion.js`), mapa muscular (`muscle-engine.js`, `body-*.js`), Rangos
+  `progresion.js`; los Kegel sin peso, `ej-sin-peso.js`, D-189), mapa muscular
+  (`muscle-engine.js`, `body-*.js`), Rangos
   (`rangos*.js`), Perfil (`perfil-ejercicio.js`, `ej-vistas.js`). Ver
   `docs/mapa-muscular.md`.
 - **Finanzas / Inversiones** — `js/finanzas/*.js` (app.js ~5.250 líneas),
@@ -68,6 +69,12 @@ con datos nuevos, una pantalla oculta queda pendiente
 (`PintarAlVer(panel, fn)`, `js/pintar-al-ver.js`) y se dibuja justo antes de
 mostrarse. Al agregar una pantalla que se redibuja con cada aviso de
 Firestore, usar `PintarAlVer` (si no, se dibuja escondida al abrir la app).
+
+**Campos con decimales** (D-188): nunca `type="number"` (en el iPhone se come la
+coma: 22,5 queda 225). Van así: `<input type="text" inputmode="decimal"
+autocomplete="off" data-decimal>`; `js/decimal.js` cuida lo que se escribe, y se
+leen con `Decimal.leer()` y se muestran con `Decimal.texto()`. Una prueba
+(`tests/decimal.test.js`) falla si aparece uno de números.
 
 ## Riesgos y deuda técnica relevante
 

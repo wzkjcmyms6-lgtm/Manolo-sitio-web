@@ -3733,3 +3733,51 @@ de ese pago. Al pagar una parte no baja: baja lo que falta; al cubrirlo dice
 del pago anterior, que puede ser un poco más (los intereses no los sabe). Se ve
 en la tarjeta, su detalle, Movimientos, "Atención" y "Mi día". Pruebas:
 `finanzas-tarjetas` +5, E2E `tarjetas-fechas`.
+
+**D-188 (2026-12-25) · Los campos con decimales aceptan la coma, en toda la
+app.** Pedido del dueño: "En ejercicios no me deja poner la coma en los pesos".
+**Causa**: un `<input type="number">` pierde la coma según el idioma y la región
+del teléfono: al escribir "22,5" el campo queda en "225" (reproducido en es-BO,
+es-ES y en-US), y el gimnasio además cortaba el número en la coma. Se podía
+guardar 225 kg sin darse cuenta. **Decisión**: un campo con decimales nunca es
+`type="number"`; es de texto con el teclado de números (`inputmode="decimal"` y
+`data-decimal`) y lo cuida un solo módulo, `js/decimal.js`: solo entran números
+y una coma (o un punto), `Decimal.leer()` los lee igual, `Decimal.texto()` los
+muestra siempre con coma y al salir quedan prolijos ("22," → "22"). Lo que no va
+se frena **antes** de entrar (`beforeinput`), sin cambiar el valor a mano: así
+el cursor no salta y los campos que guardan al salir siguen avisando. Pegar "40.5
+kg" deja 40,5, y las flechas ↑ ↓ de la computadora siguen sumando. **Alcance**:
+se arreglaron todos los que tenían el mismo problema, no solo los pesos del
+entreno: rutinas, importador, ajustes del gimnasio, peso corporal, pesajes,
+minutos de cardio, crear un ejercicio, la distancia al anotar a mano en Running
+y Bicicleta (siguen pidiendo más de 0 y hasta 2 decimales), el valor y la meta
+de los hábitos, y el RE-IVA y el gasto hormiga de Finanzas. Los enteros (reps,
+series, segundos) siguen siendo de números. **Para que no vuelva**:
+`tests/decimal.test.js` revisa todo el código y falla si algún campo con
+decimales es `type="number"`. **Alternativas**: cambiar el idioma de la página o
+`step="any"` (no lo arreglan: manda el teléfono) o leer la coma recién al
+guardar (el campo ya la perdió). Pruebas: `decimal` 9, E2E `coma-kegel`.
+
+**D-189 (2026-12-25) · Los Kegel no llevan peso.** Mismo pedido: "y siempre que
+sea kegel no hay peso". Kegel no está en la base: es un ejercicio propio o un
+nombre escrito a mano, y por defecto se anotaba con KG. (1) **Un tipo nuevo,
+`"reps"`** (solo repeticiones), que recorre todo: en el entreno solo la columna
+REPS, "Anterior" y ✓ en reps, sin lastre, discos, calentamiento ni RIR; la
+progresión suma reps y en el tope del rango se queda ("Si te queda fácil, sube
+las reps en la rutina"), nunca "Sube a 2,5 kg"; volumen 0 y sin 1RM ni récords en
+kg, pero sus series cuentan en el mapa y en el volumen semanal; su ficha muestra
+"Más reps" y las reps por sesión. (2) **Se reconoce por el nombre**
+(`js/ej-sin-peso.js`: Kegel, kegels, Kégel, Keguel…, y "suelo" o "piso
+pélvico"), dé igual cómo se creó. Si se creó en segundos (isométrico) o minutos,
+que tampoco llevan peso, queda así. (3) **Donde se pone peso**: en el editor de
+rutinas y al importar, "Peso" y "Subida de peso" se van apenas dice Kegel; al
+crear el ejercicio, el tipo ya viene en "Solo reps" y no deja elegir los que
+llevan peso ("Solo reps" también sirve para otros propios). (4) **Lo de antes**:
+los kg que ya tuviera guardados un Kegel **no se borran**: se leen sin peso
+(historial, ficha, récords, Feed) y el respaldo guarda lo original
+(`estado.gimnasioCrudo`); solo si edita ese entreno o esa rutina se guarda sin
+peso. Un entreno a medias sigue donde estaba, ya sin kg. **Alternativas**:
+ocultar la columna solo en el entreno (el peso seguía en la rutina, la
+sugerencia y el historial) o agregar Kegel a la base (se repetía con el suyo, y
+el piso pélvico no es uno de los 22 músculos del mapa). Pruebas: `ej-sin-peso` 7
+y una por módulo, E2E `coma-kegel`.

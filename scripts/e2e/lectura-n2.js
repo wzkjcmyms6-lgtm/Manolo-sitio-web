@@ -677,11 +677,17 @@ async function librosSesion(browser, base, ancho, captura) {
   await p.click('.lib-hoja-sesion [data-lses="pausa"]');
   await p.waitForTimeout(150);
   ok(await p.evaluate(() => window.__wlr) >= 1, "en pausa suelta la pantalla");
+  // El reloj de la prueba también corre de verdad: con la máquina ocupada se
+  // pasa un segundo o dos entre un paso y otro.
+  const enSeg = t => { const [m, s] = t.split(":").map(Number); return m * 60 + s; };
+  const pasaron = (t, desde, n) => { const de = enSeg(t) - enSeg(desde) - n; return de >= 0 && de <= 4; };
+  const enPausa = await reloj();
   await avanzar(10 * 60000);
-  ok((await reloj()) === "12:34" && /en pausa/.test(await txt(p, ".lses-desde")), "en pausa no cuenta");
+  ok(pasaron(enPausa, "12:34", 0) && (await reloj()) === enPausa && /en pausa/.test(await txt(p, ".lses-desde")), `en pausa no cuenta (${enPausa})`);
   await p.click('.lib-hoja-sesion [data-lses="seguir"]');
   await avanzar(28 * 60000 + 26000);
-  ok((await reloj()) === "41:00", `y al seguir vuelve a contar (${await reloj()})`);
+  const sigue = await reloj();
+  ok(pasaron(sigue, enPausa, 28 * 60 + 26), `y al seguir vuelve a contar (${sigue})`);
   await p.click(".lib-hoja-sesion .budget-sheet-close");
   await p.waitForTimeout(350);
   ok(/41:0\d/.test(await txt(p, '#lib-leyendo .lses-corre')), "cerrada la hoja, «Sigue leyendo» muestra el reloj corriendo");

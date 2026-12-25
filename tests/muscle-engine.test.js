@@ -159,3 +159,12 @@ test("las 22 regiones se agrupan en 6 grupos", () => {
   E.MUSCULOS.forEach(m => { porGrupo[m.grupo] = (porGrupo[m.grupo] || 0) + 1; });
   assert.deepEqual(porGrupo, { pecho: 3, espalda: 5, hombros: 3, brazos: 3, core: 2, piernas: 6 });
 });
+
+test("solo repeticiones (Kegel, D-189): cuentan sus series, sin volumen", () => {
+  const kegel = { id: "k", nombre: "Kegel", tipo: "reps", primarios: ["abdominales"], secundarios: [] };
+  assert.ok(E.TIPOS.includes("reps"));
+  assert.deepEqual(E.cargaEjercicio({ ejercicio: kegel, series: [{ kg: 10, reps: 15 }, { kg: 0, reps: 15 }, { kg: 0, reps: 8, calentamiento: true }] }), { volumen: 0, series: 2 });
+  const m = E.calcularMusculos([{ fecha: "2026-12-25", ejercicio: kegel, series: [{ kg: 0, reps: 15 }, { kg: 0, reps: 15 }] }]);
+  assert.equal(m.abdominales.series, 2);
+  assert.equal(m.abdominales.volumen, 0);
+});

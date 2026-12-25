@@ -143,7 +143,7 @@ function render() {
           const f = EjercicioDatos.resolver(it.nombre);
           const base = !f ? `<small class="imp-aviso-base">No está en la base de ejercicios (igual se guarda)</small>`
             : ExerciseSearch.clave(f.nombre) !== ExerciseSearch.clave(it.nombre) ? `<small>En la base: ${esc(f.nombre)}</small>` : "";
-          return `<li class="imp-item${it.avisos.length ? " con-aviso" : ""}" data-imp-i="${ii}">
+          return `<li class="imp-item${it.avisos.length ? " con-aviso" : ""}${EjSinPeso.es(it.nombre) ? " is-sin-peso" : ""}" data-imp-i="${ii}">
             <div class="imp-item-top">
               <input type="text" data-imp-campo="nombre" value="${esc(it.nombre)}" maxlength="80" aria-label="Ejercicio">
               <button type="button" class="imp-quitar" data-imp-quitar aria-label="Quitar ${esc(it.nombre)}"><span data-icon="close"></span></button>
@@ -152,7 +152,7 @@ function render() {
             <div class="imp-item-nums">
               <label>Series<input type="number" data-imp-campo="series" inputmode="numeric" min="1" max="20" value="${it.series}"></label>
               <label>Reps<input type="text" data-imp-campo="repsTxt" inputmode="numeric" value="${esc(it.repsTxt)}"></label>
-              <label>Peso<input type="number" data-imp-campo="peso" inputmode="decimal" step="0.5" value="${it.peso == null ? "" : it.peso}" placeholder="—"></label>
+              <label class="con-peso">Peso<input type="text" data-imp-campo="peso" inputmode="decimal" autocomplete="off" data-decimal data-paso="0.5" value="${esc(Decimal.texto(it.peso))}" placeholder="—"></label>
               <label>Desc. (s)<input type="number" data-imp-campo="descansoSeg" inputmode="numeric" min="0" max="900" value="${it.descansoSeg}"></label>
             </div>
             ${it.notas ? `<small>Notas: ${esc(it.notas)}</small>` : ""}
@@ -229,6 +229,7 @@ $("imp-hoja").addEventListener("input", e => {
   const campo = e.target.dataset.impCampo;
   const itEl = e.target.closest("[data-imp-i]");
   if (campo && itEl) g.items[Number(itEl.dataset.impI)][campo] = e.target.value;
+  if (campo === "nombre" && itEl) itEl.classList.toggle("is-sin-peso", EjSinPeso.es(e.target.value)); // un Kegel no lleva peso (D-189)
 });
 $("imp-hoja").addEventListener("change", e => {
   if (!estado || estado.paso !== "vista") return;

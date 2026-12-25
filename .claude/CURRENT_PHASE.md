@@ -1,5 +1,15 @@
 # Fase actual
 
+## Ejercicios: la coma en los pesos y los Kegel sin peso (pedido del dueño, 2026-12-25)
+"En ejercicios no me deja poner la coma en los pesos y siempre que sea kegel no
+hay peso".
+
+| Qué | Estado |
+|---|---|
+| La coma en los pesos (22,5), y en todos los campos con decimales de la app | ✅ (D-188, `js/decimal.js`) |
+| Los Kegel: solo repeticiones en el entreno, las rutinas, las sugerencias, el historial y los récords | ✅ (D-189, `js/ej-sin-peso.js`) |
+| Que lo pruebe el dueño | ⏳ lista "La coma y los Kegel" de `docs/TESTING.md` |
+
 ## Tarjetas: la fecha de cada pago recurrente y el mínimo (pedido del dueño, 2026-12-24)
 "En la parte de finanzas, en tarjeta de créditos, al momento de anotar los pagos
 recurrentes déjame ponerle las fechas en las cuales se debita, para que igual

@@ -7,6 +7,8 @@
 // vez que algo cambia en Firestore recalcula y avisa a quien escuche con
 // EjercicioDatos.onCambio(cb). Firestore avisa al instante también de lo
 // que se guarda sin conexión, así que el mapa reacciona sin recargar.
+// Los Kegel salen de aquí sin peso (js/ej-sin-peso.js, D-189): sus fichas con
+// tipo "reps" y sus series sin kg. Lo guardado queda igual en gimnasioCrudo.
 (function () {
 
 const RUTA_BASE = "data/ejercicios.json?v=202611051300";
@@ -17,6 +19,7 @@ const estado = {
   // del aviso "Nuevos rangos". snapshotRangos = undefined hasta que se lea.
   perfil: {}, rangosVinculos: {}, snapshotRangos: undefined,
   registros: { gimnasio: [], running: [], bicicleta: [] },
+  gimnasioCrudo: [], // tal como está en Firestore (para el respaldo)
   // true cuando llegó una lectura confirmada por el servidor (no del caché)
   cargado: { base: false, gimnasio: false, running: false, bicicleta: false, ajustes: false },
   indice: null, datos: null, version: 0,
@@ -57,10 +60,10 @@ function cargarRutinasListas() {
 
 function resolver(nombre, id) {
   const porId = ficha(id);
-  if (porId) return porId;
+  if (porId) return EjSinPeso.ficha(porId, nombre);
   if (!estado.indice || !nombre) return null;
   const k = ExerciseSearch.clave(nombre);
-  if (!cacheResolver.has(k)) cacheResolver.set(k, ExerciseSearch.resolver(estado.indice, nombre, { asignaciones: estado.asignaciones }));
+  if (!cacheResolver.has(k)) cacheResolver.set(k, EjSinPeso.ficha(ExerciseSearch.resolver(estado.indice, nombre, { asignaciones: estado.asignaciones }), nombre));
   return cacheResolver.get(k);
 }
 
@@ -116,7 +119,8 @@ onAuthReady(() => {
     .catch(err => console.error("No se pudo cargar la base de ejercicios", err));
 
   coleccion("entrenamientos").onSnapshot(CON_METADATOS, snap => {
-    estado.registros.gimnasio = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    estado.gimnasioCrudo = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    estado.registros.gimnasio = estado.gimnasioCrudo.map(EjSinPeso.entreno);
     if (delServidor(snap)) estado.cargado.gimnasio = true;
     avisar();
   });
@@ -137,7 +141,7 @@ onAuthReady(() => {
   });
   meta("ejercicios_propios").onSnapshot(doc => {
     const d = (doc.exists && doc.data()) || {};
-    estado.propios = Object.keys(d).map(id => Object.assign({}, d[id], { id }));
+    estado.propios = Object.keys(d).map(id => EjSinPeso.ficha(Object.assign({}, d[id], { id })));
     reconstruirIndice();
     avisar();
   });

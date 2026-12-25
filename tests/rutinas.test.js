@@ -40,3 +40,13 @@ test("orden, textos, copia y rutina del día", () => {
   assert.equal(R.rutinaDelDia({ dias: { "4": "a" } }, rs, "2026-10-01").id, "a");
   assert.equal(R.rutinaDelDia({ dias: { "4": "zzz" } }, rs, "2026-10-01"), null);
 });
+
+test("un Kegel nunca lleva peso ni subida de peso (D-189)", () => {
+  const k = R.item({ nombre: "Kegel", series: 3, repsMin: 10, repsMax: 15, peso: "12,5", incremento: 2.5 });
+  assert.equal(k.peso, null);
+  assert.equal(k.incremento, null);
+  assert.equal(R.resumenItem(k), "3 × 10-15 · descanso 1:30 min");
+  // Las rutinas guardadas de antes también se leen sin peso; el resto igual.
+  const d = R.normalizar({ id: "r", name: "Casa", items: [{ nombre: "Kegel rápido", peso: 5 }, { nombre: "Curl", peso: "12,5" }] });
+  assert.deepEqual(d.items.map(i => i.peso), [null, 12.5]);
+});

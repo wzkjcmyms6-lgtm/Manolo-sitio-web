@@ -218,7 +218,7 @@ function renderTop(fa, cfg) {
     ? top.map(t => {
         const detalle = t.tipo === "cardio"
           ? `${fmtMin(t.minutos)} · ${t.veces} ${t.veces === 1 ? "sesión" : "sesiones"}`
-          : `${fmtNum(t.series, true)} series · ${fmtNum(t.volumen)} kg`;
+          : `${fmtNum(t.series, true)} series${t.volumen > 0 ? ` · ${fmtNum(t.volumen)} kg` : ""}`;
         return `<li><span class="n">${escapeHtml(t.nombre)}</span><span class="m">${detalle}</span></li>`;
       }).join("")
     : `<li class="vacio">Todavía no hay ejercicios esta semana.</li>`;

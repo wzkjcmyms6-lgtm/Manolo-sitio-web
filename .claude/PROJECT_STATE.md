@@ -1,7 +1,15 @@
 # Estado del proyecto
 
-Actualizado: 2026-12-24 (tarjetas: la fecha de cada pago recurrente y el mínimo
-para vigentar, D-186 y D-187).
+Actualizado: 2026-12-25 (ejercicios: la coma en los pesos y los Kegel sin peso,
+D-188 y D-189).
+
+- **La coma y los Kegel (2026-12-25)**: los pesos se escriben "22,5": el campo de
+  números del teléfono se comía la coma (quedaba 225), así que ahora ningún
+  campo con decimales es `type="number"` en toda la app (`js/decimal.js`; una
+  prueba lo vigila). Los **Kegel** se anotan solo con repeticiones (tipo `reps`,
+  por el nombre: `js/ej-sin-peso.js`): sin KG en el entreno ni en la rutina, sin
+  "Sube a 2,5 kg", sin volumen ni récords en kg; lo que ya tenía guardado no se
+  toca, solo se muestra sin peso. (D-188, D-189). Falta que el dueño lo pruebe.
 
 - **Tarjetas: la fecha y el mínimo (2026-12-24)**: cada seguro y el
   mantenimiento tienen el día en que se debitan y ese día se anotan solos, una

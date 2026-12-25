@@ -77,3 +77,16 @@ test("escala del gráfico: tope redondo con 3 o 4 líneas", () => {
   assert.deepEqual(S.escalaY(0, "volumen"), { paso: 250, tope: 1000 });
   assert.deepEqual(S.escalaY(0, "duracion"), { paso: 15, tope: 60 });
 });
+
+test("los Kegel salen sin peso: en tu historial, en el Feed y en los récords (D-189)", () => {
+  const w = { date: "2026-12-20", name: "Casa", durationMin: 20, exercises: [{ name: "Kegel", sets: [{ kg: 10, reps: 12 }, { kg: 5, reps: 20 }] }, { name: "Curl", sets: [{ kg: 12.5, reps: 10 }] }] };
+  const r = S.resumen(w, 125);
+  assert.deepEqual(r.ejercicios[0].mejor, { kg: 0, reps: 20, seg: 0 });
+  assert.deepEqual(r.ejercicios[1].mejor, { kg: 12.5, reps: 10, seg: 0 });
+  assert.equal(r.series, 3);
+  // Una publicación vieja que se guardó con kg.
+  const post = { fecha: "2026-12-20", rutina: "Casa", duracionMin: 20, volumen: 0, ejercicios: [{ nombre: "Kegel", sets: [{ kg: 10, reps: 12 }] }] };
+  assert.deepEqual(S.comoEntreno(post).exercises[0].sets, [{ kg: 0, reps: 12 }]);
+  assert.equal(S.records([post]).ejercicios[0].kg, 0);
+  assert.equal(post.ejercicios[0].sets[0].kg, 10, "la publicación no cambia");
+});

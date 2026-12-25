@@ -126,3 +126,8 @@ test("un entreno libre como rutina nueva", () => {
   assert.deepEqual(g.exercises, ["Sentadilla", "Zancadas", "Bicicleta"]);
   assert.equal(g.v, 2);
 });
+
+test("un Kegel del entreno pasa a la rutina sin peso (D-189)", () => {
+  const it = D.itemDe({ name: "Kegel", exerciseId: "propio-kegel", sets: [{ kg: 0, reps: 15 }, { kg: 10, reps: 12 }] });
+  assert.deepEqual([it.series, it.repsMin, it.repsMax, it.peso], [2, 12, 15, null]);
+});

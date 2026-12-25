@@ -2,11 +2,12 @@
 // Firebase: recibe los entrenamientos tal como se guardan
 // ({ date, name, durationMin, startedAt, exercises: [{ name, sets: [{kg, reps, seg, calentamiento}] }] })
 // y devuelve números listos para dibujar. El volumen lo calcula quien llama
-// (gimnasio.js usa las mismas fórmulas que el mapa y el radar).
+// (gimnasio.js usa las mismas fórmulas que el mapa y el radar). Los Kegel
+// salen siempre sin peso (js/ej-sin-peso.js, D-189), también los del Feed.
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.EjSesiones = factory();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./ej-sin-peso.js"));
+  else root.EjSesiones = factory(root.EjSinPeso);
+})(typeof self !== "undefined" ? self : this, function (SP) {
 "use strict";
 
 const DIA_MS = 86400000;
@@ -31,7 +32,7 @@ function seriesEfectivas(ex) {
 // Resumen de una sesión: series, reps y la mejor serie de cada ejercicio.
 function resumen(w, volumen) {
   let series = 0, reps = 0;
-  const ejercicios = (w.exercises || []).map(ex => {
+  const ejercicios = (w.exercises || []).map(SP.ejercicio).map(ex => {
     const ef = seriesEfectivas(ex);
     series += ef.length;
     reps += ef.reduce((s, x) => s + num(x.reps), 0);
@@ -143,7 +144,7 @@ function escalaY(max, metrica) {
 function comoEntreno(p) {
   return {
     date: p.fecha, name: p.rutina, durationMin: p.duracionMin,
-    exercises: (p.ejercicios || []).map(e => ({ name: e.nombre, sets: e.sets || [], minutos: e.minutos }))
+    exercises: (p.ejercicios || []).map(e => SP.ejercicio({ name: e.nombre, sets: e.sets || [], minutos: e.minutos }))
   };
 }
 function resumenPost(p) {
@@ -163,7 +164,7 @@ function records(posts) {
     if (r.volumen > 0) mayorVolumen = gana(mayorVolumen, r.volumen, p);
     if (r.reps > 0) masReps = gana(masReps, r.reps, p);
     if (r.duracionMin > 0) masLarga = gana(masLarga, r.duracionMin, p);
-    (p.ejercicios || []).forEach(e => {
+    (p.ejercicios || []).map(SP.ejercicio).forEach(e => {
       const k = String(e.nombre || "").trim().toLowerCase();
       if (!k) return;
       const x = porEj[k] || (porEj[k] = { nombre: e.nombre, kg: 0, reps: 0, fecha: null, veces: 0 });

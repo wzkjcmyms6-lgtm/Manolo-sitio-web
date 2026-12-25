@@ -1,6 +1,24 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-25 (Ejercicios: la coma en los pesos, D-188, y los Kegel sin peso,
+  D-189): `npm test` → **1031** (`decimal` 9: leer y mostrar con coma, ida y
+  vuelta, lo pegado, lo que queda al salir, y que en todo el código **ningún
+  campo con decimales sea `type="number"`**; `ej-sin-peso` 7: cómo se reconoce un
+  Kegel, que ninguno de los ejercicios de la base se confunda con uno, y que lo
+  guardado no cambie; y una por módulo: series, progresión, el porqué, historial,
+  motor muscular, sesiones y Feed, rutinas, rutina desde un entreno). E2E
+  `coma-kegel` **134** (nueva, en 4 partes que corren a la vez: `PARTE=coma`,
+  `campos`, `kegel`, `rutinas`): escribe tecla por tecla con el teléfono en
+  es-BO y en en-US, pega "40.5 kg", corrige en el medio, cierra la app a mitad
+  del entreno y guarda; los demás campos de la app; el Kegel creado con peso, con
+  peso corporal, en segundos y escrito a mano, en el entreno, el historial, la
+  ficha, editar, crear, el editor de rutinas, importar, un entreno a medias y el
+  Feed, y que Rangos avise de un peso mal anotado. Las 68 suites en verde (5.587
+  comprobaciones). Con la máquina ocupada fallaron cinco, ninguna de Ejercicio,
+  y solas pasan: el cronómetro de `lectura` ahora admite que pasen unos
+  segundos, y `ropa-corte` y `ropa-numeros` vuelven a leer si la pantalla
+  todavía no tiene estilos.
 - 2026-12-24 (Tarjetas: la fecha de cada pago recurrente, D-186, y el mínimo
   para vigentar, D-187): `npm test` → **1007** (`finanzas-tarjetas` +13: una
   fecha por pago con cualquier día, corte y mes corto —360 combinaciones por 27
@@ -950,7 +968,8 @@ for f in fase1 regresion hojas sw-instala emojis scalping inversiones tarjetas m
   biblia-marcar biblia-audio rr-editor rutina-entreno tema-claro libros-n3 bici resumenes \
   ropa ropa-insp ropa-outfits ropa-compras ropa-numeros ropa-final ropa-corte ropa-armar \
   ropa-opinion ropa-estilista ropa-conectar ropa-favoritos ropa-ideas perfumes wrapped buscar velocidad \
-  categorias-emojis ropa-foto ropa-puesto ropa-nombres ropa-personas ropa-catalogo; do node scripts/e2e/$f.js || break; done
+  categorias-emojis ropa-foto ropa-puesto ropa-nombres ropa-personas ropa-catalogo \
+  tarjetas-fechas coma-kegel; do node scripts/e2e/$f.js || break; done
 (cd puente && npm install && npm run prueba)   # el Worker del puente de Ropa
 ```
 Cada script termina con "Todo bien" (código 0) o con la cantidad de fallos.
@@ -1035,6 +1054,15 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
+
+**La coma y los Kegel (2026-12-25, D-188, D-189)**
+- [ ] Ejercicio › Entrenamiento, empieza una rutina y toca un KG: escribe 22,5.
+  ¿Se ve la coma? Marca ✓: ¿arriba el volumen cuenta bien (22,5 × reps)?
+- [ ] En la misma rutina (menú ⋯ › Editar), "Peso (kg)": ¿también deja la coma?
+- [ ] Empieza la rutina donde tienes tu Kegel: ¿sale solo la columna REPS, sin
+  KG? ¿Y en "Editar" no pide peso?
+- [ ] Ejercicio › Perfil, abre un entreno de antes que tenga Kegel: ¿dice solo
+  las reps?
 
 **Tarjetas: la fecha y el mínimo (2026-12-24, D-186, D-187)**
 - [ ] Finanzas › Tarjetas de crédito: abajo de tu tarjeta, "Pagos recurrentes"

@@ -36,7 +36,7 @@ const kg = n => `${String(Math.round(num(n) * 10) / 10).replace(".", ",")} kg`;
 const nombreMusculo = id => (MuscleEngine.MUSCULO_POR_ID[id] || {}).nombre || id;
 const equipoTexto = f => (window.ExerciseSearch && ExerciseSearch.EQUIPOS[f.equipo] || {}).nombre || "";
 const MECANICA = { c: "Compuesto", a: "Aislamiento" };
-const TIPO = { carga: "Con peso", peso_corporal: "Peso corporal", cardio: "Cardio", isometrico: "Isométrico" };
+const TIPO = { carga: "Con peso", peso_corporal: "Peso corporal", reps: "Solo reps", cardio: "Cardio", isometrico: "Isométrico" };
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const fechaCorta = iso => `${Number(iso.slice(8, 10))} ${MESES[Number(iso.slice(5, 7)) - 1]}`;
 function hoyIso() {
@@ -180,6 +180,7 @@ function seccionHistorial(f, lista) {
   return `${estHtml}<div class="ejf-kpis">${kpis.slice(0, 4).map(([t, v, s]) => `<div class="ejf-kpi"><span>${esc(t)}</span><b>${esc(v)}</b>${s ? `<small>${esc(s)}</small>` : ""}</div>`).join("")}</div>
     ${f.tipo === "isometrico" ? grafico(lista, "maxSeg", "Mejor tiempo por sesión (s)", v => `${v} s`)
       : f.tipo === "cardio" ? grafico(lista, "minutos", "Minutos por sesión", v => `${v} min`)
+      : f.tipo === "reps" ? grafico(lista, "reps", "Reps por sesión", v => `${v} reps`)
       : grafico(lista, "e1rm", "1RM estimado por sesión (kg)", kg) + (conPeso ? grafico(lista, "volumen", "Volumen por sesión (kg)", kg) : "")}
     <h4 class="ejf-sub">Últimas sesiones</h4>
     <ul class="ejf-sesiones">${ultimas.map(s => `<li><span>${esc(fechaCorta(s.fecha))}</span><span>${esc(lineaSesion(s, f))}</span>${s.volumen > 0 && f.tipo !== "cardio" ? `<small>${esc(kg(s.volumen))}</small>` : "<small></small>"}</li>`).join("")}</ul>`;

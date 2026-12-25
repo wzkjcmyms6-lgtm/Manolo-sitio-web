@@ -21,6 +21,8 @@
 //   por semana.
 // - opciones.descarga: semana de descarga → ~40 % menos series y ~10 %
 //   menos peso.
+// Con opciones.tipo "reps" (solo repeticiones: los Kegel, D-189) nunca habla de
+// peso: suma reps hasta el tope del rango y ahí se queda.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.EjProgresion = factory();
@@ -84,6 +86,7 @@ function tendencia(veces) {
 function sugerir(item, historial, mismo, opciones) {
   const op = opciones || {};
   if (op.tipo === "cardio" || op.tipo === "isometrico") return null;
+  const soloReps = op.tipo === "reps";
   const todas = [];
   for (const w of historial || []) {
     const ex = (w.exercises || []).find(mismo);
@@ -102,13 +105,14 @@ function sugerir(item, historial, mismo, opciones) {
   const { repsMin, repsMax } = item;
   const nSeries = Math.max(1, num(item.series) || 1);
   const ultima = veces[0];
-  const pesoDe = v => Math.max(...v.series.map(s => num(s.kg)));
+  const pesoDe = v => (soloReps ? 0 : Math.max(...v.series.map(s => num(s.kg))));
   const kg = pesoDe(ultima);
   const inferior = op.inferior != null ? op.inferior : esTrenInferior(op.ficha);
   const subida = num(item.incremento) > 0 ? num(item.incremento) : (inferior ? 5 : 2.5);
   const repsUlt = ultima.series.map(s => num(s.reps));
   const rir = rirMedio(ultima.series);
   const base = { fecha: ultima.fecha, kgAnterior: kg, repsAnteriores: repsUlt, rirAnterior: rir, tendencia: tend };
+  if (soloReps) base.soloReps = true;
 
   // Semana de descarga: menos series (~40 %) y algo menos de peso (~10 %).
   if (op.descarga) {
@@ -118,7 +122,7 @@ function sugerir(item, historial, mismo, opciones) {
     return Object.assign(base, {
       tipo: "descarga", kg: nuevo, reps: Array(nDesc).fill(repsMin),
       texto: kg > 0 ? `Descarga: ${kgTxt(nuevo)}` : "Descarga: menos series",
-      motivo: "Semana de descarga: menos series y algo menos de peso para recuperarte."
+      motivo: `Semana de descarga: menos series${soloReps ? "" : " y algo menos de peso"} para recuperarte.`
     });
   }
 
@@ -135,8 +139,15 @@ function sugerir(item, historial, mismo, opciones) {
   }
 
   // Subir: todas las series (al menos las de la rutina) en el tope.
-  const trabajoConPeso = ultima.series.filter(s => num(s.kg) === kg);
+  const trabajoConPeso = ultima.series.filter(s => soloReps || num(s.kg) === kg);
   const todasAlTope = trabajoConPeso.length >= nSeries && trabajoConPeso.every(s => num(s.reps) >= repsMax);
+  if (todasAlTope && soloReps) {
+    return Object.assign(base, {
+      tipo: "repetir", kg: 0, reps: Array(nSeries).fill(repsMax), masReps: 0, nota: "",
+      texto: `Otra vez ${repsMax} reps por serie`,
+      motivo: `La última vez llegaste a ${repsMax} en todas. Si te queda fácil, sube las reps en la rutina.`
+    });
+  }
   if (todasAlTope) {
     // Te sobraban reps (RIR ≥ 3): sube el doble.
     const sobraban = rir != null && rir >= 3 && !(num(item.incremento) > 0);

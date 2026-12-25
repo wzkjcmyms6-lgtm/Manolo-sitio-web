@@ -52,3 +52,27 @@ test("tren inferior según músculos; cardio, isométrico y asistidas no sugiere
   assert.equal(P.sugerir(item, [], mismo, { tipo: "cardio" }), null);
   assert.equal(P.sugerir(item, [w("2026-09-30", [{ asistencia: 20, reps: 8 }])], mismo, {}), null);
 });
+
+test("solo repeticiones (Kegel, D-189): suma reps y en el tope se queda; nunca habla de peso", () => {
+  const reps = (...rs) => rs.map(r => s(0, r));
+  const sug = (h, op) => P.sugerir(item, h, mismo, Object.assign({ tipo: "reps" }, op));
+  const mas = sug([w("2026-09-30", reps(10, 10, 9))]);
+  assert.equal(mas.tipo, "repetir");
+  assert.equal(mas.kg, 0);
+  assert.deepEqual(mas.reps, [11, 11, 10]);
+  // Todas en el tope: con peso diría «Sube a…»; aquí se repite.
+  const tope = sug([w("2026-09-30", reps(12, 12, 12))]);
+  assert.equal(tope.tipo, "repetir");
+  assert.equal(tope.masReps, 0);
+  assert.deepEqual(tope.reps, [12, 12, 12]);
+  // Bajo el mínimo dos veces: no hay peso que bajar.
+  assert.equal(sug([w("2026-09-30", reps(6, 6, 6)), w("2026-09-28", reps(6, 5, 5))]).tipo, "repetir");
+  // Semana de descarga: menos series y ya.
+  const desc = sug([w("2026-09-30", reps(12, 12, 12))], { descarga: true });
+  assert.equal(desc.tipo, "descarga");
+  assert.equal(desc.reps.length, 2);
+  // Aunque en el historial hubiera kg.
+  const conKg = sug([w("2026-09-30", [s(10, 12), s(10, 12), s(5, 12)])]);
+  assert.equal(conKg.kg, 0);
+  [mas, tope, desc, conKg].forEach(g => assert.doesNotMatch(`${g.texto} ${g.motivo}`, /kg|peso/i));
+});

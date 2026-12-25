@@ -5545,14 +5545,14 @@ function renderAjustes() {
       <label class="fin-aj-fila fin-aj-campo"><span><span class="fin-aj-t">Día de pago de la tarjeta</span><span class="fin-aj-sub">${tarjetasCache.length ? "Para las tarjetas sin día propio" : "En meses más cortos, el último día"}</span></span>
         <select id="fin-aj-dia-pago" aria-label="Día de pago de la tarjeta">${dias.map(d => `<option value="${d}"${d === diaPagoTarjeta() ? " selected" : ""}>${d}</option>`).join("")}</select></label>
       <label class="fin-aj-fila fin-aj-campo"><span><span class="fin-aj-t">Reintegro RE-IVA</span><span class="fin-aj-sub">Porcentaje estimado de tus compras con factura</span></span>
-        <span class="fin-aj-pct"><input type="number" id="fin-aj-reiva" inputmode="decimal" min="0" max="100" step="0.5" value="${(reivaTasa() * 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}" aria-label="Porcentaje de reintegro RE-IVA"><span>%</span></span></label>
+        <span class="fin-aj-pct"><input type="text" id="fin-aj-reiva" inputmode="decimal" autocomplete="off" data-decimal data-paso="0.5" value="${Decimal.texto(reivaTasa() * 100)}" aria-label="Porcentaje de reintegro RE-IVA"><span>%</span></span></label>
     </section>
     <section class="fin-aj-bloque">
       <h2>Análisis</h2>
       <label class="fin-aj-fila fin-aj-campo"><span><span class="fin-aj-t">Horas de trabajo al mes</span><span class="fin-aj-sub">Para ver tus gastos en horas de trabajo</span></span>
         <span class="fin-aj-pct"><input type="number" id="fin-aj-horas" inputmode="numeric" min="1" max="744" step="1" value="${horasMes()}" aria-label="Horas de trabajo al mes"><span>h</span></span></label>
       <label class="fin-aj-fila fin-aj-campo"><span><span class="fin-aj-t">Gasto hormiga</span><span class="fin-aj-sub">Gastos pequeños de hasta este monto</span></span>
-        <span class="fin-aj-pct"><span>Bs</span><input type="number" id="fin-aj-hormiga" inputmode="decimal" min="1" step="1" value="${FD.aBs(umbralHormigaCent()).toLocaleString("en-US", { maximumFractionDigits: 2 })}" aria-label="Límite de gasto hormiga en bolivianos"></span></label>
+        <span class="fin-aj-pct"><span>Bs</span><input type="text" id="fin-aj-hormiga" inputmode="decimal" autocomplete="off" data-decimal value="${Decimal.texto(FD.aBs(umbralHormigaCent()))}" aria-label="Límite de gasto hormiga en bolivianos"></span></label>
     </section>
     <section class="fin-aj-bloque">
       <h2>Copias de seguridad</h2>
@@ -5794,12 +5794,12 @@ document.getElementById("fin-ajustes").addEventListener("change", e => {
   if (e.target.id === "fin-aj-hormiga") {
     const v = Number(String(e.target.value).replace(",", "."));
     if (Number.isFinite(v) && v > 0) guardarAjustes({ umbralHormiga: FD.aBs(FD.aCentavos(v)) });
-    else { e.target.value = String(FD.aBs(umbralHormigaCent())); avisoFin("Escribe un monto mayor que cero."); }
+    else { e.target.value = Decimal.texto(FD.aBs(umbralHormigaCent())); avisoFin("Escribe un monto mayor que cero."); }
   }
   if (e.target.id === "fin-aj-reiva") {
     const v = Number(String(e.target.value).replace(",", "."));
     if (Number.isFinite(v) && v >= 0 && v <= 100) guardarAjustes({ reivaPct: v });
-    else { e.target.value = String(reivaTasa() * 100); avisoFin("Escribe un porcentaje entre 0 y 100."); }
+    else { e.target.value = Decimal.texto(reivaTasa() * 100); avisoFin("Escribe un porcentaje entre 0 y 100."); }
   }
 });
 

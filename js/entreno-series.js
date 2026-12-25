@@ -2,7 +2,8 @@
 // Lo que necesita el registro estilo apps de gimnasio: la columna
 // "Anterior" (lo que hiciste la última vez), completar una serie al
 // marcarla con ✓, contar lo hecho y decidir qué se guarda al terminar.
-// No toca el DOM: se prueba en tests/entreno-series.test.js.
+// Con tipo "reps" (solo repeticiones: los Kegel, D-189) no hay kg en ningún
+// paso. No toca el DOM: se prueba en tests/entreno-series.test.js.
 (function (root) {
 
 function num(v) {
@@ -47,6 +48,7 @@ function textoAnterior(s, tipo) {
   if (tipo === "isometrico") return num(s.seg) > 0 ? `${num(s.seg)} s` : "—";
   const reps = num(s.reps);
   if (!reps) return "—";
+  if (tipo === "reps") return `${reps} reps`;
   if (num(s.asistencia) > 0) return `−${decimal(s.asistencia)}kg × ${reps}`;
   const kg = num(s.kg);
   if (tipo === "peso_corporal") return kg > 0 ? `+${decimal(kg)}kg × ${reps}` : `${reps} reps`;
@@ -59,6 +61,7 @@ function valoresAnterior(s, tipo, asistencia) {
   if (!s) return null;
   if (tipo === "isometrico") return num(s.seg) > 0 ? { seg: num(s.seg) } : null;
   if (!(num(s.reps) > 0)) return null;
+  if (tipo === "reps") return { reps: num(s.reps) };
   const kg = asistencia ? num(s.asistencia) : (num(s.asistencia) > 0 ? 0 : num(s.kg));
   return { kg, reps: num(s.reps) };
 }
@@ -79,7 +82,7 @@ function completar(set, tipo, ctx) {
     if (!(num(out.seg) > 0) && ant) out.seg = ant.seg;
     return num(out.seg) > 0 ? out : null;
   }
-  if (vacio(out.kg)) out.kg = ant ? ant.kg : 0;
+  if (tipo !== "reps" && vacio(out.kg)) out.kg = ant ? ant.kg : 0;
   if (!(num(out.reps) > 0)) {
     const o = ctx.objetivo;
     out.reps = num(out.meta) || (ant && ant.reps) || (o && num(o.repsMin)) || 0;
@@ -91,7 +94,7 @@ function completar(set, tipo, ctx) {
 // con kg escritos a mano. Las precargadas por la rutina sin tocar no cuentan.
 function serieConDatos(s, tipo) {
   if (tipo === "isometrico") return num(s.seg) > 0;
-  return num(s.reps) > 0 || (!s.pre && num(s.kg) > 0);
+  return num(s.reps) > 0 || (tipo !== "reps" && !s.pre && num(s.kg) > 0);
 }
 
 // Cuántas series marcaste y cuántas tienen datos pero sin ✓.
@@ -125,7 +128,7 @@ function limpiar(ex, opciones) {
   } else {
     const asistida = ex.tipo === "peso_corporal" && ex.asistencia;
     out.sets = (ex.sets || []).filter(sirve).map(s => {
-      const kg = num(s.kg), reps = num(s.reps);
+      const kg = ex.tipo === "reps" ? 0 : num(s.kg), reps = num(s.reps);
       const serie = asistida ? { asistencia: kg, reps } : { kg, reps };
       if (s.calentamiento) serie.calentamiento = true;
       // RIR (reps en reserva, 0–4), opcional (D-093).

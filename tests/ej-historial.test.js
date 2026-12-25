@@ -108,3 +108,13 @@ test("YouTube: búsqueda sin peso y links propios", () => {
   assert.strictEqual(H.reproductor(id), `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`);
   assert.strictEqual(H.miniaturaVideo(id), `https://i.ytimg.com/vi/${id}/hqdefault.jpg`);
 });
+
+test("solo repeticiones (Kegel, D-189): sin kg, volumen ni 1RM; la mejor serie es la de más reps", () => {
+  const w = (date, sets) => ({ id: date, date, exercises: [{ name: "Kegel", sets }] });
+  const l = H.sesiones([w("2026-12-01", [{ kg: 10, reps: 12 }, { kg: 5, reps: 15 }]), w("2026-12-03", [{ kg: 0, reps: 20 }, { kg: 0, reps: 18 }])], () => true, { tipo: "reps", pesoCorporal: 80, factor: 1 });
+  assert.deepStrictEqual(l.map(s => [s.volumen, s.e1rm, s.maxKg, s.reps, s.mejor.kg, s.mejor.reps]), [[0, 0, 0, 27, 0, 15], [0, 0, 0, 38, 0, 20]]);
+  const r = H.resumen(l, "2026-12-04");
+  assert.strictEqual(r.maxReps, 20);
+  assert.strictEqual(r.mejorE1rm, 0);
+  assert.strictEqual(r.maxVolumen, 0);
+});

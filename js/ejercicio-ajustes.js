@@ -111,16 +111,16 @@ function renderAjustes(st) {
   const form = document.getElementById("ej-ajustes-form");
   if (form.contains(document.activeElement)) return;
   const cfg = EjercicioDatos.config();
-  document.getElementById("aj-peso").value = st.ajustes.pesoCorporal || "";
-  document.getElementById("aj-peso").placeholder = `${cfg.pesoCorporal} (por defecto)`;
-  CAMPOS.forEach(([k, , , f]) => { document.getElementById("aj-" + k).value = Math.round(cfg[k] * f * 100) / 100; });
+  document.getElementById("aj-peso").value = st.ajustes.pesoCorporal ? Decimal.texto(st.ajustes.pesoCorporal) : "";
+  document.getElementById("aj-peso").placeholder = `${Decimal.texto(cfg.pesoCorporal)} (por defecto)`;
+  CAMPOS.forEach(([k, , , f]) => { document.getElementById("aj-" + k).value = Decimal.texto(Math.round(cfg[k] * f * 100) / 100); });
   document.getElementById("aj-umbral2").value = cfg.umbrales[0];
   document.getElementById("aj-umbral3").value = cfg.umbrales[1];
 }
 
 function construirCampos() {
   document.getElementById("aj-avanzado-campos").innerHTML = CAMPOS.map(([k, etiqueta, paso]) => `
-    <label class="ex-field">${etiqueta}<input type="number" id="aj-${k}" step="${paso}" min="0" inputmode="decimal"></label>`).join("") + `
+    <label class="ex-field">${etiqueta}<input type="text" id="aj-${k}" inputmode="decimal" autocomplete="off" data-decimal data-paso="${paso}"></label>`).join("") + `
     <label class="ex-field">Series para nivel 2 (naranja)<input type="number" id="aj-umbral2" step="1" min="1" inputmode="numeric"></label>
     <label class="ex-field">Series para nivel 3 (intenso)<input type="number" id="aj-umbral3" step="1" min="2" inputmode="numeric"></label>`;
 }
@@ -191,7 +191,7 @@ document.getElementById("aj-propios").addEventListener("click", e => {
 function respaldo(st) {
   return {
     creado: Date.now(),
-    entrenamientos: st.registros.gimnasio,
+    entrenamientos: st.gimnasioCrudo, // tal como está guardado
     running: st.registros.running,
     bicicleta: st.registros.bicicleta
   };

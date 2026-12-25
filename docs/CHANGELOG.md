@@ -1,5 +1,14 @@
 # Cambios
 
+## 2026-12-25 · Ejercicios: la coma en los pesos, y los Kegel sin peso
+- **Ya puedes escribir 22,5**: antes el campo se comía la coma y quedaba 225.
+  En el entreno, las rutinas, tus ajustes y tu peso corporal; y también en
+  Running, Bicicleta, Hábitos y Finanzas, que tenían el mismo problema.
+- **Los Kegel no llevan peso**: en el entreno solo pones las repeticiones, y ni
+  la rutina, ni las sugerencias, ni el historial, ni los récords hablan de kg.
+  Lo que ya tenías anotado se ve igual, sin peso.
+- Al crear un ejercicio tuyo puedes elegir **"Solo reps"**.
+
 ## 2026-12-24 · Tarjetas: la fecha de cada pago recurrente y el mínimo
 - **¿Qué día se debita?** En cada seguro y en el mantenimiento de tu tarjeta
   pones el día: ese día **se anota solo** como gasto de la tarjeta, todos los

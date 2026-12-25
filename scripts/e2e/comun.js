@@ -59,8 +59,9 @@ async function abrir(browser, base, estado, opciones) {
   // El navegador de prueba arranca en claro; la app (en "Automático", D-126)
   // se ve oscura como siempre salvo que la prueba pida esquema: "light".
   // menosMovimiento: el teléfono pide menos movimiento (prefers-reduced-motion).
+  // idioma: el del teléfono ("es-BO", "en-US").
   const ctx = await browser.newContext(Object.assign({ viewport: { width: o.ancho, height: o.alto }, deviceScaleFactor: 2, isMobile: movil, hasTouch: movil, serviceWorkers: "block", colorScheme: o.esquema || "dark" },
-    o.zona ? { timezoneId: o.zona } : {}, o.menosMovimiento ? { reducedMotion: "reduce" } : {}));
+    o.zona ? { timezoneId: o.zona } : {}, o.idioma ? { locale: o.idioma } : {}, o.menosMovimiento ? { reducedMotion: "reduce" } : {}));
   if (o.fecha) await ctx.clock.setFixedTime(new Date(o.fecha));
   if (o.relojFalso) await ctx.clock.install({ time: new Date(o.relojFalso) });
   await ctx.route(/firebase-10\.7\.1|firebasejs/, r => r.request().url().includes("app-compat")

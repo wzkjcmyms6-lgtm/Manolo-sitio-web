@@ -30,9 +30,10 @@ function porque(g, item) {
   const hoy = g.kg > 0 ? `Hoy ${repsTxt(g.reps)} con ${kgTxt(g.kg)}` : `Hoy ${repsTxt(g.reps)} reps`;
   const antes = `la última vez ${repsTxt(g.repsAnteriores)}${g.kgAnterior > 0 ? ` con ${kgTxt(g.kgAnterior)}` : ""}`;
   const nota = g.nota ? ` (${g.nota})` : "";
-  if (g.tipo === "descarga") return `Semana de descarga: ${repsTxt(g.reps)}${g.kg > 0 ? ` con ${kgTxt(g.kg)}` : " reps"} · menos series y algo menos de peso`;
+  if (g.tipo === "descarga") return `Semana de descarga: ${repsTxt(g.reps)}${g.kg > 0 ? ` con ${kgTxt(g.kg)}` : " reps"} · menos series${g.soloReps ? "" : " y algo menos de peso"}`;
   if (g.tipo === "subir") return `${hoy} · ${antes} → sube ${kgTxt(g.kg - g.kgAnterior)}${nota}`;
   if (g.tipo === "bajar") return `${hoy} · las 2 últimas veces quedaste bajo ${it.repsMin} reps → baja ${kgTxt(g.kgAnterior - g.kg)}`;
+  if (g.masReps === 0) return `${hoy} · ${antes}: ya estás en el tope. Si te queda fácil, sube las reps en la rutina`;
   return `${hoy} · ${antes} → +${g.masReps || 1} rep${nota}`;
 }
 

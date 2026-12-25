@@ -904,7 +904,7 @@ function controlesDia(h, x, f) {
     const paso = h.tipo === "tiempo" ? 5 : 1;
     html += `<div class="hb-stepper">
       <button type="button" class="hb-step" data-sumar="${-paso}" data-id="${h.id}" data-fecha="${f}" aria-label="Restar ${paso}">−</button>
-      <label class="hb-step-val"><input type="number" inputmode="decimal" min="0" step="any" value="${v}" data-valor="${h.id}" data-fecha="${f}" aria-label="Valor del día"><span>de ${fmtNum(h.meta)} ${escapeHtml(h.unidad)}</span></label>
+      <label class="hb-step-val"><input type="text" inputmode="decimal" autocomplete="off" data-decimal data-paso="${paso}" value="${Decimal.texto(v)}" data-valor="${h.id}" data-fecha="${f}" aria-label="Valor del día"><span>de ${fmtNum(h.meta)} ${escapeHtml(h.unidad)}</span></label>
       <button type="button" class="hb-step" data-sumar="${paso}" data-id="${h.id}" data-fecha="${f}" aria-label="Sumar ${paso}">+</button>
     </div>`;
     html += `<div class="hb-chips">${opcion("minima", "Versión mínima", est === "minima")}${opcion("saltado", saltar, est === "saltado")}</div>`;
@@ -1069,7 +1069,7 @@ function hojaForm(id) {
       <p class="hb-texto">${{ sino: "Lo haces o no lo haces.", medible: "Con una meta y una unidad, como 8 vasos o 20 páginas.", tiempo: "Con una meta en minutos.", evitar: "Algo que quieres dejar: cuenta tus días limpios." }[f.tipo]}</p>
 
       ${medible ? `<div class="hb-fila-campos">
-        <label class="hb-campo">Meta diaria<input type="number" name="meta" min="1" step="any" inputmode="decimal" value="${escapeHtml(f.meta)}" placeholder="${HC.CONST.META_DEFECTO[f.tipo]}"></label>
+        <label class="hb-campo">Meta diaria<input type="text" name="meta" inputmode="decimal" autocomplete="off" data-decimal value="${escapeHtml(Decimal.texto(f.meta))}" placeholder="${HC.CONST.META_DEFECTO[f.tipo]}"></label>
         ${f.tipo === "medible" ? `<label class="hb-campo">Unidad<input type="text" name="unidad" maxlength="16" value="${escapeHtml(f.unidad)}" placeholder="vasos"></label>` : `<span class="hb-unidad-fija">minutos</span>`}
       </div>` : ""}
 

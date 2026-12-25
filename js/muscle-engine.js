@@ -45,7 +45,8 @@ const GRUPOS = [
   { id: "piernas", nombre: "Piernas" }
 ];
 
-const TIPOS = ["carga", "peso_corporal", "cardio", "isometrico"];
+// "reps": solo repeticiones, sin peso (los Kegel, D-189).
+const TIPOS = ["carga", "peso_corporal", "reps", "cardio", "isometrico"];
 
 const DEFAULTS = {
   pesoCorporal: 70,          // kg, editable en Ajustes
@@ -79,6 +80,7 @@ function num(v) {
 function volumenSerie(serie, ejercicio, cfg, rpe) {
   const reps = num(serie.reps);
   if (reps > 0) {
+    if (ejercicio.tipo === "reps") return 0; // sin peso: cuentan sus series, no kg
     if (ejercicio.tipo === "peso_corporal") {
       const carga = cfg.pesoCorporal * num(ejercicio.factorPesoCorporal) + num(serie.lastre) + num(serie.kg) - num(serie.asistencia);
       return Math.max(0, carga) * reps;

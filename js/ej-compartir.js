@@ -125,8 +125,10 @@ function dibujarEntreno(entreno, extras) {
   const letra = fila >= 80 ? 42 : 36;
   const caben = Math.max(1, Math.floor((H - 160 - y) / fila));
   ejercicios.slice(0, caben).forEach(e => {
+    // Sin peso (Kegel, dominadas…), la mejor serie es la de más reps.
+    const fuerza = s => (Number(s.kg) || 0) * (1 + Math.min(12, Number(s.reps)) / 30);
     const mejor = (e.sets || []).filter(s => !s.calentamiento && Number(s.reps) > 0)
-      .reduce((a, s) => (!a || Number(s.kg) * (1 + Math.min(12, Number(s.reps)) / 30) > Number(a.kg) * (1 + Math.min(12, Number(a.reps)) / 30) ? s : a), null);
+      .reduce((a, s) => (!a || fuerza(s) > fuerza(a) || (!fuerza(s) && !fuerza(a) && Number(s.reps) > Number(a.reps)) ? s : a), null);
     const nombre = e.name || "";
     g.fillStyle = "#f5f4f1";
     g.font = `500 36px ${SANS}`;

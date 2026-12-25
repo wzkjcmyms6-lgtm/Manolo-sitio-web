@@ -487,7 +487,7 @@ function sospechosasHtml(e) {
   if (!e.sospechosas.length) return "";
   const u = e.def.familia;
   const txt = s => u === "tiempo" ? `${s.seg} s` : u === "reps" ? `${s.reps} reps` :
-    u === "corporal" ? `${s.asistencia ? "−" + s.asistencia : "+" + (s.kg || 0)} kg × ${s.reps}` : `${s.kg} kg × ${s.reps}`;
+    u === "corporal" ? `${s.asistencia ? "−" + Decimal.texto(s.asistencia) : "+" + Decimal.texto(s.kg || 0)} kg × ${s.reps}` : `${Decimal.texto(s.kg)} kg × ${s.reps}`;
   return `<div class="rk-aviso">
     <b>${e.sospechosas.length === 1 ? "Hay 1 serie que parece un error de registro" : `Hay ${e.sospechosas.length} series que parecen un error de registro`}</b>
     <p>${e.sospechosas.length === 1 ? "No cuenta hasta que la confirmes." : "No cuentan hasta que las confirmes."}</p>
