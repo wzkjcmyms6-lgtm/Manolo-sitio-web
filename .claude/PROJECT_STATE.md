@@ -1,6 +1,16 @@
 # Estado del proyecto
 
-Actualizado: 2026-12-27 (fotos de progreso en Ejercicio, D-190).
+Actualizado: 2026-12-27 (Movilidad dentro de Entrenamiento, D-192).
+
+- **Movilidad en Entrenamiento (2026-12-27)**: salió de Inicio y vive en Ejercicio
+  › Entrenamiento (`#movilidad`, con la barra de Ejercicio), al lado de las
+  rutinas y entre ellas. Se empieza desde cualquier pantalla
+  (`data-mov-rutina`) y al terminar se sigue ahí: "Calienta antes" y "Hoy toca
+  Movilidad" en "¿Qué entreno hoy?", "Ahora estira" en el resumen del entreno y
+  en Rutinas listas, y en Running. Un día del plan semanal puede ser Movilidad
+  (`plan_semanal.dias = "movilidad"`). Punto verde en la semana y en el
+  calendario del año. Siguen siendo sus dos rutinas de 3 minutos y todo su
+  historial. `docs/MOVILIDAD.md` (D-192). Falta que el dueño lo pruebe.
 
 - **Fotos de progreso (2026-12-27)**: pestaña nueva **Fotos** en Ejercicio
   (`#ej-fotos`). Se sacan con la cámara de Manolo (la anterior encima,

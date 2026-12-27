@@ -27,7 +27,7 @@ const PANTALLAS = [
   ["Running", "#running", "running", ["correr", "carreras"]], ["Progreso de running", "#run-progreso", "chart"], ["Segmentos", "#run-segmentos", "segmento"], ["Rutinas de running", "#run-rutinas", "timer", ["intervalos"]],
   ["Bici", "#bicicleta", "cycling", ["bicicleta", "rodadas"]], ["Libros", "#libros", "education", ["leer", "lectura"]], ["Biblia", "#biblia", "education", ["leer", "versiculos"]],
   ["Planes de lectura de la Biblia", "#biblia-planes", "calendar"], ["Progreso en la Biblia", "#biblia-progreso", "chart"], ["Memorizar versículos", "#biblia-memorizar", "star"],
-  ["Movilidad", "#movilidad", "health", ["estirar", "estiramientos"]], ["Medir tiempos (Mi mañana)", "#tiempos", "timer", ["cronometro", "manana"]],
+  ["Movilidad", "#movilidad", "movilidad", ["estirar", "estiramientos", "calentar", "calentamiento", "flexibilidad"]], ["Medir tiempos (Mi mañana)", "#tiempos", "timer", ["cronometro", "manana"]],
   ["Lugares", "#lugares", "food", ["restaurantes", "cafes", "comer"]], ["Ropa", "#ropa", "shopping", ["ropero", "prendas"]], ["Outfits", "#ropa-outfits", "shopping", ["que me pongo"]],
   ["Inspiración (Pinterest)", "#ropa-inspiracion", "camera", ["pines"]], ["Compras de ropa", "#ropa-compras", "shopping"], ["Tus números de ropa", "#ropa-numeros", "chart"], ["Tu estilista", "#ropa-estilista", "comment", ["ia"]],
   ["Perfumes", "#perfumes", "sparkle", ["colonias", "fragancias"]], ["¿Qué perfume me pongo hoy?", "#perf-hoy", "sparkle"], ["Perfumes que quiero", "#perf-quiero", "heart"], ["Números de perfumes", "#perf-numeros", "chart"],

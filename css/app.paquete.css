@@ -179,8 +179,9 @@ h1, h2, h3 { font-family: var(--font-body); font-weight: 700; letter-spacing: -0
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-/* Fila de días L–D: solo informa (punto en los días con entreno); el mapa
-   siempre muestra la semana completa. */
+/* Fila de días L–D: solo informa (punto en los días con entreno y otro
+   verde en los de Movilidad, D-192); el mapa siempre muestra la semana
+   completa. */
 .body-days {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -200,8 +201,16 @@ h1, h2, h3 { font-family: var(--font-body); font-weight: 700; letter-spacing: -0
 }
 .body-day .d { font-size: 0.66rem; letter-spacing: 0.04em; }
 .body-day .n { font-size: 0.85rem; font-weight: 600; color: var(--ink); }
-.body-day .dot { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+.body-day .dots { display: flex; align-items: center; gap: 3px; height: 5px; }
+.body-day .dot, .body-day .dot-mov { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
 .body-day.has-data .dot { background: var(--accent-1); }
+.body-day.has-mov:not(.has-data) .dot { display: none; }
+.body-day .dot-mov, .body-days-leyenda .dot-mov { background: #6fd08c; }
+.body-days-leyenda { display: flex; justify-content: center; gap: 1rem; margin: -0.35rem 0 0; font-size: 0.72rem; color: var(--muted); }
+.body-days-leyenda[hidden] { display: none; }
+.body-days-leyenda span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.body-days-leyenda i { width: 6px; height: 6px; border-radius: 50%; }
+.body-days-leyenda .dot { background: var(--accent-1); }
 .body-day.is-today { border-color: var(--border); }
 .body-day.future .n { color: var(--muted); }
 .body-scale {
@@ -873,7 +882,8 @@ html.con-sesion:not(.con-inicio) body::before {
 h1.page-title { margin-top: 0; font-size: 1.9rem; }
 .panel-sub { color: var(--muted); }
 .card-grid.card-grid-3 { grid-template-columns: repeat(3, 1fr); }
-.card-grid.card-grid-1 { grid-template-columns: 1fr; }
+.card-grid.card-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.card-grid.card-grid-2 .card { padding-left: 0.6rem; padding-right: 0.6rem; }
 .card.card-centered { text-align: center; }
 /* Inicio tiene 6 tarjetas: 3 + 3 en escritorio; en el celular vale la grilla de 2 columnas. */
 @media (min-width: 769px) {
@@ -6431,6 +6441,7 @@ input[type="date"].lib-input, input[type="time"].lib-input { -webkit-appearance:
 .rl-dia { border: 1px solid var(--border); border-radius: 20px; background: var(--surface); padding: 1rem 0.95rem; }
 .rl-dia-t { margin: 0 0 0.6rem; font-size: 1.15rem; line-height: 1.25; }
 .rl-guardado { margin: 0 0 0.7rem; padding: 0.6rem 0.75rem; border-radius: 12px; background: rgba(76, 195, 138, 0.14); border: 1px solid rgba(76, 195, 138, 0.45); color: #7fe0a6; font-weight: 600; font-size: 0.9rem; }
+.rl-estirar { margin: 0 0 0.9rem; }
 .rl-viejo { margin: 0 0 0.7rem; padding: 0.6rem 0.75rem; border-radius: 12px; background: rgba(255, 184, 77, 0.1); border: 1px solid rgba(255, 184, 77, 0.4); font-size: 0.88rem; }
 .rl-progreso { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.8rem; font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .rl-progreso span { flex-shrink: 0; }
@@ -7002,11 +7013,16 @@ body.bbl-leyendo { overflow: hidden; }
 
 /* ---- css/movilidad.css ---- */
 /* ---------- Movilidad (clases .mov-) ----------
-   Sub-panel de Inicio, como Libros y Biblia: reutiliza .lib-cifras,
+   Dentro de Ejercicio › Entrenamiento (D-192): su pantalla, el bloque entre
+   tus rutinas del gimnasio y las filas para calentar o estirar que van en
+   "¿Qué entreno hoy?" y en el resumen del entreno. Reutiliza .lib-cifras,
    .bib-hoy, .lib-btn, .lib-nota, .lib-h y la hoja (.budget-sheet) de
    css/libros.css y css/finanzas.css; aquí va lo propio. Tema oscuro,
    pensado primero para el celular. */
 #panel-movilidad .mov-app { max-width: 720px; min-width: 0; }
+#panel-movilidad .back-link { min-height: 44px; }
+/* La vista previa se abre también encima del resumen del entreno. */
+.mov-hoja { z-index: 940; }
 
 /* Tarjetas de las rutinas */
 .mov-rutinas { display: flex; flex-direction: column; gap: 0.6rem; margin: 0.4rem 0 0.4rem; }
@@ -7020,7 +7036,49 @@ body.bbl-leyendo { overflow: hidden; }
 .mov-rutina-txt { display: flex; flex-direction: column; gap: 0.15rem; flex: 1; min-width: 0; }
 .mov-rutina-txt b { font-size: 1.05rem; }
 .mov-rutina-txt span { color: var(--muted); font-size: 0.85rem; }
+.mov-rutina-txt small { color: var(--muted); font-size: 0.8rem; line-height: 1.35; }
+.mov-conviene { font-style: normal; color: #6fd08c; font-size: 0.8rem; font-weight: 700; line-height: 1.35; }
 .mov-rutina-chev { flex-shrink: 0; display: flex; width: 20px; height: 20px; color: var(--muted); }
+
+/* Filas para empezarla desde otra pantalla (calentar, estirar) y la de tu plan */
+.mov-fila, .mov-plan {
+  display: flex; align-items: center; gap: 0.7rem; width: 100%; min-width: 0; min-height: 58px; margin: 0; padding: 0.5rem 0.75rem;
+  border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.mov-fila:active, .mov-plan:active { background: var(--surface-raised); }
+.mov-fila-ico { flex-shrink: 0; display: flex; width: 38px; height: 38px; padding: 8px; border-radius: 12px; background: var(--surface-raised); color: var(--accent-2); }
+.mov-fila-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; line-height: 1.3; }
+.mov-fila-txt b { font-size: 0.95rem; }
+.mov-fila-txt small { color: var(--muted); font-size: 0.8rem; }
+.mov-fila-chev { flex-shrink: 0; display: flex; width: 18px; height: 18px; color: var(--muted); }
+.mov-fila.is-hecha { gap: 0.5rem; min-height: 46px; border-color: rgba(95, 207, 138, 0.45); background: rgba(95, 207, 138, 0.08); color: #7fe0a6; font-size: 0.9rem; font-weight: 700; cursor: default; }
+.mov-plan { gap: 0.8rem; margin: 0.6rem 0 1.4rem; padding: 0.65rem 1rem; border-radius: 18px; }
+.mov-plan .mov-fila-ico { width: 44px; height: 44px; padding: 10px; border-radius: 14px; }
+.mov-plan .mov-fila-chev { width: 20px; height: 20px; }
+
+/* "¿Qué entreno hoy?" con Movilidad */
+.rut-hoy.con-mov { flex-direction: column; align-items: stretch; }
+.rut-hoy > .rut-hoy-fila { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.rut-hoy-col { display: flex; flex-direction: column; min-width: 0; }
+.rut-hoy .rut-hoy-mov { margin-top: 0.5rem; color: #6fd08c; font-weight: 700; }
+.ejr-mov { margin: 1.1rem 0 0; }
+
+/* Entre tus rutinas del gimnasio: las dos, una al lado de la otra */
+.mov-gym { margin: 1.5rem 0 0; }
+.mov-gym .link-btn { min-height: 44px; display: inline-flex; align-items: center; }
+.mov-dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+.mov-chica {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; min-width: 0; padding: 0.85rem 0.9rem 0.9rem; border-radius: 18px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.mov-chica:active { background: var(--surface-raised); }
+.mov-chica-cab { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 0.45rem; }
+.mov-chica .mov-rutina-ico { width: 38px; height: 38px; padding: 8px; border-radius: 12px; }
+.mov-chica-min { color: var(--muted); font-size: 0.82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mov-chica b { font-size: 0.98rem; line-height: 1.25; }
+.mov-chica small { color: var(--muted); font-size: 0.8rem; line-height: 1.35; }
+.mov-chica .mov-conviene { margin-top: 0.25rem; }
+#rut-plan { scroll-margin-top: calc(env(safe-area-inset-top) + 88px); }
 
 /* Últimas sesiones */
 .mov-sesiones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
@@ -7035,13 +7093,13 @@ body.bbl-leyendo { overflow: hidden; }
 .mov-lista small { display: block; margin-top: 0.15rem; color: var(--muted); font-size: 0.82rem; line-height: 1.35; }
 .mov-seg { color: var(--accent-2); font-size: 0.8rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mov-nota { margin: 0 0 0.5rem; padding: 0.55rem 0.75rem; border-radius: 12px; background: rgba(255, 184, 77, 0.1); color: #ffcf85; font-size: 0.85rem; line-height: 1.4; }
-.mov-empezar { position: sticky; bottom: 0; margin-top: 1rem; padding: 0.8rem 0 0.2rem; background: linear-gradient(transparent, var(--surface) 35%); }
+.mov-empezar { position: sticky; bottom: 0; margin-top: 1rem; padding: 0.8rem 0 0.2rem; background: linear-gradient(transparent, var(--bg-soft) 35%); }
 
 /* Modo guiado: pantalla completa, encima de todo */
 .mov-guia {
   position: fixed; inset: 0; z-index: 950; display: flex; flex-direction: column; gap: 0.6rem;
   padding: max(0.8rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
-  background: var(--bg); color: var(--ink); overflow-y: auto;
+  background: var(--bg); color: var(--ink); overflow-y: auto; outline: none;
 }
 .mov-guia[hidden] { display: none; }
 body.mov-en-guia { overflow: hidden; }
@@ -9027,7 +9085,8 @@ button.rof-insp { width: 100%; border: 0; font-family: inherit; font-weight: inh
 /* ---- css/ej-calendario.css ---- */
 /* ---------- Ejercicio › Perfil: calendario anual (clases .ejc-) ----------
    Estilo de la tarjeta "Entrenamientos de 2026" (referencia: Hevy). Azul de
-   Ejercicio (#4da3ff) para los días entrenados. */
+   Ejercicio (#4da3ff) para los días entrenados y verde (#6fd08c) para los de
+   Movilidad (D-192); los dos el mismo día: azul con un punto verde. */
 .ejc-anual { margin: 0 0 1.4rem; }
 .ejc-tarjeta {
   background: #0b1120; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 22px;
@@ -9038,6 +9097,8 @@ button.rof-insp { width: 100%; border: 0; font-family: inherit; font-weight: inh
 .ejc-nav { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.12); background: transparent; color: var(--ink); font-size: 1.3rem; cursor: pointer; }
 .ejc-nav:disabled { opacity: 0.25; cursor: default; }
 .ejc-resumen { margin: 0.25rem 0 0.9rem; text-align: center; color: #8a93a6; font-size: 0.85rem; }
+.ejc-resumen span { display: block; }
+@media (max-width: 350px) { .ejc-titulo { font-size: 0.84rem; } }
 .ejc-meses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem 0.8rem; }
 .ejc-mes { min-width: 0; }
 .ejc-mes-n { display: block; margin-bottom: 0.3rem; color: #e7e9ee; font-size: 0.85rem; }
@@ -9045,9 +9106,15 @@ button.rof-insp { width: 100%; border: 0; font-family: inherit; font-weight: inh
 .ejc-d, .ejc-v { aspect-ratio: 1; border-radius: 3px; }
 .ejc-d { display: block; padding: 0; border: none; background: #283246; cursor: pointer; min-width: 0; }
 .ejc-d.is-on { background: #4da3ff; }
+.ejc-d.con-mov { background: #6fd08c; }
+.ejc-d.is-on.con-mov { background: radial-gradient(circle, #6fd08c 0 28%, #0b1120 30% 42%, #4da3ff 44%); }
 .ejc-d.is-futuro { background: #1a2232; }
 .ejc-d.is-hoy { box-shadow: 0 0 0 1.5px #f5f4f1; }
 .ejc-d.is-elegido { box-shadow: 0 0 0 2px #ffb84d; }
+.ejc-leyenda { display: flex; justify-content: center; gap: 1.2rem; margin: 1rem 0 0; color: #8a93a6; font-size: 0.8rem; }
+.ejc-leyenda span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.ejc-leyenda i { width: 11px; height: 11px; border-radius: 3px; background: #4da3ff; }
+.ejc-leyenda i.is-mov { background: #6fd08c; }
 .ejc-pie { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-top: 1.1rem; }
 .ejc-marca { font-weight: 800; letter-spacing: 0.06em; font-size: 1rem; }
 .ejc-usuario { color: #c9cfdb; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

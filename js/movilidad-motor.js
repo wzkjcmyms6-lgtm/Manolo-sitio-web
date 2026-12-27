@@ -3,7 +3,9 @@
 // mitad, pausas, saltar y fin. El tiempo sale de marcas de tiempo (inicio,
 // pausas, saltos), no de contar segundos: si el iPhone congela la app, al
 // volver sabe exactamente dónde va. Historial: racha y últimas sesiones.
-// Las rutinas son datos (js/movilidad-rutinas.js).
+// Las rutinas son datos (js/movilidad-rutinas.js). Desde D-192 vive dentro de
+// Ejercicio › Entrenamiento: aquí se decide cuál conviene (antes, después o
+// en tu descanso), lo que ya hiciste hoy y la semana.
 // Sin DOM ni Firebase: tests/movilidad-motor.test.js.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -12,6 +14,9 @@
 "use strict";
 
 const CUENTA_MS = 3000;   // 3-2-1 antes de empezar
+const ZONAS = ["cuerpo", "piernas"];
+const RECIENTE_MS = 2 * 3600000;   // "ya calentaste": en las últimas 2 horas
+const PIERNA_MIN = 0.5;            // la mitad de las series o más: día de pierna
 const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const fechaOk = f => /^\d{4}-\d{2}-\d{2}$/.test(f || "") && !isNaN(new Date(f + "T12:00:00Z").getTime());
@@ -29,6 +34,8 @@ function problemas(rutinas) {
     else if (ids.has(r.id)) out.push(`${donde}: el id «${r.id}» está repetido.`);
     else ids.add(r.id);
     if (!r || typeof r.nombre !== "string" || !r.nombre.trim()) out.push(`${donde}: falta el nombre.`);
+    if (!r || !ZONAS.includes(r.zona)) out.push(`${donde}: la zona debe ser ${ZONAS.map(z => `«${z}»`).join(" o ")}.`);
+    if (!r || typeof r.cuando !== "string" || !r.cuando.trim()) out.push(`${donde}: falta decir cuándo conviene.`);
     const partes = r && Array.isArray(r.partes) ? r.partes : [];
     if (!partes.length) out.push(`${donde}: no tiene partes.`);
     partes.forEach((p, j) => {
@@ -168,6 +175,47 @@ function estaSemana(sesiones, hoy) {
   const lunes = sumarDias(hoy, -((d.getUTCDay() + 6) % 7));
   return (sesiones || []).filter(s => s.fecha >= lunes && s.fecha <= hoy).length;
 }
+// Rutinas, minutos y días distintos de esa semana (hasta hoy).
+function semana(sesiones, hoy) {
+  const d = new Date(hoy + "T12:00:00Z");
+  const lunes = sumarDias(hoy, -((d.getUTCDay() + 6) % 7));
+  const xs = (sesiones || []).filter(s => s.fecha >= lunes && s.fecha <= hoy);
+  return { n: xs.length, min: Math.round(xs.reduce((s, x) => s + (x.duracionSeg || 0), 0) / 60), dias: new Set(xs.map(x => x.fecha)).size };
+}
+
+// ---- Dentro de Entrenamiento (D-192) ----
+const km1 = n => String(Math.round(n * 10) / 10).replace(".", ",");
+// La rutina de una zona ("cuerpo" o "piernas"); si no hay, la primera.
+const deZona = (rutinas, zona) => (rutinas || []).find(r => r && r.zona === zona) || (rutinas || [])[0] || null;
+// Cuál conviene y por qué. d: { momento: "antes" (de entrenar), "despues" (al
+//   terminar en el gimnasio: manda ese entreno) o "ahora" (cualquier rato),
+//   kmHoy (corridos hoy), biciHoy (km en bici hoy), entrenoHoy (nombre) y
+//   pierna (0 a 1: qué parte de ese entreno fue de pierna), ayer ("Ayer
+//   corriste 18 km", solo si fue larga o dura) } → { rutina, motivo }
+// Antes de entrenar, todo el cuerpo. Después de correr, de la bici o de un
+// día de pierna (o al día siguiente de una carrera larga), la de piernas.
+function sugerir(rutinas, d) {
+  const x = d || {};
+  const con = (zona, motivo) => ({ rutina: deZona(rutinas, zona), motivo });
+  if (x.momento === "antes") return con("cuerpo", "");
+  if (x.momento !== "despues" && x.kmHoy > 0) return con("piernas", `Hoy corriste ${km1(x.kmHoy)} km.`);
+  if (x.momento !== "despues" && x.biciHoy > 0) return con("piernas", `Hoy hiciste ${km1(x.biciHoy)} km en bici.`);
+  if (x.entrenoHoy) return x.pierna >= PIERNA_MIN ? con("piernas", "Hoy trabajaste las piernas.") : con("cuerpo", `Hoy entrenaste ${x.entrenoHoy}.`);
+  if (x.ayer) return con("piernas", `${x.ayer}.`);
+  return con("cuerpo", "");
+}
+// Lo que ya hiciste hoy. finEntreno (ms, si se sabe): cuándo terminó tu último
+// entreno de hoy → trasEntreno: ya estiraste después de entrenar (con 1 min de
+// margen: la duración del entreno se guarda redondeada a minutos).
+function deHoy(sesiones, hoy, ahora, finEntreno) {
+  const xs = (sesiones || []).filter(s => s && s.fecha === hoy);
+  const ultima = xs.reduce((m, s) => Math.max(m, s.completada || 0), 0);
+  return {
+    n: xs.length, hecha: xs.length > 0,
+    reciente: ultima > 0 && ahora >= ultima && ahora - ultima < RECIENTE_MS,
+    trasEntreno: finEntreno > 0 ? xs.some(s => s.completada >= finEntreno - 60000) : xs.length > 0
+  };
+}
 function fechaCorta(f) {
   if (!fechaOk(f)) return "";
   const d = new Date(f + "T12:00:00Z");
@@ -175,5 +223,5 @@ function fechaCorta(f) {
 }
 
 return { CUENTA_MS, problemas, pasos, duracion, duracionTexto, crear, iniciar, pausar, reanudar, saltar, transcurrido, info, cambios,
-  sesion, normalizarSesion, racha, ultimas, estaSemana, fechaCorta };
+  sesion, normalizarSesion, racha, ultimas, estaSemana, semana, deZona, sugerir, deHoy, fechaCorta };
 });

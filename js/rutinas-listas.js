@@ -2,8 +2,8 @@
 // Tarjeta en Entrenamiento ("Rutinas listas") y su página
 // (#rutina-lista/{id}): los días como pestañas, con el de hoy destacado,
 // calentamiento, ejercicios con series para marcar, "Terminar el día y
-// guardar" (va al historial de Ejercicio de siempre), "Cómo progresar" y
-// "Consejos". Lógica en js/rutinas-listas-motor.js; las rutinas son
+// guardar" (va al historial de Ejercicio de siempre, y ofrece estirar con
+// Movilidad, D-192), "Cómo progresar" y "Consejos". Lógica en js/rutinas-listas-motor.js; las rutinas son
 // archivos en data/rutinas/ (docs/RUTINAS_LISTAS.md).
 //
 // Las series marcadas se guardan en el teléfono (localStorage) hasta
@@ -16,7 +16,7 @@ if (!M || !tarjetas || !app) return;
 
 let rutinaId = null;   // la que está abierta
 let diaId = null;      // pestaña elegida
-let guardado = null;   // { dia, fecha, min } después de guardar
+let guardado = null;   // { dia, fecha, min, entreno } después de guardar
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function hoyLocal() {
@@ -122,7 +122,7 @@ function render() {
 
     <section class="rl-dia" role="tabpanel" aria-label="Día ${esc(dia.id)}">
       <h2 class="rl-dia-t">Día ${esc(dia.id)} · ${esc(dia.titulo)}</h2>
-      ${guardado && guardado.dia === dia.id ? `<p class="rl-guardado" role="status">✓ Guardado en tu historial: Día ${esc(dia.id)}, ${esc(fechaCorta(guardado.fecha))}, ${guardado.min} min. Ya cuenta en tu mapa muscular.</p>` : ""}
+      ${guardado && guardado.dia === dia.id ? `<p class="rl-guardado" role="status">✓ Guardado en tu historial: Día ${esc(dia.id)}, ${esc(fechaCorta(guardado.fecha))}, ${guardado.min} min. Ya cuenta en tu mapa muscular.</p>${window.Movilidad && guardado.fecha === hoy ? `<div class="rl-estirar">${Movilidad.filaDespues(guardado.entreno)}</div>` : ""}` : ""}
       ${viejo ? `<p class="rl-viejo">Marcaste series el ${esc(fechaCorta(b.fecha))} y no terminaste. Puedes guardarlas con esa fecha o borrar las marcas.</p>` : ""}
       <div class="rl-progreso"><span>${p.hechas} de ${p.total} series</span><i><b style="width:${p.total ? Math.round(p.hechas / p.total * 100) : 0}%"></b></i></div>
       ${dia.calentamiento ? `<div class="rl-calent"><b>🔥 Calentamiento</b><p>${esc(dia.calentamiento)}</p></div>` : ""}
@@ -154,6 +154,7 @@ function render() {
       <h2 id="rl-cons-t">Consejos</h2>
       <ul class="rl-consejos">${r.consejos.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
     </section>` : ""}`;
+  if (typeof renderIcons === "function") renderIcons(app);
 }
 
 function terminar() {
@@ -168,7 +169,7 @@ function terminar() {
   // Hábitos vinculados a Gimnasio y Rangos se enteran como con cualquier entreno.
   document.dispatchEvent(new CustomEvent("entreno:guardado", { detail: { fecha: w.date } }));
   olvidar(r.id, dia.id);
-  guardado = { dia: dia.id, fecha: w.date, min: w.durationMin };
+  guardado = { dia: dia.id, fecha: w.date, min: w.durationMin, entreno: w };
   render();
   renderTarjetas();
   const ok = app.querySelector(".rl-guardado");
@@ -214,6 +215,8 @@ function desdeHash() {
 }
 window.addEventListener("hashchange", desdeHash);
 if (window.EjercicioDatos) EjercicioDatos.onCambio(() => { renderTarjetas(); if (location.hash.startsWith("#rutina-lista")) desdeHash(); });
+// Al terminar el día se ofrece estirar (D-192); ya hecho, se nota.
+window.addEventListener("manolo:fuente", e => { if (e.detail && e.detail.fuente === "movilidad" && guardado && location.hash.startsWith("#rutina-lista")) render(); });
 renderTarjetas();
 desdeHash();
 

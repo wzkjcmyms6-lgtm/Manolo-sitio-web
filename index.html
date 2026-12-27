@@ -18,7 +18,7 @@
   <link rel="preload" href="fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/fuentes.css?v=202610010700">
   <!-- Todos los estilos de la app en un archivo (D-127): js/paquete.json › npm run listo -->
-  <link rel="stylesheet" href="css/app.paquete.css?v=795abb16f522">
+  <link rel="stylesheet" href="css/app.paquete.css?v=e39e9c64baa0">
   <!-- Modo claro (D-126): generado con "npm run tema"; js/tema.js lo apaga en
        el modo oscuro y elige el modo antes de pintar (sin "defer": es chico) -->
   <link rel="stylesheet" href="css/tema-claro.css?v=202611171200" id="tema-claro-css">
@@ -101,6 +101,7 @@
           </div>
 
           <div class="body-days" id="body-days" aria-label="Días de la semana"></div>
+          <p class="body-days-leyenda" id="body-days-leyenda" hidden><span><i class="dot"></i>Entreno</span><span><i class="dot-mov"></i>Movilidad</span></p>
 
           <div class="body-figs">
             <div class="fig-wrap">
@@ -184,11 +185,6 @@
                 <h3>Biblia</h3>
                 <p>El versículo que lees al despertar.</p>
               </a>
-              <a class="card" href="#movilidad">
-                <span class="icon" data-icon="movilidad"></span>
-                <h3>Movilidad</h3>
-                <p>Rutinas guiadas para soltar el cuerpo.</p>
-              </a>
               <a class="card" href="#lugares">
                 <span class="icon" data-icon="lugar"></span>
                 <h3>Lugares</h3>
@@ -257,11 +253,16 @@
             <div class="rut-hoy ej-hoy" id="ej-hoy" hidden></div>
             <div class="ej-coach" id="ej-coach" hidden></div>
             <a class="gym-en-curso" href="#gimnasio" data-gym-en-curso hidden><span class="gym-en-curso-punto" aria-hidden="true"></span><span>Entrenamiento en curso: <strong data-gym-en-curso-nombre></strong></span><span class="gym-en-curso-ir">Continuar</span></a>
-            <div class="card-grid card-grid-1">
+            <div class="card-grid card-grid-2">
               <a class="card card-centered" href="#gimnasio">
                 <span class="icon" data-icon="exercise"></span>
                 <h3>Entrenamiento</h3>
                 <p>Rutinas, series, peso y volumen.</p>
+              </a>
+              <a class="card card-centered" href="#movilidad">
+                <span class="icon" data-icon="movilidad"></span>
+                <h3>Movilidad</h3>
+                <p id="mov-hub">Estira 3 min y suelta el cuerpo.</p>
               </a>
             </div>
 
@@ -420,6 +421,9 @@
               <!-- Rutinas listas (data/rutinas/, js/rutinas-listas.js) -->
               <div id="rl-tarjetas" hidden></div>
 
+              <!-- Movilidad (js/movilidad.js, D-192): para calentar, estirar o un día de descanso -->
+              <section class="mov-gym" id="mov-gym" aria-labelledby="mov-gym-t"></section>
+
               <section class="rut-plan" id="rut-plan" aria-labelledby="rut-plan-t"></section>
 
               <button type="button" class="ejg-abrir" data-ajustes-gym><span class="icon-sm" data-icon="gear"></span>Ajustes del gimnasio <small>Equipo, meta y nivel</small></button>
@@ -456,6 +460,13 @@
             </div>
           </section>
 
+          <!-- ===== Movilidad (dentro de Ejercicio › Entrenamiento, D-192; ver docs/MOVILIDAD.md) ===== -->
+          <section id="panel-movilidad" hidden>
+            <a class="back-link" href="#ejercicio"><span class="icon-sm" data-icon="chevronLeft"></span>Entrenamiento</a>
+            <h1 class="page-title">Movilidad</h1>
+            <div class="mov-app" id="mov-app"></div>
+          </section>
+
           <!-- ===== Running ===== -->
           <!-- ===== Libros (sub-panel de Inicio) ===== -->
           <section id="panel-libros" hidden>
@@ -486,13 +497,6 @@
             <a class="back-link lib-volver" href="#biblia"><span class="icon-sm" data-icon="chevronLeft"></span>Biblia</a>
             <h1 class="page-title">Memorizar</h1>
             <div class="bbm-app" id="bbm-app"></div>
-          </section>
-
-          <!-- ===== Movilidad (sub-panel de Inicio) ===== -->
-          <section id="panel-movilidad" hidden>
-            <a class="back-link lib-volver" href="#inicio"><span class="icon-sm" data-icon="chevronLeft"></span>Inicio</a>
-            <h1 class="page-title">Movilidad</h1>
-            <div class="mov-app" id="mov-app"></div>
           </section>
 
           <!-- ===== Medir tiempos (sub-panel de Inicio; ver docs/TIEMPOS.md) ===== -->
@@ -650,7 +654,7 @@
             <div id="running-home">
               <div class="run-estirar" data-run-estirar hidden></div>
               <section class="rg" id="running-rutinas" aria-label="Rutinas guiadas"></section>
-              <a class="run-movilidad" href="#movilidad"><span class="icon" data-icon="movilidad"></span><span><b>Después de correr</b><small>Estiramientos guiados de 3 min (Movilidad)</small></span><span class="icon-sm" data-icon="chevronRight"></span></a>
+              <a class="run-movilidad" href="#movilidad" data-mov-rutina="despues-de-correr"><span class="icon" data-icon="movilidad"></span><span><b>Después de correr</b><small>Estiramientos guiados de 3 min (Movilidad)</small></span><span class="icon-sm" data-icon="chevronRight"></span></a>
             </div>
           </section>
 
@@ -1634,6 +1638,6 @@
   <script defer src="vendor/firebase-10.7.1/firebase-firestore-compat.js"></script>
   <!-- Todos los módulos de la app en un archivo (D-127): cada uno corre como su
        propio <script>. Se editan los de js/ y después: npm run listo -->
-  <script defer src="js/app.paquete.js?v=28ef945ae13a"></script>
+  <script defer src="js/app.paquete.js?v=774170743aff"></script>
 </body>
 </html>

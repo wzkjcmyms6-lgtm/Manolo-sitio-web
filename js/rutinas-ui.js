@@ -1,7 +1,8 @@
 // Ejercicio → Entrenamiento → Rutinas.
 // Crear, editar, duplicar, reordenar y eliminar rutinas; plan semanal
-// (qué rutina toca cada día) y "Hoy toca". Por cada ejercicio: series, rango
-// de reps, peso objetivo, descanso, notas y subida de peso.
+// (qué rutina toca cada día, o Movilidad, D-192) y "Hoy toca". Por cada
+// ejercicio: series, rango de reps, peso objetivo, descanso, notas y subida
+// de peso.
 //
 // Migración: las rutinas viejas ({ name, exercises: [nombres] }) se copian
 // primero a meta/respaldo_rutinas_AAAA-MM-DD y después se les agregan los
@@ -130,12 +131,13 @@ function renderPlan() {
   const hoy = String(new Date().getDay());
   el.innerHTML = `
     <h2 id="rut-plan-t">Plan semanal</h2>
-    <p class="rut-plan-sub">Elige qué rutina toca cada día.</p>
+    <p class="rut-plan-sub">Elige qué toca cada día: una rutina, Movilidad o descanso.</p>
     <div class="rut-plan-dias">${R.DIAS.map(d => `
       <label class="rut-plan-dia${d.k === hoy ? " is-hoy" : ""}">
         <span>${esc(d.nombre)}${d.k === hoy ? " <small>hoy</small>" : ""}</span>
         <select data-rut-dia="${d.k}" aria-label="Rutina del ${esc(d.nombre.toLowerCase())}">
           <option value="">Descanso</option>
+          <option value="${R.MOVILIDAD}"${plan.dias && plan.dias[d.k] === R.MOVILIDAD ? " selected" : ""}>Movilidad · 3 min</option>
           ${rutinas.map(r => `<option value="${esc(r.id)}"${plan.dias && plan.dias[d.k] === r.id ? " selected" : ""}>${esc(r.name)}</option>`).join("")}
         </select>
       </label>`).join("")}</div>`;

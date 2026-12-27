@@ -50,3 +50,14 @@ test("un Kegel nunca lleva peso ni subida de peso (D-189)", () => {
   const d = R.normalizar({ id: "r", name: "Casa", items: [{ nombre: "Kegel rápido", peso: 5 }, { nombre: "Curl", peso: "12,5" }] });
   assert.deepEqual(d.items.map(i => i.peso), [null, 12.5]);
 });
+
+test("un día del plan puede ser de Movilidad (D-192)", () => {
+  const rs = [{ id: "a", name: "A" }, { id: "b", name: "B" }];
+  // 2026-11-04 es miércoles (getDay 3)
+  const plan = { dias: { "1": "a", "2": "b", "3": R.MOVILIDAD, "4": "borrada", "5": null, "0": "movilidad" } };
+  assert.equal(R.MOVILIDAD, "movilidad", "así queda guardado: no cambiarlo");
+  assert.deepEqual([R.tocaMovilidad(plan, "2026-11-04"), R.tocaMovilidad(plan, "2026-11-03"), R.tocaMovilidad(null, "2026-11-04")], [true, false, false]);
+  assert.equal(R.rutinaDelDia(plan, rs, "2026-11-04"), null, "no es una rutina del gimnasio");
+  assert.deepEqual(R.planeados(plan, rs), { rutinas: 2, movilidad: 2 }, "una rutina borrada no cuenta");
+  assert.deepEqual(R.planeados(null, rs), { rutinas: 0, movilidad: 0 });
+});

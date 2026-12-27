@@ -1,14 +1,19 @@
-// ---------- Movilidad (sub-panel de Inicio) ----------
+// ---------- Movilidad (dentro de Ejercicio › Entrenamiento, D-192) ----------
 // Dos rutinas guiadas de estiramiento: tarjetas → vista previa con los
 // ejercicios → modo guiado (cuenta 3-2-1, círculo con los segundos, avance
 // solo, "Cambia de lado" a la mitad, pausar / saltar / salir, vibración
 // corta y pantalla encendida) → "Rutina completada" y se guarda en el
 // historial (racha y últimas sesiones).
+// Trabaja junto con el entrenamiento: cualquier botón con
+// data-mov-rutina="id" la abre ahí mismo (en "¿Qué entreno hoy?" para
+// calentar, estirar o tu día de descanso; en el resumen al terminar un
+// entreno; en Running) y al acabar sigues donde estabas. Lo que usan las
+// demás pantallas va en window.Movilidad, al final.
 // Las rutinas son datos: js/movilidad-rutinas.js. La lógica:
 // js/movilidad-motor.js. Datos en users/{uid}/movilidad. Ver docs/MOVILIDAD.md.
 (function () {
-// Ícono de la tarjeta de Inicio (mismo trazo que js/icons.js). Se registra
-// aquí para no tocar el archivo compartido; renderIcons() corre después.
+// Su ícono (mismo trazo que js/icons.js). Se registra aquí para no tocar el
+// archivo compartido; renderIcons() corre después.
 if (typeof ICONS === "object") {
   ICONS.movilidad = `<svg viewBox="0 0 24 24" ${ICON_ATTRS}><circle cx="12" cy="4.5" r="1.8"/><path d="M4.5 9.5 12 8l7.5 1.5"/><path d="M12 8v5.5"/><path d="m12 13.5-3.5 6.5"/><path d="m12 13.5 3.5 6.5"/></svg>`;
 }
@@ -19,27 +24,122 @@ const app = document.getElementById("mov-app");
 if (!app || !M || !RUTINAS || !window.Lectura) return;
 const { esc, hoyLocal } = window.Lectura;
 const hoja = window.Lectura.hoja("mov-hoja");
+const $ = id => document.getElementById(id);
+const iconos = el => { if (typeof renderIcons === "function") renderIcons(el); };
 
 let sesiones = [];
 let cargado = false;
-let guia = null;   // rutina en curso: { rt, ps, st, ultima, reloj, terminada }
+let guia = null;     // rutina en curso: { rt, ps, st, ultima, reloj, terminada, desde (hash), yaEncendida }
+let abridor = null;  // el botón que la abrió (el foco vuelve ahí)
 
 const coleccion = () => db.collection("users").doc(currentUser.uid).collection("movilidad");
 const rutina = id => RUTINAS.find(r => r.id === id);
 const vibrar = patron => { try { if (navigator.vibrate) navigator.vibrate(patron); } catch (e) { /* sin vibración */ } };
-const pantalla = encendida => { if (window.Avisos) (encendida ? Avisos.pedirPantalla() : Avisos.soltarPantalla()); };
+// Si ya estaba encendida (un entreno del gimnasio en marcha), sigue así al
+// terminar Movilidad.
+const pantalla = encendida => {
+  if (!window.Avisos) return;
+  if (encendida) { guia.yaEncendida = Avisos.pantallaPedida(); Avisos.pedirPantalla(); }
+  else if (!guia.yaEncendida) Avisos.soltarPantalla();
+};
 function hora(ms) {
   const d = new Date(ms);
   return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
+const durTxt = rt => M.duracionTexto(M.duracion(rt));
+
+// ---------- Junto con tu entrenamiento (D-192) ----------
+const registros = () => (window.EjercicioDatos && EjercicioDatos.estado.registros) || {};
+const fichaDe = x => EjercicioDatos.resolver(x.name, x.exerciseId);
+const kmDe = x => (Number(x.distanciaM) > 0 ? Number(x.distanciaM) / 1000 : Number(x.distance) || 0);
+// Tu último entreno de hoy en el gimnasio (o null) y cuándo terminó (ms).
+function ultimoEntreno() {
+  const hoy = hoyLocal();
+  return (registros().gimnasio || []).filter(w => w && w.date === hoy).sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0)).pop() || null;
+}
+const finDe = w => (w && w.startedAt > 0 ? w.startedAt + (Number(w.durationMin) || 0) * 60000 : 0);
+// Qué rutina conviene. momento: "antes", "despues" (de `entreno`) o "ahora".
+function sugerida(momento, entreno) {
+  const hoy = hoyLocal(), r = registros(), RC = window.EjRecuperacion;
+  const w = entreno || ultimoEntreno();
+  const suma = xs => (xs || []).filter(x => x && x.date === hoy).reduce((s, x) => s + kmDe(x), 0);
+  const larga = RC ? RC.carreraReciente(r.running || [], hoy) : null;
+  return M.sugerir(RUTINAS, {
+    momento: momento || "ahora", kmHoy: suma(r.running), biciHoy: suma(r.bicicleta),
+    entrenoHoy: w ? w.name || "hoy" : "", pierna: w && RC ? RC.parteDePierna(w, fichaDe) : 0,
+    ayer: larga && larga.fecha !== hoy ? larga.texto : ""
+  });
+}
+const estadoHoy = entreno => M.deHoy(sesiones, hoyLocal(), Date.now(), finDe(entreno || ultimoEntreno()));
+
+// Fila para ofrecerla dentro de otra tarjeta u hoja.
+const filaHTML = (rt, titulo, detalle) => `
+  <button type="button" class="mov-fila" data-mov-rutina="${esc(rt.id)}">
+    <span class="mov-fila-ico" data-icon="movilidad" aria-hidden="true"></span>
+    <span class="mov-fila-txt"><b>${esc(titulo)}</b><small>${esc(detalle)}</small></span>
+    <span class="mov-fila-chev" data-icon="chevronRight" aria-hidden="true"></span>
+  </button>`;
+const filaHecha = texto => `<p class="mov-fila is-hecha"><span aria-hidden="true">✓</span><span>${esc(texto)}</span></p>`;
+// Antes de entrenar.
+function filaAntes() {
+  if (estadoHoy().reciente) return filaHecha("Ya hiciste tu movilidad: a entrenar.");
+  const rt = sugerida("antes").rutina;
+  return filaHTML(rt, "Calienta antes", `${rt.nombre} · ${durTxt(rt)}`);
+}
+// Después de entrenar: lo que toca según lo que trabajaste.
+function filaDespues(entreno) {
+  if (estadoHoy(entreno).trasEntreno) return filaHecha("Ya estiraste. ¡Bien!");
+  const rt = sugerida("despues", entreno).rutina, piernas = rt.zona === "piernas";
+  return filaHTML(rt, piernas ? "Ahora estira las piernas" : "Ahora suelta el cuerpo", `${M.pasos(rt).length} ${piernas ? "estiramientos" : "ejercicios"} · ${durTxt(rt)}`);
+}
+
+// La tarjeta de la portada de Entrenamiento.
+function pintarHub() {
+  const el = $("mov-hub");
+  if (!el || !cargado) return;
+  const r = M.racha(sesiones, hoyLocal());
+  const dias = `🔥 ${r.dias} ${r.dias === 1 ? "día seguido" : "días seguidos"}`;
+  el.textContent = r.hoy ? `✓ Hecha hoy${r.dias > 1 ? ` · ${dias}` : ""}` : r.dias ? `${dias}. Sigue hoy.` : "Estira 3 min y suelta el cuerpo.";
+}
+// "Movilidad" entre tus rutinas del gimnasio: se empieza desde ahí.
+function pintarGym() {
+  const el = $("mov-gym");
+  if (!el) return;
+  const s = sugerida("ahora"), hecha = estadoHoy().hecha;
+  el.innerHTML = `
+    <div class="gym-section-header"><h2 id="mov-gym-t">Movilidad</h2><a class="link-btn" href="#movilidad">Ver tu racha</a></div>
+    <div class="mov-dos">${RUTINAS.map(rt => `
+      <button type="button" class="mov-chica" data-mov-rutina="${esc(rt.id)}">
+        <span class="mov-chica-cab"><span class="mov-rutina-ico" data-icon="movilidad" aria-hidden="true"></span><span class="mov-chica-min">${durTxt(rt)}</span></span>
+        <b>${esc(rt.nombre)}</b>
+        <small>${esc(rt.cuando)}</small>
+        ${s.motivo && !hecha && s.rutina === rt ? `<em class="mov-conviene">Te conviene hoy</em>` : ""}
+      </button>`).join("")}</div>`;
+  iconos(el);
+}
+const pintarGymLuego = window.PintarAlVer ? PintarAlVer("panel-gimnasio", pintarGym) : pintarGym;
+
 // ---------- Pantalla principal: racha, rutinas y últimas sesiones ----------
+const minuscula = t => t.charAt(0).toLowerCase() + t.slice(1);
+// Los días de tu plan semanal con Movilidad (el plan se cambia en Entrenamiento).
+function planHTML() {
+  if (!window.RutinasUI || !window.EjRutinas || !RutinasUI.rutinas().length) return "";
+  const dias = (RutinasUI.plan() || {}).dias || {};
+  const con = EjRutinas.DIAS.filter(d => dias[d.k] === EjRutinas.MOVILIDAD).map(d => d.nombre.toLowerCase());
+  const lista = con.length < 2 ? con.join("") : `${con.slice(0, -1).join(", ")} y ${con[con.length - 1]}`;
+  return `<a class="mov-plan" href="#gimnasio" data-mov-plan>
+      <span class="mov-fila-ico" data-icon="calendar" aria-hidden="true"></span>
+      <span class="mov-fila-txt"><b>${con.length ? `En tu plan: ${lista}` : "Ponla en tu plan semanal"}</b><small>${con.length ? "Toca para cambiar los días" : "Por ejemplo, entre dos días de fuerza"}</small></span>
+      <span class="mov-fila-chev" data-icon="chevronRight" aria-hidden="true"></span></a>`;
+}
 function render() {
   if (!cargado) { app.innerHTML = `<p class="empty-state">Cargando…</p>`; return; }
   const hoy = hoyLocal();
   const r = M.racha(sesiones, hoy);
   const semana = M.estaSemana(sesiones, hoy);
   const ult = M.ultimas(sesiones, 5);
+  const s = sugerida("ahora");
   app.innerHTML = `
     <div class="lib-cifras">
       <div><b>${r.dias > 0 ? "🔥 " : ""}${r.dias}</b><span>${r.dias === 1 ? "día seguido" : "días seguidos"}</span></div>
@@ -51,15 +151,23 @@ function render() {
       ${RUTINAS.map(rt => `
       <button type="button" class="mov-rutina" data-mov-rutina="${esc(rt.id)}">
         <span class="mov-rutina-ico" data-icon="movilidad"></span>
-        <span class="mov-rutina-txt"><b>${esc(rt.nombre)}</b><span>${M.duracionTexto(M.duracion(rt))} · ${M.pasos(rt).length} ejercicios</span></span>
+        <span class="mov-rutina-txt"><b>${esc(rt.nombre)}</b><span>${durTxt(rt)} · ${M.pasos(rt).length} ejercicios</span>
+          ${s.motivo && !r.hoy && s.rutina === rt ? `<em class="mov-conviene">Te conviene: ${esc(minuscula(s.motivo).replace(/\.$/, ""))}</em>` : `<small>${esc(rt.cuando)}</small>`}</span>
         <span class="mov-rutina-chev" data-icon="chevronRight"></span>
       </button>`).join("")}
     </div>
+    ${planHTML()}
     <h2 class="lib-mes-titulo">Últimas sesiones</h2>
     ${ult.length ? `<ul class="mov-sesiones">${ult.map(s => `
       <li class="mov-sesion"><b>${esc(s.nombre)}</b><small>${esc(M.fechaCorta(s.fecha))}${s.completada ? ` · ${hora(s.completada)}` : ""} · ${M.duracionTexto(s.duracionSeg)}${s.saltados ? ` · ${s.saltados === 1 ? "1 saltado" : `${s.saltados} saltados`}` : ""}</small></li>`).join("")}
     </ul>` : `<p class="empty-state">Todavía no completaste ninguna rutina.</p>`}`;
-  if (typeof renderIcons === "function") renderIcons(app);
+  iconos(app);
+}
+const renderLuego = window.PintarAlVer ? PintarAlVer("panel-movilidad", render) : render;
+function pintarTodo() {
+  pintarHub();
+  pintarGymLuego();
+  renderLuego();
 }
 
 // ---------- Vista previa (hoja) ----------
@@ -70,7 +178,7 @@ function vistaPrevia(id) {
   let n = 0;
   hoja.abrir(rt.nombre, `
       <div class="mov-previa">
-        <p class="lib-nota">${M.duracionTexto(M.duracion(rt))} · ${ps.length} ejercicios</p>
+        <p class="lib-nota">${durTxt(rt)} · ${ps.length} ejercicios. ${esc(rt.cuando)}</p>
         ${rt.partes.map(p => `
           ${p.titulo && rt.partes.length > 1 ? `<h5 class="lib-h">${esc(p.titulo)}</h5>` : ""}
           ${p.nota ? `<p class="mov-nota">${esc(p.nota)}</p>` : ""}
@@ -88,14 +196,15 @@ capa.className = "mov-guia";
 capa.hidden = true;
 capa.setAttribute("role", "dialog");
 capa.setAttribute("aria-modal", "true");
+capa.tabIndex = -1;
 document.body.appendChild(capa);
 
 function empezar(id) {
   const rt = rutina(id);
-  if (!rt) return;
+  if (!rt || guia) return;
   hoja.cerrar();
   const ps = M.pasos(rt);
-  guia = { rt, ps, st: M.iniciar(M.crear(rt), Date.now()), ultima: null, reloj: 0, terminada: false };
+  guia = { rt, ps, st: M.iniciar(M.crear(rt), Date.now()), ultima: null, reloj: 0, terminada: false, desde: location.hash };
   capa.setAttribute("aria-label", rt.nombre);
   capa.innerHTML = `
     <div class="mov-guia-cab">
@@ -124,8 +233,10 @@ function empezar(id) {
       <button type="button" class="lib-btn" data-mov="pausa">Pausar</button>
     </div>
     <div class="mov-fin" data-mov-fin hidden></div>`;
-  if (typeof renderIcons === "function") renderIcons(capa);
+  iconos(capa);
   capa.hidden = false;
+  capa.scrollTop = 0;
+  capa.focus({ preventScroll: true });
   document.body.classList.add("mov-en-guia");
   pantalla(true);
   tic();
@@ -201,7 +312,7 @@ function terminar() {
   fin.innerHTML = `
     <p class="lib-festejo-emoji" aria-hidden="true">🎉</p>
     <h2>Rutina completada</h2>
-    <p class="mov-fin-nombre">${esc(g.rt.nombre)} · ${M.duracionTexto(M.duracion(g.rt))}</p>
+    <p class="mov-fin-nombre">${esc(g.rt.nombre)} · ${durTxt(g.rt)}</p>
     <p class="lib-nota">${r.dias > 1 ? `🔥 ${r.dias} días seguidos` : "Primer día de tu racha"}${doc.saltados ? ` · saltaste ${doc.saltados === 1 ? "1 ejercicio" : `${doc.saltados} ejercicios`}` : ""}</p>
     <button type="button" class="lib-btn lib-btn-ancho" data-mov="listo">Listo</button>`;
   fin.hidden = false;
@@ -217,7 +328,13 @@ function cerrarGuia() {
   capa.className = "mov-guia";
   capa.innerHTML = "";
   document.body.classList.remove("mov-en-guia");
-  render();
+  pintarTodo();
+  if (abridor && abridor.isConnected) abridor.focus({ preventScroll: true });
+}
+function salir() {
+  if (!guia) return;
+  if (!guia.terminada && !confirm("¿Salir de la rutina? No se guarda como completada.")) return;
+  cerrarGuia();
 }
 
 capa.addEventListener("click", e => {
@@ -226,11 +343,7 @@ capa.addEventListener("click", e => {
   const ahora = Date.now();
   const accion = b.dataset.mov;
   if (accion === "listo") { cerrarGuia(); return; }
-  if (accion === "salir") {
-    if (!guia.terminada && !confirm("¿Salir de la rutina? No se guarda como completada.")) return;
-    cerrarGuia();
-    return;
-  }
+  if (accion === "salir") { salir(); return; }
   if (guia.terminada) return;
   if (accion === "pausa") {
     if (guia.st.estado === "activo") M.pausar(guia.st, ahora); else M.reanudar(guia.st, ahora);
@@ -243,13 +356,26 @@ document.addEventListener("visibilitychange", () => {
   if (!guia || guia.terminada) return;
   if (document.visibilityState === "hidden" && guia.st.estado === "activo") { M.pausar(guia.st, Date.now()); tic(); }
 });
-// Atrás del navegador (o cualquier salida de la sección) cierra la rutina.
-window.addEventListener("hashchange", () => { if (guia && location.hash !== "#movilidad") cerrarGuia(); });
+// Atrás del navegador (o ir a otra pantalla) cierra la rutina sin guardarla.
+window.addEventListener("hashchange", () => {
+  if (hoja.abierta()) hoja.cerrar();
+  if (guia && location.hash !== guia.desde) cerrarGuia();
+});
+// En la compu, Escape: sale de la rutina o cierra la vista previa (y no la
+// hoja que quedó debajo, por ejemplo el resumen del entreno).
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || (!guia && !hoja.abierta())) return;
+  e.stopImmediatePropagation();
+  if (guia) salir(); else hoja.cerrar();
+}, true);
 
 // ---------- Acciones ----------
-app.addEventListener("click", e => {
+// Desde cualquier pantalla: la vista previa se abre ahí mismo.
+document.addEventListener("click", e => {
   const r = e.target.closest("[data-mov-rutina]");
-  if (r) vistaPrevia(r.dataset.movRutina);
+  if (r && rutina(r.dataset.movRutina)) { e.preventDefault(); abridor = r; vistaPrevia(r.dataset.movRutina); return; }
+  // "En tu plan": va al plan semanal, más abajo en Entrenamiento.
+  if (e.target.closest("[data-mov-plan]")) setTimeout(() => { const p = $("rut-plan"); if (p) p.scrollIntoView({ block: "start" }); }, 80);
 });
 hoja.el.addEventListener("click", e => {
   const b = e.target.closest("[data-mov-empezar]");
@@ -262,9 +388,26 @@ onAuthReady(() => {
     sesiones = snap.docs.map(d => M.normalizarSesion(d.id, d.data()));
     cargado = true;
     // Hábitos: "se marca solo" al completar una rutina (js/habitos-auto.js).
+    // También lo escuchan "¿Qué entreno hoy?", el mapa de la semana, tu
+    // perfil, Running y Mi día.
     window.dispatchEvent(new CustomEvent("manolo:fuente", { detail: { fuente: "movilidad", datos: sesiones, servidor: !(snap.metadata && snap.metadata.fromCache) } }));
-    if (!guia) render();
+    if (!guia) pintarTodo();
   }, err => console.warn("Movilidad:", err));
 });
+// Un entreno o una carrera nueva cambian cuál conviene; el plan, los días.
+if (window.EjercicioDatos) EjercicioDatos.onCambio(() => { if (!guia) { pintarGymLuego(); renderLuego(); } });
+document.addEventListener("rutinas:cambio", () => { if (!guia) renderLuego(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !guia) pintarTodo(); });
+pintarGymLuego();
 render();
+
+// Para las demás pantallas de Entrenamiento (D-192).
+window.Movilidad = {
+  sesiones: () => sesiones,
+  estadoHoy, sugerida, filaAntes, filaDespues,
+  duracion: durTxt,
+  semana: hoy => M.semana(sesiones, hoy || hoyLocal()),
+  // ¿Hiciste una después de ese momento (ms)?
+  despuesDe: ms => sesiones.some(s => s.completada >= ms)
+};
 })();

@@ -18,7 +18,8 @@ novia pueda ver y seguir desde su celular"). Decisión D-104.
   `users/{uid}/entrenamientos` con el formato de siempre (el historial,
   Perfil, el mapa muscular, el volumen y la recuperación la usan sin
   cambios), más `plantilla: { id, dia, v }`. Avisa `entreno:guardado`
-  (Hábitos vinculados a Gimnasio, Rangos).
+  (Hábitos vinculados a Gimnasio, Rangos). Y ofrece estirar con Movilidad, según
+  lo que se trabajó (D-192, `docs/MOVILIDAD.md`).
 - Las casillas marcadas se guardan en el teléfono (`localStorage`,
   `manolo-rl:{uid}:{rutina}`) hasta terminar: cerrar la app no las borra.
   Si quedaron de otro día, se pueden guardar con esa fecha o borrar.

@@ -110,14 +110,17 @@ function propuesta() {
       <p class="ejgen-pie">~${minutosDe(r)} min · ${R.totalSeries(r)} series</p>
     </section>`;
   }).join("");
-  const ocupados = 7 - libres.length;
+  // Los días de tu plan que no se tocan: con rutina y de Movilidad (D-192).
+  const dMov = R.planeados(plan(), misRutinas()).movilidad, dRut = 7 - libres.length - dMov;
+  const quedan = dRut + dMov === 1 ? `tu día ${dRut ? "con rutina" : "de Movilidad"} no cambia`
+    : `tus ${[dRut ? `${dRut} ${dRut === 1 ? "día" : "días"} con rutina` : "", dMov ? `${dMov}${dRut ? "" : " días"} de Movilidad` : ""].filter(Boolean).join(" y ")} no cambian`;
   return `
     <p class="ejg-ayuda ejgen-intro"><b>${esc(ed.gen.split)}</b> · ${ed.gen.rutinas.length} días · hasta ${ed.minutos} min. Toca un ejercicio para ver cómo se hace; con las flechas lo cambias por otro parecido.</p>
     ${resumenVolumen()}
     ${cards}
     <h4 class="ejf-sub">Opciones</h4>
     <label class="ejgen-op"><input type="checkbox" data-gen-plan${ed.enPlan ? " checked" : ""}${libres.length ? "" : " disabled"}>
-      <span><b>Ponerlas en mi plan semanal</b><small>${libres.length ? `Solo en días libres${ocupados ? ` (tus ${ocupados} días con rutina no cambian)` : ""}.` : "Tu plan no tiene días libres: no se toca."}</small></span></label>
+      <span><b>Ponerlas en mi plan semanal</b><small>${libres.length ? `Solo en días libres${dRut + dMov ? ` (${quedan})` : ""}.` : "Tu plan no tiene días libres: no se toca."}</small></span></label>
     <label class="ejgen-op"><input type="checkbox" data-gen-bloque${ed.bloque ? " checked" : ""}>
       <span><b>Hacerlo como bloque</b><small>Semanas subiendo peso o reps y la última de descarga (menos series y peso) para recuperarte.</small></span></label>
     ${ed.bloque ? `<div class="ejg-chips ejgen-semanas">${[4, 5, 6].map(n => chip("data-gen-semanas", n, `${n} semanas`, ed.semanas === n)).join("")}</div>
@@ -160,7 +163,7 @@ function pintar(arriba) {
 
 function abrir() {
   const a = EjercicioDatos.estado.ajustes || {};
-  const conRutina = Object.keys(plan().dias || {}).filter(k => plan().dias[k]).length;
+  const conRutina = R.planeados(plan(), misRutinas()).rutinas;
   ed = {
     paso: "preguntas", dias: conRutina >= 2 && conRutina <= 6 ? conRutina : 3, minutos: 60,
     meta: a.meta || "hipertrofia", nivel: a.nivel || "intermedio", perfil: EjEquipo.perfiles(a).activo,

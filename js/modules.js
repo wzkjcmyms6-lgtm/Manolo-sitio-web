@@ -15,10 +15,10 @@ const MODULES = [
 ];
 
 // Sub-paneles que cuelgan de un módulo pero no aparecen en el menú
-// principal (se llega a ellos con tarjetas, ej: Ejercicio → Gimnasio, o
-// Inicio → Running/Bicicleta/Libros/Biblia/Movilidad/Medir tiempos). Igual se
-// muestran/ocultan según el hash, y la nav resalta el módulo padre mientras
-// estás en uno de ellos.
+// principal (se llega a ellos con tarjetas, ej: Ejercicio → Gimnasio y
+// Movilidad (D-192), o Inicio → Running/Bicicleta/Libros/Biblia/Medir tiempos).
+// Igual se muestran/ocultan según el hash, y la nav resalta el módulo padre
+// mientras estás en uno de ellos.
 const SUB_PANELS = [
   { hash: "hab-stats", parent: "habitos" },
   { hash: "hab-logros", parent: "habitos" },
@@ -26,6 +26,7 @@ const SUB_PANELS = [
   { hash: "hab-categoria", parent: "habitos" },
   { hash: "gimnasio", parent: "ejercicio" },
   { hash: "rutina-lista", parent: "gimnasio" },
+  { hash: "movilidad", parent: "ejercicio" },
   { hash: "ej-feed", parent: "ejercicio" },
   { hash: "ej-fotos", parent: "ejercicio" },
   { hash: "ej-rangos", parent: "ejercicio" },
@@ -50,7 +51,6 @@ const SUB_PANELS = [
   { hash: "biblia-planes", parent: "biblia" },
   { hash: "biblia-progreso", parent: "biblia" },
   { hash: "biblia-memorizar", parent: "biblia" },
-  { hash: "movilidad", parent: "inicio" },
   { hash: "tiempos", parent: "inicio" },
   { hash: "lugares", parent: "inicio" },
   { hash: "ropa", parent: "inicio" },
@@ -226,9 +226,9 @@ function showPanel(hash) {
   document.body.classList.toggle("in-ropa", hash === "ropa" || hash.startsWith("ropa-"));
   // Running y Bicicleta tampoco llevan versículo: la pantalla es para la actividad.
   // Inversiones tampoco (pedido del dueño 2026-10-28): es una sección aparte.
-  // Libros y Biblia tampoco (pedido del dueño 2026-10-29), ni Medir tiempos ni Movilidad.
+  // Libros y Biblia tampoco (pedido del dueño 2026-10-29), ni Medir tiempos.
   // Ni el buscador (D-176): el campo y los resultados, arriba.
-  document.getElementById("verse-banner").hidden = isExercise || activeModule === "finanzas" || activeModule === "habitos" || activeModule === "inversiones" || ["running", "bicicleta", "libros", "biblia", "movilidad", "tiempos", "lugares", "perfumes", "buscar"].includes(hash) || hash.startsWith("ropa") || hash.startsWith("perf-") || hash.startsWith("run-") || hash.startsWith("bici-") || hash.startsWith("biblia-");
+  document.getElementById("verse-banner").hidden = isExercise || activeModule === "finanzas" || activeModule === "habitos" || activeModule === "inversiones" || ["running", "bicicleta", "libros", "biblia", "tiempos", "lugares", "perfumes", "buscar"].includes(hash) || hash.startsWith("ropa") || hash.startsWith("perf-") || hash.startsWith("run-") || hash.startsWith("bici-") || hash.startsWith("biblia-");
   document.getElementById("body-banner").hidden = !showBody;
 
   // Pestañas propias de cada módulo (Finanzas, Hábitos, Ejercicio, Inversiones), visibles

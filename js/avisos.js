@@ -88,15 +88,23 @@ function hablar(texto) {
 }
 
 // ---- Pantalla encendida ----
-let bloqueo = null, quiere = false;
+// Un solo bloqueo a la vez: en el entreno se pide en cada serie marcada y, si
+// se acumularan, al terminar quedaría alguno y la pantalla no se apagaría.
+let bloqueo = null, quiere = false, pidiendo = null;
 function pedirPantalla() {
   quiere = true;
   if (!("wakeLock" in navigator)) return Promise.resolve(false);
-  return navigator.wakeLock.request("screen").then(b => {
+  if (bloqueo && !bloqueo.released) return Promise.resolve(true);
+  if (pidiendo) return pidiendo;
+  pidiendo = navigator.wakeLock.request("screen").then(b => {
+    pidiendo = null;
+    // Se soltó mientras el teléfono respondía.
+    if (!quiere) { b.release().catch(() => {}); return false; }
     bloqueo = b;
     b.addEventListener("release", () => { if (bloqueo === b) bloqueo = null; });
     return true;
-  }).catch(() => false);
+  }).catch(() => { pidiendo = null; return false; });
+  return pidiendo;
 }
 function soltarPantalla() {
   quiere = false;
@@ -105,11 +113,12 @@ function soltarPantalla() {
 }
 // El sistema suelta el bloqueo al salir de la app: se pide de nuevo al volver.
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && quiere && !bloqueo) pedirPantalla();
+  if (document.visibilityState === "visible" && quiere) pedirPantalla();
 });
 
 window.Avisos = {
   desbloquear, pitido, hablar, pedirPantalla, soltarPantalla,
+  pantallaPedida: () => quiere,
   vozDisponible: () => !!window.speechSynthesis,
   sonidoDisponible: () => !!(window.AudioContext || window.webkitAudioContext),
   prefs: () => Object.assign({}, prefs),

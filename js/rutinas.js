@@ -10,7 +10,8 @@
 // con valores por defecto (3 series de 8-12, 90 s de descanso).
 //
 // Plan semanal en users/{uid}/meta/plan_semanal: { dias: { "1": idRutina, ... } }
-// con 1 = lunes … 6 = sábado y 0 = domingo (como Date.getDay()).
+// con 1 = lunes … 6 = sábado y 0 = domingo (como Date.getDay()). Un día
+// también puede valer "movilidad": ese día toca Movilidad (D-192).
 //
 // Los Kegel nunca llevan peso ni subida de peso (js/ej-sin-peso.js, D-189).
 (function (root, factory) {
@@ -20,6 +21,7 @@
 "use strict";
 
 const POR_DEFECTO = { series: 3, repsMin: 8, repsMax: 12, peso: null, descansoSeg: 90, notas: "", incremento: null };
+const MOVILIDAD = "movilidad";
 const DIAS = [
   { k: "1", nombre: "Lunes", corto: "Lun" }, { k: "2", nombre: "Martes", corto: "Mar" },
   { k: "3", nombre: "Miércoles", corto: "Mié" }, { k: "4", nombre: "Jueves", corto: "Jue" },
@@ -125,12 +127,24 @@ function nombreCopia(nombre, existentes) {
 }
 
 // Rutina del día según el plan (fecha "AAAA-MM-DD").
-function rutinaDelDia(plan, rutinas, iso) {
+function delDia(plan, iso) {
   const [y, m, d] = iso.split("-").map(Number);
   const k = String(new Date(y, m - 1, d).getDay());
-  const id = plan && plan.dias && plan.dias[k];
+  return (plan && plan.dias && plan.dias[k]) || null;
+}
+function rutinaDelDia(plan, rutinas, iso) {
+  const id = delDia(plan, iso);
   return id ? rutinas.find(r => r.id === id) || null : null;
 }
+// ¿Ese día toca Movilidad?
+const tocaMovilidad = (plan, iso) => delDia(plan, iso) === MOVILIDAD;
+// Cuántos días del plan tienen rutina y cuántos son de Movilidad.
+function planeados(plan, rutinas) {
+  const dias = (plan && plan.dias) || {};
+  const ids = new Set((rutinas || []).map(r => r.id));
+  const ks = Object.keys(dias);
+  return { rutinas: ks.filter(k => ids.has(dias[k])).length, movilidad: ks.filter(k => dias[k] === MOVILIDAD).length };
+}
 
-return { POR_DEFECTO, DIAS, item, normalizar, aGuardar, ordenar, repsTxt, descansoTxt, pesoTxt, resumenItem, totalSeries, nombreCopia, rutinaDelDia };
+return { POR_DEFECTO, DIAS, MOVILIDAD, item, normalizar, aGuardar, ordenar, repsTxt, descansoTxt, pesoTxt, resumenItem, totalSeries, nombreCopia, rutinaDelDia, tocaMovilidad, planeados };
 });

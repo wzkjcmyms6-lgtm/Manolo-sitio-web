@@ -34,6 +34,12 @@ test("filas: cada caso del entreno y lo hecho", () => {
   assert.deepEqual([e({ tipo: "hecho", plan: RUT.pierna, razones: [] }).estado, e({ tipo: "hecho", plan: null, razones: [] }).detalle], ["hecho", "Ahora a recuperarse."]);
   assert.equal(e({ tipo: "extra", rutina: RUT.empuje, razones: ["Hoy no tienes rutina en tu plan.", "Te completa lo que falta de pecho esta semana."] }).detalle, "Te completa lo que falta de pecho esta semana.");
   assert.deepEqual([e({ tipo: "movilidad", razones: ["Todo cansado."] }).href, e({ tipo: "descanso", razones: ["Descansar también es entrenar."] }).titulo], ["#movilidad", "Día de descanso"]);
+  // Movilidad (D-192): la de tu plan, y lo ya hecho.
+  const m = r => { const f = e(Object.assign({ razones: ["Porque sí."] }, r)); return [f.titulo, f.detalle, f.estado, f.href]; };
+  assert.deepEqual(m({ tipo: "movilidad", movPlan: true }), ["Hoy toca Movilidad", "Porque sí.", "pendiente", "#movilidad"]);
+  assert.deepEqual(m({ tipo: "movilidad", movPlan: true, movHecha: true }), ["Movilidad hecha", "Era lo de hoy en tu plan. ¡Bien!", "hecho", "#movilidad"]);
+  assert.deepEqual(m({ tipo: "movilidad", movHecha: true }), ["Movilidad hecha", "Hoy tus músculos se recuperan.", "hecho", "#movilidad"]);
+  assert.deepEqual(m({ tipo: "descanso", movHecha: true }), ["Día de descanso", "Ya hiciste tu movilidad. ¡Bien!", "hecho", "#movilidad"]);
   const listo = M.filas({
     habitos: { hechos: 5, total: 5, pendientes: [] },
     biblia: { hoyHecho: true, actual: 3, total: 9, cita: "Juan 3:16" },

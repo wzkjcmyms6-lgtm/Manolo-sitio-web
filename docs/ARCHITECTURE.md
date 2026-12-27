@@ -32,6 +32,11 @@ dentro de WebKit (Safari / pantalla de inicio).
   (`muscle-engine.js`, `body-*.js`), Rangos
   (`rangos*.js`), Perfil (`perfil-ejercicio.js`, `ej-vistas.js`). Ver
   `docs/mapa-muscular.md`.
+- **Movilidad** (dentro de Entrenamiento, D-192) — `movilidad-rutinas.js`
+  (datos), `movilidad-motor.js` (lógica) y `movilidad.js` (pantallas y
+  `window.Movilidad`, que usan «¿Qué entreno hoy?», el resumen del entreno,
+  Rutinas listas, el mapa de la semana, Perfil y Running). Cualquier botón con
+  `data-mov-rutina="id"` la abre ahí mismo. Ver `docs/MOVILIDAD.md`.
 - **Fotos de progreso** (Ejercicio › Fotos, D-190) — `ej-fotos-motor.js`
   (lógica), `ej-fotos-datos.js` (Firestore + IndexedDB), `ej-fotos.js` (la
   pestaña) y, al abrirla, `ej-fotos-agregar.js` (agregar, cámara, encuadre) y

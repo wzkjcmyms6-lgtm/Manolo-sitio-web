@@ -1,15 +1,22 @@
 // ---------- Ejercicio › Perfil: calendario anual de entrenamientos ----------
 // "Entrenamientos de 2026": los 12 meses en cuadritos, en azul los días con
-// entrenamiento de Gimnasio. Flechas para cambiar de año, tocar un día dice
-// qué entrenaste y "Compartir imagen" arma una imagen (como la de Hevy) para
-// Instagram, WhatsApp o guardarla. Lee los datos de EjercicioDatos; la
-// lógica vive en js/ej-calendario.js.
+// entrenamiento de Gimnasio y en verde los de Movilidad (D-192: un día con
+// los dos va azul con un punto verde). Flechas para cambiar de año, tocar un
+// día dice qué hiciste y "Compartir imagen" arma una imagen (como la de Hevy)
+// para Instagram, WhatsApp o guardarla. Lee los datos de EjercicioDatos y de
+// Movilidad; la lógica vive en js/ej-calendario.js.
 (function () {
 const C = window.EjCalendario;
 const caja = document.getElementById("ejc-anual");
 if (!caja || !C || !window.EjercicioDatos) return;
 
 const AZUL = "#4da3ff";          // color de Ejercicio
+const VERDE = "#6fd08c";         // Movilidad
+const movilidad = () => (window.Movilidad ? Movilidad.sesiones() : []);
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+// "31 días entrenados · 31 sesiones" y "8 días de Movilidad" (lo que haya).
+const resumenDe = a => [a.diasEntrenados ? `${plural(a.diasEntrenados, "día entrenado", "días entrenados")} · ${plural(a.sesiones, "sesión", "sesiones")}` : "",
+  a.diasMovilidad ? `${plural(a.diasMovilidad, "día", "días")} de Movilidad` : ""].filter(Boolean);
 let registros = [];
 let anio = null;
 let diaElegido = null;
@@ -24,11 +31,12 @@ const usuario = () => (typeof currentUser !== "undefined" && currentUser && curr
 
 function render() {
   const hoy = hoyLocal();
-  const anios = C.aniosDisponibles(registros, hoy);
+  const mov = movilidad();
+  const anios = C.aniosDisponibles(registros, hoy, mov);
   if (anio == null || !anios.includes(anio)) anio = anios[anios.length - 1];
-  const a = C.anio(registros, anio, hoy);
+  const a = C.anio(registros, anio, hoy, mov);
   const celda = c => (c
-    ? `<button type="button" class="ejc-d${c.n ? " is-on" : ""}${c.hoy ? " is-hoy" : ""}${c.futuro ? " is-futuro" : ""}${c.fecha === diaElegido ? " is-elegido" : ""}" data-ejc-dia="${c.fecha}" aria-label="${esc(C.fechaLarga(c.fecha))}${c.n ? `: ${c.n} ${c.n === 1 ? "entrenamiento" : "entrenamientos"}` : ""}"></button>`
+    ? `<button type="button" class="ejc-d${c.n ? " is-on" : ""}${c.mov ? " con-mov" : ""}${c.hoy ? " is-hoy" : ""}${c.futuro ? " is-futuro" : ""}${c.fecha === diaElegido ? " is-elegido" : ""}" data-ejc-dia="${c.fecha}" aria-label="${esc(C.fechaLarga(c.fecha))}${c.n || c.mov ? `: ${[c.n ? plural(c.n, "entrenamiento", "entrenamientos") : "", c.mov ? "Movilidad" : ""].filter(Boolean).join(" y ")}` : ""}"></button>`
     : `<span class="ejc-v" aria-hidden="true"></span>`);
   caja.innerHTML = `
     <div class="ejc-tarjeta">
@@ -37,7 +45,7 @@ function render() {
         <h2 class="ejc-titulo" id="ejc-titulo">Entrenamientos de ${anio}</h2>
         <button type="button" class="ejc-nav" data-ejc-anio="1" aria-label="Año siguiente"${anio >= anios[anios.length - 1] ? " disabled" : ""}>›</button>
       </div>
-      <p class="ejc-resumen">${a.diasEntrenados ? `${a.diasEntrenados} ${a.diasEntrenados === 1 ? "día entrenado" : "días entrenados"} · ${a.sesiones} ${a.sesiones === 1 ? "sesión" : "sesiones"}` : "Todavía sin entrenamientos este año"}</p>
+      <p class="ejc-resumen">${resumenDe(a).map(t => `<span>${t}</span>`).join("") || "Todavía sin entrenamientos este año"}</p>
       <div class="ejc-meses">
         ${a.meses.map(m => `
         <div class="ejc-mes">
@@ -45,15 +53,18 @@ function render() {
           <div class="ejc-grid">${m.semanas.flat().map(celda).join("")}</div>
         </div>`).join("")}
       </div>
+      ${a.diasMovilidad ? `<p class="ejc-leyenda"><span><i class="is-on"></i>Entrenamiento</span><span><i class="is-mov"></i>Movilidad</span></p>` : ""}
       <div class="ejc-pie"><span class="ejc-marca">MANOLO</span><span class="ejc-usuario">${esc(usuario())}</span></div>
     </div>
-    <p class="ejc-dia" aria-live="polite">${diaElegido ? textoDia(diaElegido) : "Toca un día para ver qué entrenaste."}</p>
-    <button type="button" class="ejc-compartir" data-ejc="compartir"${a.diasEntrenados ? "" : " disabled"}>Compartir imagen</button>`;
+    <p class="ejc-dia" aria-live="polite">${diaElegido ? textoDia(diaElegido) : "Toca un día para ver qué hiciste."}</p>
+    <button type="button" class="ejc-compartir" data-ejc="compartir"${a.diasEntrenados || a.diasMovilidad ? "" : " disabled"}>Compartir imagen</button>`;
 }
 
 function textoDia(f) {
-  const ese = C.porDia(registros)[f] || [];
-  return `${esc(C.fechaLarga(f))}: ${ese.length ? esc(ese.map(x => x.nombre).join(" · ")) : "sin entrenamiento"}`;
+  const ese = (C.porDia(registros)[f] || []).map(x => x.nombre);
+  const mov = C.movPorDia(movilidad())[f] || [];
+  if (mov.length) ese.push(`Movilidad (${mov.map(n => n.charAt(0).toLowerCase() + n.slice(1)).filter((n, i, xs) => xs.indexOf(n) === i).join(" y ")})`);
+  return `${esc(C.fechaLarga(f))}: ${ese.length ? esc(ese.join(" · ")) : "sin entrenamiento"}`;
 }
 
 // ---------- Imagen para compartir (1080 × 1350, formato de Instagram) ----------
@@ -67,7 +78,7 @@ function redondeado(x, X, Y, w, h, r) {
   x.closePath();
 }
 function dibujarImagen() {
-  const a = C.anio(registros, anio, hoyLocal());
+  const a = C.anio(registros, anio, hoyLocal(), movilidad());
   const W = 1080, H = 1350;
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
@@ -87,7 +98,7 @@ function dibujarImagen() {
   x.fillText(`Entrenamientos de ${anio}`, W / 2, 175);
   x.fillStyle = "#8a93a6";
   x.font = fuente(500, 32);
-  x.fillText(`${a.diasEntrenados} ${a.diasEntrenados === 1 ? "día entrenado" : "días entrenados"} · ${a.sesiones} ${a.sesiones === 1 ? "sesión" : "sesiones"}`, W / 2, 228);
+  x.fillText(resumenDe(a).join(" · ") || "Todavía sin entrenamientos este año", W / 2, 228, W - 160);
   const lado = 26, gap = 5, anchoMes = 7 * lado + 6 * gap, colGap = 74;
   const x0 = (W - (3 * anchoMes + 2 * colGap)) / 2, y0 = 292, altoFila = 224;
   a.meses.forEach((m, i) => {
@@ -98,11 +109,29 @@ function dibujarImagen() {
     x.fillText(m.nombre, mx, my);
     m.semanas.forEach((s, f) => s.forEach((d, col) => {
       if (!d) return;
-      x.fillStyle = d.n ? AZUL : d.futuro ? "#1a2232" : "#283246";
-      redondeado(x, mx + col * (lado + gap), my + 16 + f * (lado + gap), lado, lado, 6);
+      const dx = mx + col * (lado + gap), dy = my + 16 + f * (lado + gap);
+      x.fillStyle = d.n ? AZUL : d.mov ? VERDE : d.futuro ? "#1a2232" : "#283246";
+      redondeado(x, dx, dy, lado, lado, 6);
       x.fill();
+      if (d.n && d.mov) {
+        x.fillStyle = "#0b1120";
+        x.beginPath(); x.arc(dx + lado / 2, dy + lado / 2, 7, 0, Math.PI * 2); x.fill();
+        x.fillStyle = VERDE;
+        x.beginPath(); x.arc(dx + lado / 2, dy + lado / 2, 5, 0, Math.PI * 2); x.fill();
+      }
     }));
   });
+  if (a.diasMovilidad) {
+    x.textAlign = "left";
+    x.font = fuente(500, 28);
+    [["Entrenamiento", AZUL, W / 2 - 250], ["Movilidad", VERDE, W / 2 + 50]].forEach(([t, col, X]) => {
+      x.fillStyle = col;
+      redondeado(x, X, H - 208, 24, 24, 6);
+      x.fill();
+      x.fillStyle = "#c9ccd4";
+      x.fillText(t, X + 38, H - 187);
+    });
+  }
   x.textAlign = "left";
   x.fillStyle = "#f5f4f1";
   x.font = fuente(800, 46);
@@ -148,5 +177,6 @@ EjercicioDatos.onCambio(estado => {
   registros = (estado.registros && estado.registros.gimnasio) || [];
   renderLuego();
 });
+window.addEventListener("manolo:fuente", e => { if (e.detail && e.detail.fuente === "movilidad") renderLuego(); });
 window.EjAnual = { dibujarImagen: () => dibujarImagen() };
 })();

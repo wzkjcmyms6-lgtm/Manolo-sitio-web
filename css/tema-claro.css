@@ -49,10 +49,18 @@ html[data-modo="claro"] {
 :where(html[data-modo="claro"]) .body-day {
   background: rgba(0, 0, 0, 0.028);
 }
-:where(html[data-modo="claro"]) .body-day .dot {
+:where(html[data-modo="claro"]) .body-day .dot,
+:where(html[data-modo="claro"]) .body-day .dot-mov {
   background: transparent;
 }
 :where(html[data-modo="claro"]) .body-day.has-data .dot {
+  background: var(--accent-1);
+}
+:where(html[data-modo="claro"]) .body-day .dot-mov,
+:where(html[data-modo="claro"]) .body-days-leyenda .dot-mov {
+  background: #6fd08c;
+}
+:where(html[data-modo="claro"]) .body-days-leyenda .dot {
   background: var(--accent-1);
 }
 :where(html[data-modo="claro"]) .body-scale .sw.n1 {
@@ -3249,6 +3257,52 @@ html[data-modo="claro"] {
 }
 
 /* ---- css/movilidad.css ---- */
+:where(html[data-modo="claro"]) .mov-conviene {
+  color: #287940;
+}
+:where(html[data-modo="claro"]) .mov-rutina-chev {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .mov-fila,
+:where(html[data-modo="claro"]) .mov-plan {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .mov-fila-ico {
+  color: var(--accent-2);
+}
+:where(html[data-modo="claro"]) .mov-fila-txt small {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .mov-fila-chev {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .mov-fila.is-hecha {
+  color: #1e7a43;
+}
+:where(html[data-modo="claro"]) .rut-hoy .rut-hoy-mov {
+  color: #287940;
+}
+:where(html[data-modo="claro"]) .mov-chica {
+  color: var(--ink);
+}
+:where(html[data-modo="claro"]) .mov-chica-min {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .mov-chica small {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .mov-sesion small {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .mov-lista li::marker {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .mov-lista small {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .mov-seg {
+  color: var(--accent-2);
+}
 :where(html[data-modo="claro"]) .mov-nota {
   color: #995d00;
 }
@@ -3802,8 +3856,24 @@ html[data-modo="claro"] {
 :where(html[data-modo="claro"]) .ejc-d.is-on {
   background: #4da3ff;
 }
+:where(html[data-modo="claro"]) .ejc-d.con-mov {
+  background: #6fd08c;
+}
+:where(html[data-modo="claro"]) .ejc-d.is-on.con-mov {
+  background: radial-gradient(circle, #6fd08c 0 28%, #ffffff 30% 42%, #4da3ff 44%);
+}
 :where(html[data-modo="claro"]) .ejc-d.is-futuro {
   background: #e4e8f1;
+}
+:where(html[data-modo="claro"]) .ejc-leyenda {
+  color: #626c81;
+}
+:where(html[data-modo="claro"]) .ejc-leyenda i {
+  border-radius: 3px;
+  background: #4da3ff;
+}
+:where(html[data-modo="claro"]) .ejc-leyenda i.is-mov {
+  background: #6fd08c;
 }
 :where(html[data-modo="claro"]) .ejc-usuario {
   color: #312f29;
@@ -3825,6 +3895,9 @@ html[data-modo="claro"] {
 :where(html[data-modo="claro"]) .gx-ej-nombre {
   background: none;
   color: inherit;
+}
+:where(html[data-modo="claro"]) .rut-ej-nombre {
+  color: var(--ink);
 }
 :where(html[data-modo="claro"]) .ejf-sin-demo {
   background: var(--surface-raised);
@@ -3977,6 +4050,9 @@ html[data-modo="claro"] {
 :where(html[data-modo="claro"]) .ex-sug-info:hover,
 :where(html[data-modo="claro"]) .ex-sug-info:focus-visible {
   background: rgba(0, 0, 0, 0.042);
+}
+:where(html[data-modo="claro"]) .rut-item-mover .rut-item-ficha {
+  color: var(--accent-2);
 }
 :where(html[data-modo="claro"]) .gx-porque {
   color: var(--accent-2);
@@ -4687,3 +4763,17 @@ html[data-modo="claro"] .pfo-capa {
   --accent-1: #ff7a30; --accent-2: #ffb84d;
   color-scheme: dark;
 }
+
+/* Perfil › calendario anual (D-192): en claro, los días sin entreno van en
+   gris claro (quedaban casi negros), los entrenados en azul y los de
+   Movilidad en verde, más oscuros (al menos 3:1 sobre blanco); hoy, con un
+   borde que se ve. */
+html[data-modo="claro"] .ejc-d { background: #e1e5ec; }
+html[data-modo="claro"] .ejc-d.is-futuro { background: #f1f3f7; }
+html[data-modo="claro"] .ejc-d.is-on, html[data-modo="claro"] .ejc-leyenda i { background: #1f75d8; }
+html[data-modo="claro"] .ejc-d.con-mov, html[data-modo="claro"] .ejc-leyenda i.is-mov { background: #3aa564; }
+html[data-modo="claro"] .ejc-d.is-on.con-mov { background: radial-gradient(circle, #3aa564 0 28%, #ffffff 30% 44%, #1f75d8 46%); }
+html[data-modo="claro"] .ejc-d.is-hoy { box-shadow: 0 0 0 1.5px #161513; }
+html[data-modo="claro"] .ejc-d.is-elegido { box-shadow: 0 0 0 2px #a35200; }
+/* La tira de días de Entrenamiento: el punto de Movilidad. */
+html[data-modo="claro"] .body-day .dot-mov, html[data-modo="claro"] .body-days-leyenda .dot-mov { background: #2f8f55; }

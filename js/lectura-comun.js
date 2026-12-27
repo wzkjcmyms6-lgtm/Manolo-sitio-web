@@ -41,7 +41,8 @@ function hoja(clase) {
       setTimeout(() => {
         el.hidden = true;
         el.classList.remove("is-closing");
-        document.body.classList.toggle("sheet-open", !!document.querySelector(".js-sheet:not([hidden])"));
+        // Si debajo queda otra hoja (por ejemplo, el resumen del entreno), la página sigue quieta.
+        document.body.classList.toggle("sheet-open", !!document.querySelector(".js-sheet:not([hidden]), .muscle-sheet:not([hidden])"));
       }, 200);
     }
   };

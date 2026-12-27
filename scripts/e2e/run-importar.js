@@ -130,9 +130,18 @@ const SEED = {
     ok((await doc(RUN, "viejo")).distance === 8 && (await doc(RUN, "imp_222")).distance === 2.7, "lo que ya estaba no cambia");
 
     console.log("Historial, clima y lugar");
-    await p.click('#ri-acciones [data-ri="cerrar"]');
-    await p.waitForTimeout(400);
-    ok(!(await vis("#ri-hoja")), "«Listo» cierra la hoja");
+    if (ancho === 390) {
+      // Estirar (Movilidad, D-192): la rutina se abre ahí mismo.
+      await p.click(".ri-estirar");
+      await p.waitForTimeout(450);
+      ok(!(await vis("#ri-hoja")) && (await tx(".mov-hoja h3")) === "Después de correr" && (await p.evaluate(() => location.hash)) === "#running", "«Estirar 3 min» cierra la hoja y abre la rutina, sin salir de Running");
+      await p.click(".mov-hoja .budget-sheet-close");
+      await p.waitForTimeout(350);
+    } else {
+      await p.click('#ri-acciones [data-ri="cerrar"]');
+      await p.waitForTimeout(400);
+      ok(!(await vis("#ri-hoja")), "«Listo» cierra la hoja");
+    }
     await p.waitForFunction(() => { const d = window.__fakeStore.colMap("users/test/running").get("rut1"); return d && d.clima && d.lugar; }, null, { timeout: 15000 }).catch(() => {});
     const r2 = await doc(RUN, "rut1");
     ok(r2.clima && r2.clima.tC === 8.5 && r2.lugar === "Sopocachi, La Paz", `clima y lugar completados en segundo plano (${JSON.stringify(r2.clima)} · ${r2.lugar})`);

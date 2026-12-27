@@ -53,13 +53,13 @@ function renderSemana() {
   if (!el) return;
   const hoy = hoyIso();
   const lista = entrenos();
-  const plan = (window.RutinasUI && RutinasUI.plan().dias) || {};
-  const rutinas = (window.RutinasUI && RutinasUI.rutinas()) || [];
-  const planeados = Object.keys(plan).filter(k => plan[k] && rutinas.some(r => r.id === plan[k])).length;
+  const pl = window.RutinasUI ? EjRutinas.planeados(RutinasUI.plan(), RutinasUI.rutinas()) : { rutinas: 0, movilidad: 0 };
+  // Movilidad (D-192): las de esta semana y los días que le diste en tu plan.
+  const movilidad = window.Movilidad ? Object.assign(Movilidad.semana(hoy), { planeados: pl.movilidad }) : null;
   const vol = window.EjVolumen && EjVolumen.datos();
   const reg = st().registros;
   const carga = window.EjRecuperacion ? EjRecuperacion.cargaSemana({ hoy, entrenos: reg.gimnasio || [], carreras: reg.running || [], bicis: reg.bicicleta || [] }) : null;
-  const s = I.resumenSemana({ hoy, entrenos: lista, planeados, records: recordsDeSemana(lista, hoy), volumen: vol && vol.vol, carga, resumenDe: w => EjEntreno.totales(w) });
+  const s = I.resumenSemana({ hoy, entrenos: lista, planeados: pl.rutinas, movilidad, records: recordsDeSemana(lista, hoy), volumen: vol && vol.vol, carga, resumenDe: w => EjEntreno.totales(w) });
   ultimaSemana = { s, carga, hoy };
   const lun = I.lunesDe(hoy);
   el.innerHTML = `<div class="radar-head"><h2 id="ejps-t">Tu semana</h2><p class="radar-sub">Del ${esc(corta(lun))} al ${esc(corta(I.addDias(lun, 6)))}</p></div>
@@ -209,6 +209,7 @@ document.addEventListener("change", e => {
   if (e.target.matches && e.target.matches("[data-ejpg-ej]")) { ejercicio = e.target.value; renderGraficos(); }
 });
 EjercicioDatos.onCambio(render);
+window.addEventListener("manolo:fuente", e => { if (e.detail && e.detail.fuente === "movilidad") render(); });
 ["hashchange", "rutinas:cambio", "ejercicio:ajustes"].forEach(ev => (ev === "hashchange" ? window : document).addEventListener(ev, render));
 window.EjGraficos = { render };
 })();

@@ -3,7 +3,9 @@
 //   rutina del plan con el porqué, u otra si tus piernas no están listas
 //   (carrera larga o dura ayer, o la que sueles hacer mañana) o si sus
 //   músculos se recuperan; Movilidad o descanso si nada sirve. Los botones
-//   "Empezar" los atiende js/rutinas-ui.js (data-rut-empezar).
+//   "Empezar" los atiende js/rutinas-ui.js (data-rut-empezar). Con Movilidad
+//   (D-192, js/movilidad.js): "Calienta antes", "Ahora estira" al terminar y
+//   el día de Movilidad de tu plan, que se empiezan ahí mismo.
 // - Recuperación (#ej-recuperacion y #ejp-recuperacion en Perfil): figura
 //   de frente y espalda con listo / recuperándose / cansado.
 // - Carga de la semana (#ej-carga): gimnasio + Running + bici por día, en la
@@ -50,45 +52,67 @@ function recomendacion() {
   return RC.recomendar({
     hoy, fat: fat(), plan: RutinasUI.plan(), rutinas, faltan, nombres,
     carreras: r.running || [], hechoHoy: (r.gimnasio || []).some(w => w.date === hoy),
+    movilidadHoy: !!(window.Movilidad && Movilidad.estadoHoy().hecha),
     descarga: !!EjPrograma.descargaActiva(ajustes.descargas, hoy)
   });
 }
 
+// El botón que abre la rutina de Movilidad que conviene, sin salir de aquí.
+function botonMov(clase, texto) {
+  return window.Movilidad
+    ? `<button type="button" class="${clase}" data-mov-rutina="${esc(Movilidad.sugerida().rutina.id)}">${esc(texto)}</button>`
+    : `<a class="${clase}" href="#movilidad">${esc(texto)}</a>`;
+}
 function tarjeta(rec) {
+  const Mv = window.Movilidad;
   const dia = DIAS[new Date().getDay()];
   const razones = xs => (xs && xs.length ? `<ul class="rut-hoy-razones">${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
   const manana = rec.manana ? `<p class="rut-hoy-manana">${esc(rec.manana)}</p>` : "";
   const info = rt => `${rt.items.length} ejercicios · ${EjRutinas.totalSeries(rt)} series`;
+  const antes = Mv ? Mv.filaAntes() : "";
   if (rec.tipo === "hecho") {
+    const despues = Mv ? Mv.filaDespues() : "";
     if (rec.plan) {
-      return { clase: "is-hecha", html: `<div><span class="rut-hoy-eyebrow">Hoy, ${dia}</span>
+      return { clase: "is-hecha con-mov", html: `<div class="rut-hoy-fila"><div class="rut-hoy-col"><span class="rut-hoy-eyebrow">Hoy, ${dia}</span>
         <strong>${esc(rec.plan.name)} <span class="rut-hoy-ok">✓ Hecho</span></strong><small>Ya entrenaste lo de hoy. ¡Bien!</small>${manana}</div>
-        <button type="button" class="rut-hoy-otra" data-rut-empezar="${esc(rec.plan.id)}">Repetir</button>` };
+        <button type="button" class="rut-hoy-otra" data-rut-empezar="${esc(rec.plan.id)}">Repetir</button></div>${despues}` };
     }
-    return { clase: "is-hecha", html: `<div><span class="rut-hoy-eyebrow">Hoy, ${dia}</span>
-      <strong>Ya entrenaste <span class="rut-hoy-ok">✓</span></strong><small>${esc(rec.razones[0])}</small>${manana}</div>` };
+    return { clase: "is-hecha con-mov", html: `<div><span class="rut-hoy-eyebrow">Hoy, ${dia}</span>
+      <strong>Ya entrenaste <span class="rut-hoy-ok">✓</span></strong><small>${esc(rec.razones[0])}</small>${manana}</div>${despues}` };
   }
   if (rec.tipo === "plan") {
     return { clase: "is-rico", html: `<div><span class="rut-hoy-eyebrow">Hoy, ${dia}, toca</span>
       <strong>${esc(rec.rutina.name)}</strong><small>${info(rec.rutina)}</small>${razones(rec.razones)}${manana}</div>
-      <div class="rut-hoy-acciones"><button type="button" class="rut-hoy-btn" data-rut-empezar="${esc(rec.rutina.id)}">Empezar</button></div>` };
+      <div class="rut-hoy-acciones"><button type="button" class="rut-hoy-btn" data-rut-empezar="${esc(rec.rutina.id)}">Empezar</button></div>${antes}` };
   }
   const igual = rec.plan ? `<button type="button" class="rut-hoy-otra" data-rut-empezar="${esc(rec.plan.id)}">Hacer ${esc(rec.plan.name)} igual</button>` : "";
   if (rec.tipo === "cambio") {
     return { clase: "is-rico is-cambio", html: `<div><span class="rut-hoy-eyebrow">Hoy, ${dia}, tocaba ${esc(rec.plan.name)}</span>
       <strong>Mejor hoy: ${esc(rec.rutina.name)}</strong>${razones(rec.razones)}${manana}</div>
-      <div class="rut-hoy-acciones"><button type="button" class="rut-hoy-btn" data-rut-empezar="${esc(rec.rutina.id)}">Empezar ${esc(rec.rutina.name)}</button>${igual}</div>` };
+      <div class="rut-hoy-acciones"><button type="button" class="rut-hoy-btn" data-rut-empezar="${esc(rec.rutina.id)}">Empezar ${esc(rec.rutina.name)}</button>${igual}</div>${antes}` };
   }
   if (rec.tipo === "extra") {
     return { clase: "is-rico", html: `<div><span class="rut-hoy-eyebrow">Hoy, ${dia}, no tienes rutina</span>
       <strong>Si quieres entrenar: ${esc(rec.rutina.name)}</strong>${razones(rec.razones.filter(x => !/^Hoy no tienes/.test(x)))}${manana}</div>
       <div class="rut-hoy-acciones"><button type="button" class="rut-hoy-btn" data-rut-empezar="${esc(rec.rutina.id)}">Empezar</button>
-      <a class="rut-hoy-otra" href="#movilidad">Movilidad</a></div>` };
+      ${rec.movHecha ? "" : botonMov("rut-hoy-otra", "Movilidad")}</div>` };
   }
-  // movilidad o descanso
+  const hecha = `<span class="rut-hoy-ok">✓ Hecha</span>`;
+  // El día de Movilidad de tu plan.
+  if (rec.tipo === "movilidad" && rec.movPlan) {
+    if (rec.movHecha) {
+      return { clase: "is-hecha", html: `<div><span class="rut-hoy-eyebrow">Hoy, ${dia}</span>
+        <strong>Movilidad ${hecha}</strong><small>Ya hiciste lo de hoy. ¡Bien!</small>${manana}</div>${botonMov("rut-hoy-otra", "Repetir")}` };
+    }
+    const rt = Mv ? Mv.sugerida().rutina : null;
+    return { clase: "is-rico is-descanso", html: `<div><span class="rut-hoy-eyebrow">Hoy, ${dia}, toca</span>
+      <strong>Movilidad</strong>${rt ? `<small>${esc(rt.nombre)} · ${Mv.duracion(rt)}</small>` : ""}${razones(rec.razones)}${manana}</div>
+      <div class="rut-hoy-acciones">${botonMov("rut-hoy-btn", "Empezar")}</div>` };
+  }
+  // Movilidad o descanso (nada está listo) y el día de descanso.
   return { clase: "is-rico is-descanso", html: `<div><span class="rut-hoy-eyebrow">${rec.plan ? `Hoy, ${dia}, tocaba ${esc(rec.plan.name)}` : `Hoy, ${dia}`}</span>
-    <strong>${esc(rec.titulo)}</strong>${razones(rec.razones)}${manana}</div>
-    <div class="rut-hoy-acciones"><a class="rut-hoy-btn" href="#movilidad">Ir a Movilidad</a>${igual}</div>` };
+    <strong>${esc(rec.titulo)}</strong>${rec.movHecha && rec.tipo === "descanso" ? "" : razones(rec.razones)}${rec.movHecha ? `<small class="rut-hoy-mov">✓ Ya hiciste tu movilidad de hoy. ¡Bien!</small>` : ""}${manana}</div>
+    ${rec.movHecha && !igual ? "" : `<div class="rut-hoy-acciones">${rec.movHecha ? "" : botonMov("rut-hoy-btn", "Empezar Movilidad")}${igual}</div>`}` };
 }
 
 function renderHoy() {
@@ -100,6 +124,7 @@ function renderHoy() {
     el.hidden = !t;
     el.className = `rut-hoy${id === "ej-hoy" ? " ej-hoy" : ""}${t && t.clase ? " " + t.clase : ""}`;
     el.innerHTML = t ? t.html : "";
+    if (t && typeof renderIcons === "function") renderIcons(el);
   });
 }
 
@@ -200,6 +225,8 @@ function render() {
 const renderLuego = window.PintarAlVer ? PintarAlVer(["panel-ejercicio", "panel-gimnasio", "panel-ej-perfil"], render) : render;
 EjercicioDatos.onCambio(renderLuego);
 ["ejercicio:ajustes", "rutinas:cambio"].forEach(ev => document.addEventListener(ev, renderLuego));
+// Al hacer una rutina de Movilidad (D-192).
+window.addEventListener("manolo:fuente", e => { if (e.detail && e.detail.fuente === "movilidad") renderLuego(); });
 // Al volver a la app (otro día u horas después) se recalcula.
 document.addEventListener("visibilitychange", () => { if (!document.hidden) renderLuego(); });
 window.EjHoy = { render: renderLuego, recomendacion };

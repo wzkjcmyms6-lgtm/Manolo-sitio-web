@@ -1,6 +1,22 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-27 (Movilidad dentro de Entrenamiento, D-192): `npm test` → **1053**
+  (`movilidad-motor` +2: cuál conviene según lo que hiciste, y lo de hoy —ya
+  calentaste, ya estiraste—; `ej-recuperacion` +2: el día de Movilidad en el plan
+  y cuánto del entreno fue de pierna; `rutinas` +1, `ej-calendario` +1). E2E
+  `movilidad` **190** (antes 55), en 7 partes que corren a la vez:
+  `PARTE=guiada`, `hoy`, `plan`, `terminar`, `perfil`, `running`, `pantallas`.
+  Prueba que se abra encima de cada pantalla y al terminar se siga ahí, que
+  calentar no cuente como estirar, que cambiar otro día del plan no pierda el de
+  Movilidad, que un entreno en marcha no se toque, que el pedido de pantalla
+  encendida no se acumule, y 320, 402 y 1280 px en claro y en oscuro (textos
+  enteros, botones de 44 px, contraste). `run-importar`: «Estirar 3 min» abre la
+  rutina sin salir de Running. Las 70 suites en verde (5.932 comprobaciones). En
+  esa corrida, una de `ropa-personas` leyó el nombre de la mezcla antes de que se
+  dibujara (la máquina estaba ocupada; sola pasa siempre): ahora lo espera. Lo
+  que no se puede probar aquí: que la pantalla del iPhone se apague de verdad
+  (lista "Movilidad en Entrenamiento").
 - 2026-12-27 (la barra de abajo, D-191): E2E `barra` **30** (nueva): mide cada
   pestaña de cada barra a 402, 375 y 320 px (el vidrio centrado en su ícono, el
   nombre completo adentro, los nombres sin tocarse, columnas iguales, nada fuera
@@ -1080,6 +1096,22 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
+
+**Movilidad en Entrenamiento (2026-12-27, D-192)**
+- [ ] Ejercicio › **Entrenamiento**: ¿está la tarjeta **Movilidad** al lado de
+  Entrenamiento? Tócala: ¿siguen tu racha y tus sesiones de antes?
+- [ ] En la tarjeta de hoy, toca **Calienta antes** › Empezar. Al terminar (o al
+  saltar todo) y tocar **Listo**, ¿sigues en Entrenamiento y dice "Ya hiciste tu
+  movilidad"?
+- [ ] Entrenamiento › más abajo, **Plan semanal**: pon **Movilidad** un día que
+  descansas. Ese día, ¿la tarjeta y «Mi día» dicen que hoy toca Movilidad?
+- [ ] Termina un entreno: al final del resumen, ¿aparece **Ahora estira las
+  piernas** (si hiciste pierna) o **Ahora suelta el cuerpo**? Hazla: al acabar,
+  ¿vuelves al resumen?
+- [ ] Arriba de Entrenamiento, ¿hay un punto verde los días que la hiciste? En
+  Perfil, ¿se ven en verde en el calendario del año?
+- [ ] Después de un entreno, deja Manolo abierto sin tocarlo: ¿la pantalla del
+  teléfono se apaga como siempre?
 
 **Fotos de progreso (2026-12-27, D-190)**
 - [ ] Ejercicio › **Fotos** (abajo, al medio) › **Agregar mis primeras fotos** ›

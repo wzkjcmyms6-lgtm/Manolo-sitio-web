@@ -175,8 +175,9 @@ h1, h2, h3 { font-family: var(--font-body); font-weight: 700; letter-spacing: -0
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-/* Fila de días L–D: solo informa (punto en los días con entreno); el mapa
-   siempre muestra la semana completa. */
+/* Fila de días L–D: solo informa (punto en los días con entreno y otro
+   verde en los de Movilidad, D-192); el mapa siempre muestra la semana
+   completa. */
 .body-days {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -196,8 +197,16 @@ h1, h2, h3 { font-family: var(--font-body); font-weight: 700; letter-spacing: -0
 }
 .body-day .d { font-size: 0.66rem; letter-spacing: 0.04em; }
 .body-day .n { font-size: 0.85rem; font-weight: 600; color: var(--ink); }
-.body-day .dot { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+.body-day .dots { display: flex; align-items: center; gap: 3px; height: 5px; }
+.body-day .dot, .body-day .dot-mov { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
 .body-day.has-data .dot { background: var(--accent-1); }
+.body-day.has-mov:not(.has-data) .dot { display: none; }
+.body-day .dot-mov, .body-days-leyenda .dot-mov { background: #6fd08c; }
+.body-days-leyenda { display: flex; justify-content: center; gap: 1rem; margin: -0.35rem 0 0; font-size: 0.72rem; color: var(--muted); }
+.body-days-leyenda[hidden] { display: none; }
+.body-days-leyenda span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.body-days-leyenda i { width: 6px; height: 6px; border-radius: 50%; }
+.body-days-leyenda .dot { background: var(--accent-1); }
 .body-day.is-today { border-color: var(--border); }
 .body-day.future .n { color: var(--muted); }
 .body-scale {
@@ -869,7 +878,8 @@ html.con-sesion:not(.con-inicio) body::before {
 h1.page-title { margin-top: 0; font-size: 1.9rem; }
 .panel-sub { color: var(--muted); }
 .card-grid.card-grid-3 { grid-template-columns: repeat(3, 1fr); }
-.card-grid.card-grid-1 { grid-template-columns: 1fr; }
+.card-grid.card-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.card-grid.card-grid-2 .card { padding-left: 0.6rem; padding-right: 0.6rem; }
 .card.card-centered { text-align: center; }
 /* Inicio tiene 6 tarjetas: 3 + 3 en escritorio; en el celular vale la grilla de 2 columnas. */
 @media (min-width: 769px) {

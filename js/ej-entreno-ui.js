@@ -9,6 +9,8 @@
 // js/ej-inteligencia.js, D-097). Abajo, "Compartir imagen" (js/ej-compartir.js).
 // D-125: antes de los botones, guardar los cambios de hoy en la rutina (o
 // un entreno libre como rutina nueva): js/rutina-desde-entreno-ui.js.
+// D-192: "Ahora estira" abre la rutina de Movilidad que toca según lo que
+// trabajaste, encima del resumen; al terminar vuelves aquí.
 (function () {
 "use strict";
 
@@ -23,6 +25,10 @@ const miles = n => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const fechaCorta = iso => `${Number(iso.slice(8, 10))} ${MESES[Number(iso.slice(5, 7)) - 1]}`;
 const nombreMusculo = id => (MuscleEngine.MUSCULO_POR_ID[id] || {}).nombre || id;
+function hoyIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 function delta(n, unidad) {
   if (n == null) return "";
   if (n === 0) return `<small class="ejr-igual">= que la última vez</small>`;
@@ -100,7 +106,7 @@ function frases(entreno, antes, c, recs) {
     if (r && !EjPrograma.descargaActiva(aj.descargas, entreno.date)) planeadas = EjRutinas.totalSeries(r);
     for (let k = 1; k <= 7 && !proximo; k++) {
       const f = EjPrograma.addDias(entreno.date, k);
-      const prox = EjRutinas.rutinaDelDia(RutinasUI.plan(), RutinasUI.rutinas(), f);
+      const prox = EjRutinas.tocaMovilidad(RutinasUI.plan(), f) ? { name: "Movilidad" } : EjRutinas.rutinaDelDia(RutinasUI.plan(), RutinasUI.rutinas(), f);
       if (prox) proximo = { nombre: prox.name, cuando: k === 1 ? "mañana" : `el ${DIAS_C[new Date(f + "T12:00:00").getDay()]}` };
     }
   }
@@ -140,6 +146,7 @@ function contenido() {
     <div class="ejr-rpe" role="group" aria-label="Esfuerzo de la sesión de 1 a 10">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button type="button" data-ejr-rpe="${n}" aria-pressed="${rpe === n}"${rpe === n ? ' class="is-on"' : ""}>${n}</button>`).join("")}</div>
     <p class="ejr-rpe-txt">${rpe ? `Esfuerzo ${rpe} de 10 · carga de la sesión <b>${carga}</b> (misma escala que Running).` : "1 = muy fácil · 10 = no podías más. Sirve para medir tu carga junto con Running."}</p>
     ${window.RutinaDesdeEntrenoUI ? RutinaDesdeEntrenoUI.html(entreno) : ""}
+    ${window.Movilidad && entreno.date === hoyIso() ? `<div class="ejr-mov">${Movilidad.filaDespues(entreno)}</div>` : ""}
     <div class="ejr-acciones"><button type="button" class="ejf-btn-sec" data-ejr-compartir>Compartir imagen</button><button type="button" class="ejf-btn ejr-listo" data-cerrar>Listo</button></div>`;
 }
 
@@ -197,6 +204,8 @@ function cerrar() {
   }, 220);
 }
 const abierto = () => !!hoja && !hoja.hidden;
+// Terminaste de estirar: la fila pasa a "Ya estiraste".
+window.addEventListener("manolo:fuente", e => { if (e.detail && e.detail.fuente === "movilidad" && abierto() && actual) pintar(); });
 
 window.EjEntrenoUI = { resumen, cerrar, abierto };
 })();

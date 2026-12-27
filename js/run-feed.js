@@ -159,10 +159,11 @@ function leerEstirar() { try { return Number(sessionStorage.getItem(CLAVE_ESTIRA
 function marcarEstirar(v) { try { sessionStorage.setItem(CLAVE_ESTIRAR, String(v)); } catch (e) { /* sin almacenamiento */ } }
 function pintarEstirar() {
   const desde = leerEstirar();
-  const ver = desde > 0 && Date.now() - desde < 2 * 3600000;
+  // Hasta que estires (D-192) o pasen 2 horas.
+  const ver = desde > 0 && Date.now() - desde < 2 * 3600000 && !(window.Movilidad && Movilidad.despuesDe(desde));
   document.querySelectorAll("[data-run-estirar]").forEach(el => {
     el.hidden = !ver;
-    if (ver && !el.firstChild) el.innerHTML = `<a href="#movilidad"><span class="icon" data-icon="movilidad"></span><span><b>¿Estiramos?</b> Después de correr · 3 min</span></a><button type="button" aria-label="Ocultar" data-run-estirar-x>×</button>`;
+    if (ver && !el.firstChild) el.innerHTML = `<a href="#movilidad" data-mov-rutina="despues-de-correr"><span class="icon" data-icon="movilidad"></span><span><b>¿Estiramos?</b> Después de correr · 3 min</span></a><button type="button" aria-label="Ocultar" data-run-estirar-x>×</button>`;
     if (ver) renderIcons(el);
   });
 }
@@ -210,5 +211,6 @@ document.addEventListener("submit", e => {
 const pintarLuego = window.PintarAlVer ? PintarAlVer("panel-running", pintar) : pintar;
 if (window.RunDatos) RunDatos.al(() => { vigilarNuevas(); pintarLuego(); pintarInicio(); });
 document.addEventListener("DOMContentLoaded", () => { pintarLuego(); pintarEstirar(); });
+window.addEventListener("manolo:fuente", e => { if (e.detail && e.detail.fuente === "movilidad") pintarEstirar(); });
 window.addEventListener("hashchange", () => { pintarEstirar(); ocultarHoja("run-mas-hoja"); ocultarHoja("run-manual-hoja"); });
 })();

@@ -48,6 +48,13 @@ test("resumen de la semana y racha", () => {
   assert.equal(I.racha(ent.slice(2), "2026-11-05"), 2, "esta semana sin entrenar todavía: cuenta desde la anterior");
   assert.equal(I.resumenSemana({ hoy: "2026-11-05", entrenos: [], resumenDe: () => ({}) }).titulo, "Todavía no entrenaste esta semana");
   assert.equal(I.resumenSemana({ hoy: "2026-11-05", entrenos: ent, planeados: 2, resumenDe: w => ({ series: w.s, volumen: w.v }) }).titulo, "¡Semana completa!");
+  // Movilidad (D-192): contra los días del plan, o cuántas hiciste.
+  const mov = m => I.resumenSemana({ hoy: "2026-11-05", entrenos: ent, movilidad: m, resumenDe: w => ({ series: w.s, volumen: w.v }) }).lineas.filter(t => /^Movilidad/.test(t));
+  assert.deepEqual(mov({ n: 3, min: 9, dias: 2, planeados: 2 }), ["Movilidad: 2 de 2 días del plan (9 min)"]);
+  assert.deepEqual(mov({ n: 0, min: 0, dias: 0, planeados: 1 }), ["Movilidad: 0 de 1 día del plan"]);
+  assert.deepEqual(mov({ n: 4, min: 12, dias: 3, planeados: 1 }), ["Movilidad: 3 días (12 min)"], "más que el plan");
+  assert.deepEqual([mov({ n: 1, min: 3, dias: 1, planeados: 0 }), mov({ n: 4, min: 12, dias: 3, planeados: 0 })], [["Movilidad: 1 rutina (3 min)"], ["Movilidad: 4 rutinas (12 min)"]]);
+  assert.deepEqual([mov({ n: 0, min: 0, dias: 0, planeados: 0 }), mov(null)], [[], []], "si no la usas, no aparece");
 });
 
 test("frecuencia por músculo, peso en una fecha y fuerza relativa", () => {

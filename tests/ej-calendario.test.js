@@ -43,3 +43,15 @@ test("el año completo y los años disponibles", () => {
   assert.deepEqual(C.aniosDisponibles([], HOY), [2026]);
   assert.equal(C.fechaLarga("2026-01-02"), "vie 2 de enero");
 });
+
+test("los días con Movilidad van aparte: no suman a los entrenados (D-192)", () => {
+  const mov = [{ fecha: "2026-01-02", nombre: "Todo el cuerpo" }, { fecha: "2026-01-03", nombre: "Después de correr" }, { fecha: "2026-01-03" }, { fecha: "2024-05-01", nombre: "X" }, { fecha: "mal" }, null];
+  const a = C.anio(R, 2026, HOY, mov);
+  assert.deepEqual([a.diasEntrenados, a.sesiones, a.diasMovilidad], [3, 4, 2]);
+  const dia = n => a.meses[0].semanas.flat().find(c => c && c.dia === n);
+  assert.deepEqual([[dia(2).n, dia(2).mov], [dia(3).n, dia(3).mov], [dia(4).n, dia(4).mov]], [[2, 1], [0, 2], [0, 0]]);
+  assert.equal(a.meses[0].dias, 2, "los días entrenados del mes no cambian");
+  assert.deepEqual(C.movPorDia(mov)["2026-01-03"], ["Después de correr", "Movilidad"]);
+  assert.deepEqual(C.aniosDisponibles(R, HOY, mov), [2024, 2025, 2026]);
+  assert.equal(C.anio(R, 2026, HOY).diasMovilidad, 0, "sin Movilidad, como antes");
+});

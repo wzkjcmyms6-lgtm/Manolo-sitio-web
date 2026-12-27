@@ -467,7 +467,7 @@ function pantallaListo(guardadas) {
     <p class="ri-grande"><b>¡Listo!</b> Guardaste ${partes.join(" y ")}.</p>
     <p class="ri-nota">El clima y el lugar se completan solos en un rato (con internet).</p>
     ${estado.avisos.length ? `<ul class="ri-errores">${estado.avisos.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-    ${reciente ? `<a class="ri-estirar" href="#movilidad" data-ri="cerrar">Estirar 3 min: rutina <b>Después de correr</b> →</a>` : ""}`,
+    ${reciente ? `<a class="ri-estirar" href="#movilidad" data-ri="cerrar" data-mov-rutina="despues-de-correr">Estirar 3 min: rutina <b>Después de correr</b> →</a>` : ""}`,
     `<button type="button" class="txn-save txn-save-otro" data-ri="otra">Importar más</button>
      <button type="button" class="txn-save" data-ri="cerrar">Listo</button>`);
 }

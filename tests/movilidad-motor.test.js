@@ -10,6 +10,7 @@ const s = n => T0 + M.CUENTA_MS + n * 1000;   // instante n segundos después de
 test("solo dos rutinas de 3 minutos, bien escritas", () => {
   assert.deepEqual(M.problemas(RUTINAS), []);
   assert.deepEqual(RUTINAS.map(r => [r.id, r.nombre]), [["liberar-el-cuerpo", "Todo el cuerpo"], ["despues-de-correr", "Después de correr"]]);
+  assert.deepEqual(RUTINAS.map(r => [r.zona, r.cuando]), [["cuerpo", "Para calentar o en tu descanso."], ["piernas", "Tras correr, la bici o hacer pierna."]], "y cuándo conviene cada una (D-192)");
   assert.equal(M.duracion(CUERPO), 180);
   assert.equal(M.pasos(CUERPO).length, 6);
   assert.equal(M.duracion(DESPUES), 180);
@@ -30,6 +31,7 @@ test("problemas: avisa lo que está mal escrito", () => {
   assert.ok(p.some(x => /porLado/.test(x)));
   assert.ok(p.some(x => /repetido/.test(x)));
   assert.ok(p.some(x => /no tiene partes/.test(x)));
+  assert.ok(p.some(x => /la zona debe ser «cuerpo» o «piernas»/.test(x)) && p.some(x => /cuándo conviene/.test(x)));
 });
 
 test("cuenta 3-2-1 y luego el primer ejercicio", () => {
@@ -124,4 +126,39 @@ test("sesión guardada, racha y últimas", () => {
   assert.deepEqual(M.ultimas(ses, 3).map(x => x.id), ["d", "c", "b"]);
   assert.equal(M.estaSemana(ses, "2026-10-30"), 4, "lunes 26 a hoy");
   assert.equal(M.fechaCorta("2026-10-30"), "vie 30 oct");
+});
+
+test("cuál conviene: antes, después de lo que hiciste hoy o en tu descanso (D-192)", () => {
+  const id = d => M.sugerir(RUTINAS, d).rutina.id, por = d => M.sugerir(RUTINAS, d).motivo;
+  const CUERPO_ID = "liberar-el-cuerpo", PIERNAS_ID = "despues-de-correr";
+  assert.equal(id({ momento: "antes", kmHoy: 8, ayer: "Ayer corriste 18 km" }), CUERPO_ID, "para calentar, siempre todo el cuerpo");
+  assert.deepEqual([id({ kmHoy: 6.04 }), por({ kmHoy: 6.04 })], [PIERNAS_ID, "Hoy corriste 6 km."]);
+  assert.deepEqual([id({ biciHoy: 20.5 }), por({ biciHoy: 20.5 })], [PIERNAS_ID, "Hoy hiciste 20,5 km en bici."]);
+  assert.deepEqual([id({ entrenoHoy: "Pierna", pierna: 1 }), por({ entrenoHoy: "Pierna", pierna: 1 })], [PIERNAS_ID, "Hoy trabajaste las piernas."]);
+  assert.equal(id({ entrenoHoy: "Full body", pierna: 0.5 }), PIERNAS_ID, "la mitad de pierna: la de piernas");
+  assert.deepEqual([id({ entrenoHoy: "Empuje", pierna: 0.2, ayer: "Ayer corriste 18 km" }), por({ entrenoHoy: "Empuje", pierna: 0.2 })], [CUERPO_ID, "Hoy entrenaste Empuje."]);
+  assert.equal(id({ momento: "despues", kmHoy: 6, entrenoHoy: "Empuje", pierna: 0 }), CUERPO_ID, "al terminar en el gimnasio manda ese entreno, no la carrera de la mañana");
+  assert.equal(id({ momento: "despues", entrenoHoy: "Pierna", pierna: 0.9 }), PIERNAS_ID);
+  assert.deepEqual([id({ ayer: "Ayer corriste 18 km" }), por({ ayer: "Ayer corriste 18 km" })], [PIERNAS_ID, "Ayer corriste 18 km."]);
+  assert.deepEqual([id({}), por({}), M.sugerir(RUTINAS).rutina.id], [CUERPO_ID, "", CUERPO_ID]);
+  // Con otras rutinas (o ninguna) no se rompe.
+  assert.equal(M.sugerir([{ id: "x" }], { kmHoy: 5 }).rutina.id, "x");
+  assert.equal(M.sugerir([], { kmHoy: 5 }).rutina, null);
+});
+
+test("lo de hoy: ya calentaste, ya estiraste después de entrenar, y la semana (D-192)", () => {
+  const h = 3600000, hoy = "2026-11-05", ahora = 100 * h;
+  const ses = (hace, fecha) => M.normalizarSesion("s" + hace, { fecha: fecha || hoy, completada: ahora - hace * h, duracionSeg: 180 });
+  assert.deepEqual(M.deHoy([], hoy, ahora, 0), { n: 0, hecha: false, reciente: false, trasEntreno: false });
+  assert.deepEqual(M.deHoy([ses(1)], hoy, ahora, 0), { n: 1, hecha: true, reciente: true, trasEntreno: true });
+  assert.equal(M.deHoy([ses(9)], hoy, ahora, 0).reciente, false, "la de la mañana ya no es calentamiento");
+  // Calentó hace 1,5 h y terminó de entrenar hace 5 min: falta estirar.
+  const fin = ahora - 5 * 60000;
+  assert.equal(M.deHoy([ses(1.5)], hoy, ahora, fin).trasEntreno, false);
+  assert.equal(M.deHoy([ses(1.5), ses(0)], hoy, ahora, fin).trasEntreno, true);
+  assert.equal(M.deHoy([M.normalizarSesion("x", { fecha: hoy, completada: fin - 30000 })], hoy, ahora, fin).trasEntreno, true, "con el margen del redondeo a minutos");
+  assert.equal(M.deHoy([ses(1, "2026-11-04")], hoy, ahora, 0).hecha, false, "la de ayer no cuenta");
+  const xs = [ses(1), ses(9), ses(30, "2026-11-04"), ses(200, "2026-10-31"), M.normalizarSesion("f", { fecha: "2026-11-06", duracionSeg: 180 })];
+  assert.deepEqual(M.semana(xs, hoy), { n: 3, min: 9, dias: 2 }, "de lunes a hoy: rutinas, minutos y días distintos");
+  assert.deepEqual(M.semana(null, hoy), { n: 0, min: 0, dias: 0 });
 });

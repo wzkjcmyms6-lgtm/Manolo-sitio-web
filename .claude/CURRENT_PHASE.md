@@ -1,5 +1,15 @@
 # Fase actual
 
+## Movilidad en Entrenamiento (pedido del dueño, 2026-12-27)
+"Integra movilidad en la parte de entrenamiento".
+
+| Qué | Estado |
+|---|---|
+| Movilidad dentro de Ejercicio › Entrenamiento (sale de Inicio), y entre las rutinas | ✅ (D-192, `docs/MOVILIDAD.md`) |
+| Calentar antes, estirar al terminar, el día de descanso y un día en el plan semanal | ✅ (D-192) |
+| En la tira de la semana, Tu semana y el calendario del año | ✅ (D-192) |
+| Que lo pruebe el dueño | ⏳ lista "Movilidad en Entrenamiento" de `docs/TESTING.md` |
+
 ## Fotos de progreso (pedido del dueño, 2026-12-27)
 "En la parte de ejercicio, que haya una parte donde yo suba fotos para hacer el
 seguimiento del ejercicio, sé que me entiendes, desarrollado bien".

@@ -300,6 +300,8 @@ async function outfits(browser, base) {
   // Se recuerda, y si borras a alguien no se rompe nada.
   await p.reload();
   await p.waitForSelector(".rof-op");
+  // Las opciones salen del teléfono y los nombres llegan un instante después.
+  await p.waitForFunction(() => /^Mezcla: ./.test((document.querySelector('[data-rof="mezcla"]') || {}).textContent || ""), null, { timeout: 4000 }).catch(() => {});
   ok(/^Mezcla: David Beckham y Carlos$/.test(await txt(p, '[data-rof="mezcla"]')) && (await p.$$(".rof-op")).length === 3, "al volver, sigue elegida, con sus opciones");
   await p.evaluate(() => window.RopaPersonasDatos.borrar("ami"));
   await p.waitForTimeout(350);

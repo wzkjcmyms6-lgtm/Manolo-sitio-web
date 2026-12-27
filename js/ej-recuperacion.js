@@ -10,7 +10,8 @@
 // - "¿Qué entreno hoy?": la rutina del plan si sus músculos están listos y
 //   no corriste largo o duro ayer u hoy (ni sueles hacerlo mañana); si no,
 //   otra rutina tuya con músculos listos que complete lo que te falta en la
-//   semana; si ninguna sirve, Movilidad o descanso.
+//   semana; si ninguna sirve, Movilidad o descanso. Si en tu plan hoy toca
+//   Movilidad, eso (D-192).
 // - Carga de la sesión de gimnasio = RPE × minutos × 100 / 480 (Foster,
 //   2001), la misma escala que Running (D-065).
 (function (root, factory) {
@@ -130,6 +131,21 @@ function zonasDeRutina(items, fichaDe) {
   return out;
 }
 
+// Qué parte de un entreno (0 a 1) fue de pierna: series de trabajo de
+// ejercicios con un músculo principal de la pierna. Para ofrecer el
+// estiramiento que toca (D-192).
+function parteDePierna(entreno, fichaDe) {
+  let todas = 0, pierna = 0;
+  ((entreno && entreno.exercises) || []).forEach(ex => {
+    const f = fichaDe(ex);
+    if (!f || f.tipo === "cardio") return;
+    const n = (ex.sets || []).filter(s => !s.calentamiento && (num(s.reps) > 0 || num(s.seg) > 0)).length;
+    todas += n;
+    if ((f.primarios || []).some(z => PIERNA.includes(z))) pierna += n;
+  });
+  return todas ? pierna / todas : 0;
+}
+
 // ---- Carreras: ayer/hoy larga o dura, y si mañana sueles correr ----
 const esDura = (d, carga) => num(d.distance) >= 15 || carga >= 120 || num(d.rpe) >= 8;
 function carreraReciente(carreras, hoy) {
@@ -161,16 +177,26 @@ function habitoManana(carreras, hoy) {
 // opciones: { hoy, fat (de fatiga), plan: { dias }, rutinas: [{ id, name,
 //   zonas: { zona: series }, musculos: { musculoObj: series } }],
 //   faltan: { musculoObj: series que faltan }, nombres: { musculoObj: nombre },
-//   carreras, hechoHoy (entrenaste hoy), descarga (bool) }
+//   carreras, hechoHoy (entrenaste hoy), descarga (bool),
+//   movilidadHoy (ya hiciste Movilidad hoy) }
 // → null (sin rutinas) o { tipo: "plan" | "cambio" | "extra" | "movilidad" |
-//   "descanso" | "hecho", rutina, plan, titulo, razones: [], manana }
+//   "descanso" | "hecho", rutina, plan, titulo, razones: [], manana,
+//   movHecha, movPlan (en tu plan hoy toca Movilidad) }
 function recomendar(opciones) {
-  const o = opciones || {};
+  const r = decidir(opciones || {});
+  return r && Object.assign(r, { movHecha: !!opciones.movilidadHoy, movPlan: esMovilidad(opciones) });
+}
+const diasDe = o => (o.plan && o.plan.dias) || {};
+const esMovilidad = o => diasDe(o)[String(diaSemana(o.hoy))] === "movilidad";
+function decidir(o) {
   const rutinas = o.rutinas || [];
   if (!rutinas.length) return null;
   const hoy = o.hoy;
+  const dias = diasDe(o);
+  // ¿Hay algún día con rutina? (los de Movilidad no cuentan)
+  const hayPlan = Object.keys(dias).some(d => dias[d] && dias[d] !== "movilidad");
   const k = String(diaSemana(hoy));
-  const delPlan = rutinas.find(r => r.id === ((o.plan && o.plan.dias) || {})[k]) || null;
+  const delPlan = rutinas.find(r => r.id === dias[k]) || null;
   const corrida = carreraReciente(o.carreras, hoy);
   const habito = habitoManana(o.carreras, hoy);
   const mananaDura = habito && habito.dura;
@@ -216,6 +242,7 @@ function recomendar(opciones) {
   };
 
   if (o.hechoHoy) return { tipo: "hecho", rutina: null, plan: delPlan, titulo: "Ya entrenaste hoy", razones: ["Ahora toca recuperarse: comer bien y dormir."], manana };
+  if (esMovilidad(o)) return { tipo: "movilidad", rutina: null, plan: null, titulo: "Movilidad", razones: [corrida ? `${corrida.texto}: te viene bien soltar las piernas.` : "Unos minutos para soltar el cuerpo entre tus días de fuerza."], manana };
   if (delPlan) {
     const e = ev.find(x => x.r === delPlan);
     if (e.ok) {
@@ -232,10 +259,10 @@ function recomendar(opciones) {
   }
   // Sin rutina en el plan hoy: si algo va atrasado y hay una rutina lista, se ofrece.
   const alt = mejor(null);
-  if (alt && alt.cubre >= 3 && Object.keys(o.plan && o.plan.dias || {}).some(d => (o.plan.dias || {})[d])) {
+  if (alt && alt.cubre >= 3 && hayPlan) {
     return { tipo: "extra", rutina: alt.r, plan: null, titulo: alt.r.name, razones: ["Hoy no tienes rutina en tu plan.", queCompleta(alt)].filter(Boolean), manana };
   }
-  if (!Object.keys((o.plan && o.plan.dias) || {}).some(d => o.plan.dias[d])) {
+  if (!hayPlan) {
     // Sin plan: la mejor rutina lista, si hay.
     const b = mejor(null);
     if (b) return { tipo: "extra", rutina: b.r, plan: null, titulo: b.r.name, razones: [`Músculos listos: ${listos(b.r)}.`, queCompleta(b)].filter(Boolean), manana };
@@ -306,5 +333,5 @@ function cargaSemana(opciones) {
   return Object.assign(actual, { promedio, ritmo: promedio ? Math.round((actual.total / (promedio * fraccion)) * 100) / 100 : null, estimada });
 }
 
-return { UMBRAL, PIERNA, tau, cargaActividad, fatiga, zonasDeRutina, carreraReciente, habitoManana, recomendar, cargaEntreno, cargaSemana, addDias, lunesDe };
+return { UMBRAL, PIERNA, tau, cargaActividad, fatiga, zonasDeRutina, parteDePierna, carreraReciente, habitoManana, recomendar, cargaEntreno, cargaSemana, addDias, lunesDe };
 });

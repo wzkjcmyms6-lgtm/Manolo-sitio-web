@@ -1,5 +1,21 @@
 # Cambios
 
+## 2026-12-27 · Movilidad, dentro de Entrenamiento
+- **Movilidad ya no está suelta en Inicio**: ahora está en Ejercicio ›
+  Entrenamiento, al lado de tus rutinas, y también entre ellas.
+- **Antes de entrenar**: «Calienta antes», 3 minutos, desde la tarjeta de hoy.
+- **Al terminar**: «Ahora estira las piernas» o «Ahora suelta el cuerpo», según lo
+  que trabajaste. Se hace encima del resumen y al acabar sigues ahí.
+- **En tu plan semanal** puedes ponerla un día (por ejemplo, entre dos días de
+  fuerza): ese día te dice «Hoy toca Movilidad», también en «Mi día».
+- **Te dice cuál conviene**: si ayer corriste 18 km, la de piernas.
+- **Se ve en tu semana y en tu año**: un punto verde en los días que la hiciste.
+- Desde Running, «¿Estiramos?» se abre ahí mismo, sin sacarte de Running.
+- Tu racha y tus sesiones de antes siguen iguales.
+- **Arreglado**: después de un entreno, la pantalla del teléfono podía quedarse
+  encendida mientras Manolo estaba abierto. Y en el modo claro, el calendario de
+  tu Perfil se lee mejor.
+
 ## 2026-12-27 · Fotos de progreso
 - **Una pestaña nueva en Ejercicio: Fotos.** Para ver cómo vas cambiando.
 - **Sácalas ahí mismo**: ves la foto anterior encima, transparente, para repetir

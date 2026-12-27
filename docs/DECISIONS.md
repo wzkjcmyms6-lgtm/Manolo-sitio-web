@@ -3827,3 +3827,32 @@ todas usan una más chica. Vale para todas las barras: Running, Bici, Ropa y
 Perfumes también quedaban corridas unos px. **Alternativa**: acortar el nombre a
 "Entreno" (volvía a pasar con el próximo nombre largo). Prueba nueva: E2E
 `barra`, que mide cada pestaña de cada barra a 402, 375 y 320 px.
+
+**D-192 (2026-12-27) · Movilidad vive en Ejercicio › Entrenamiento.** Pedido del
+dueño: "Integra movilidad en la parte de entrenamiento". Se entiende como que
+deje de ser una sección suelta y trabaje junto con las rutinas. (1) **Se muda, no
+se duplica**: `#movilidad` cuelga de Ejercicio (su barra, «‹ Entrenamiento») y su
+tarjeta pasa de Inicio a la portada de Entrenamiento, al lado de la de rutinas;
+también hay un bloque entre las rutinas. Los enlaces de antes y lo guardado
+siguen igual. (2) **Se empieza donde estés**: `data-mov-rutina` abre la vista
+previa encima de cualquier pantalla y al terminar se sigue ahí; llevar siempre a
+otra pantalla haría perder el resumen del entreno o salir de Running. (3) **En
+sus tres momentos**: antes ("Calienta antes"), después ("Ahora estira las
+piernas" o "suelta el cuerpo", según lo que se trabajó) y el descanso. Se decide
+con lo que ya se sabe (entrenos, carreras, bici), y nunca se insiste si ya se
+hizo: calentar vale 2 horas y no cuenta como estirar. (4) **Un día del plan puede
+ser Movilidad**: valor `"movilidad"` en `plan_semanal.dias`, aditivo (una versión
+vieja lo lee como descanso). No cuenta como día con rutina, ni en "2 de 4
+entrenos" ni al crear rutinas. (5) **Se ve en la semana y en el año**, aparte:
+punto verde en la tira y en el calendario, pero no infla los "días entrenados" ni
+la carga (3 minutos suaves). (6) **Siguen siendo solo dos rutinas** (D-059): cada
+una dice cuándo conviene (`cuando`) y su `zona`. De paso: el pedido de "pantalla
+encendida" ya no se acumula en cada serie (al terminar quedaba alguno vivo y la
+pantalla no se apagaba), y en el modo claro los días vacíos del calendario del
+año van en gris claro (salían casi negros). **Alternativas**: dejarla también en
+Inicio (dos entradas a lo mismo; si el dueño la extraña, es una línea en
+`index.html`), una fila para calentar dentro del entreno en vivo (al marcar la
+primera serie todo se correría hacia arriba) o meter los estiramientos como
+ejercicios de cada rutina (perdería la guía con tiempos). Pruebas:
+`movilidad-motor` +2, `ej-recuperacion` +2, `rutinas` +1, `ej-calendario` +1,
+E2E `movilidad` (7 partes). Guía: `docs/MOVILIDAD.md`.

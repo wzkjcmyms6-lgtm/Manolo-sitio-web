@@ -145,3 +145,30 @@ test("carga de la semana: gimnasio + Running en la misma escala", () => {
   assert.deepEqual([c.total, c.gym, c.run, c.estimada], [280, 100, 180, false]);
   assert.equal(c.promedio, 50, "4 semanas anteriores: 200 / 4");
 });
+
+test("Movilidad en el plan: ese día toca Movilidad, y se sabe si ya la hiciste (D-192)", () => {
+  const plan = { dias: Object.assign({}, PLAN.dias, { "3": "movilidad" }) };
+  const mie = extra => RC.recomendar(Object.assign({ hoy: "2026-11-04", fat: sinFatiga, plan, rutinas: RUTS, carreras: [], faltan: { pecho: 9 }, nombres: NOMBRES }, extra));
+  const r = mie();
+  assert.deepEqual([r.tipo, r.titulo, r.movPlan, r.movHecha, r.rutina, r.plan], ["movilidad", "Movilidad", true, false, null, null]);
+  assert.equal(r.razones[0], "Unos minutos para soltar el cuerpo entre tus días de fuerza.");
+  assert.equal(mie({ movilidadHoy: true }).movHecha, true);
+  assert.equal(mie({ carreras: [{ date: "2026-11-03", distance: 18, duration: 108, rpe: 8 }] }).razones[0], "Ayer corriste 18 km: te viene bien soltar las piernas.");
+  // Si igual entrenaste, ya está hecho (y se sabe que tocaba Movilidad).
+  assert.deepEqual([mie({ hechoHoy: true }).tipo, mie({ hechoHoy: true }).movPlan], ["hecho", true]);
+  // Los demás días, como siempre.
+  const jue = RC.recomendar({ hoy: "2026-11-05", fat: sinFatiga, plan, rutinas: RUTS, carreras: [] });
+  assert.deepEqual([jue.tipo, jue.rutina.id, jue.movPlan], ["plan", "pierna", false]);
+  // Un plan solo con días de Movilidad es como no tener plan de rutinas.
+  const solo = RC.recomendar({ hoy: "2026-11-05", fat: sinFatiga, plan: { dias: { "3": "movilidad" } }, rutinas: RUTS, carreras: [] });
+  assert.equal(solo.tipo, "extra");
+});
+
+test("qué parte del entreno fue de pierna (D-192)", () => {
+  const e = (...xs) => entreno("2026-11-05", xs);
+  assert.equal(RC.parteDePierna(e(["barbell-squat", 4], ["leg-extensions", 3]), fichaDe), 1);
+  assert.equal(RC.parteDePierna(e(["barbell-bench-press-medium-grip", 4]), fichaDe), 0);
+  assert.equal(RC.parteDePierna(e(["barbell-squat", 4], ["barbell-bench-press-medium-grip", 4]), fichaDe), 0.5);
+  assert.equal(RC.parteDePierna({ exercises: [] }, fichaDe), 0);
+  assert.equal(RC.parteDePierna(null, fichaDe), 0);
+});

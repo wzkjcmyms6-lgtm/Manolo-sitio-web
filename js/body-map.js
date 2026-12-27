@@ -4,7 +4,8 @@
 // (lunes a domingo): 1–3, 4–9, 10+; si el músculo solo trabajó
 // como secundario se ve más suave. Los números salen de js/muscle-engine.js
 // con los entrenamientos que junta js/ejercicio-datos.js. Tocar un músculo
-// abre una hoja con su detalle.
+// abre una hoja con su detalle. En los días de la semana, un punto por
+// entreno y otro verde si ese día hiciste Movilidad (D-192).
 (function () {
 
 const DIAS = ["L", "M", "M", "J", "V", "S", "D"];
@@ -121,16 +122,22 @@ function renderBodyMap() {
 
 function renderDias(week, datos) {
   const conEntreno = new Set(datos.sesiones.map(s => s.fecha));
+  const conMov = new Set((window.Movilidad ? Movilidad.sesiones() : []).map(s => s.fecha));
   const hoy = isoDate(new Date());
   document.getElementById("body-days").innerHTML = week.dias.map((d, i) => {
     const iso = isoDate(d);
     const cls = ["body-day"];
     if (conEntreno.has(iso)) cls.push("has-data");
+    if (conMov.has(iso)) cls.push("has-mov");
     if (iso === hoy) cls.push("is-today");
     if (iso > hoy) cls.push("future");
-    return `<div class="${cls.join(" ")}" data-dia="${iso}" aria-label="${dayLabel(iso)}${conEntreno.has(iso) ? ", con entreno" : ""}">` +
-      `<span class="d">${DIAS[i]}</span><span class="n">${d.getDate()}</span><span class="dot"></span></div>`;
+    const que = [conEntreno.has(iso) ? "entreno" : "", conMov.has(iso) ? "Movilidad" : ""].filter(Boolean).join(" y ");
+    return `<div class="${cls.join(" ")}" data-dia="${iso}" aria-label="${dayLabel(iso)}${que ? `, con ${que}` : ""}">` +
+      `<span class="d">${DIAS[i]}</span><span class="n">${d.getDate()}</span><span class="dots"><span class="dot"></span>${conMov.has(iso) ? `<span class="dot-mov"></span>` : ""}</span></div>`;
   }).join("");
+  // Qué es cada punto: solo si usas Movilidad (igual en todas las semanas).
+  const ley = document.getElementById("body-days-leyenda");
+  if (ley) ley.hidden = !conMov.size;
 }
 
 function renderResumen(musculos, filtrado) {
@@ -230,6 +237,7 @@ document.getElementById("body-week-prev").addEventListener("click", () => cambia
 document.getElementById("body-week-next").addEventListener("click", () => { if (weekOffset < 0) cambiarSemana(1); });
 
 EjercicioDatos.onCambio(() => renderBodyMap());
+window.addEventListener("manolo:fuente", e => { if (e.detail && e.detail.fuente === "movilidad") renderBodyMap(); });
 
 // El router (modules.js) solo cambia [hidden]; cuando el banner se vuelve
 // a mostrar hay que repintar, porque mientras estaba oculto no se hizo.

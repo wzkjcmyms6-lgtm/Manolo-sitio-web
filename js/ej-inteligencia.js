@@ -57,7 +57,8 @@ function resumenSesion(o) {
 // ---- Resumen de la semana ----
 // o: { hoy, entrenos (gimnasio), planeados (días con rutina en el plan),
 //   records: [nombre], volumen: [{ nombre, estado }] (EjVolumen), carga
-//   (EjRecuperacion.cargaSemana), resumenDe(w) → { series, volumen } }
+//   (EjRecuperacion.cargaSemana), movilidad: { n, min, dias, planeados }
+//   (D-192), resumenDe(w) → { series, volumen } }
 function resumenSemana(o) {
   const x = o || {};
   const lun = lunesDe(x.hoy);
@@ -73,6 +74,12 @@ function resumenSemana(o) {
   const bajos = (x.volumen || []).filter(v => v.estado === "bajo").map(v => v.nombre.toLowerCase());
   if (n && x.volumen) lineas.push(bajos.length ? `Atrasados: ${lista(bajos.slice(0, 3))}${bajos.length > 3 ? ` y ${bajos.length - 3} más` : ""}` : "Todos tus músculos en su objetivo");
   if (x.carga && x.carga.total) lineas.push(`Carga ${x.carga.total}${x.carga.promedio ? ` (${Math.round((x.carga.total / x.carga.promedio) * 100)} % de tu semana típica)` : ""}`);
+  const mv = x.movilidad;
+  if (mv && (mv.n || mv.planeados)) {
+    const min = mv.n ? ` (${mv.min} min)` : "";
+    // Más días que los del plan: solo cuántos (no «3 de 1»).
+    lineas.push(mv.dias > mv.planeados && mv.planeados ? `Movilidad: ${mv.dias} días${min}` : mv.planeados ? `Movilidad: ${mv.dias} de ${mv.planeados} ${mv.planeados === 1 ? "día" : "días"} del plan${min}` : `Movilidad: ${mv.n} ${mv.n === 1 ? "rutina" : "rutinas"}${min}`);
+  }
   const r = racha(x.entrenos, x.hoy);
   if (r >= 2) lineas.push(`Racha: ${r} semanas seguidas entrenando`);
   const titulo = !n ? "Todavía no entrenaste esta semana" : pl && n >= pl ? "¡Semana completa!" : recs.length ? "Semana con récords" : "Vas bien esta semana";

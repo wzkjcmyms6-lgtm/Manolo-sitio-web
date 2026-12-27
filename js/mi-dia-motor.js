@@ -57,7 +57,11 @@ function filas(d) {
     else if (ej.tipo === "plan") out.push({ id: "entreno", icono: "exercise", titulo: `Entrenar: ${ej.rutina.name}`, detalle: r0, estado: "pendiente", href: "#ejercicio" });
     else if (ej.tipo === "cambio") out.push({ id: "entreno", icono: "exercise", titulo: `Mejor hoy: ${ej.rutina.name}`, detalle: `En vez de ${ej.plan.name}. ${r0}`, estado: "aviso", href: "#ejercicio" });
     else if (ej.tipo === "extra") out.push({ id: "entreno", icono: "exercise", titulo: `Si entrenas: ${ej.rutina.name}`, detalle: (ej.razones || []).filter(t => !/^Hoy no tienes/.test(t))[0] || "Hoy no tienes rutina en tu plan.", estado: "libre", href: "#ejercicio" });
+    // Movilidad (D-192): la de tu plan, la que cambia un día cansado y la del descanso.
+    else if (ej.tipo === "movilidad" && ej.movHecha) out.push({ id: "entreno", icono: "movilidad", titulo: "Movilidad hecha", detalle: ej.movPlan ? "Era lo de hoy en tu plan. ¡Bien!" : "Hoy tus músculos se recuperan.", estado: "hecho", href: "#movilidad" });
+    else if (ej.tipo === "movilidad" && ej.movPlan) out.push({ id: "entreno", icono: "movilidad", titulo: "Hoy toca Movilidad", detalle: r0, estado: "pendiente", href: "#movilidad" });
     else if (ej.tipo === "movilidad") out.push({ id: "entreno", icono: "movilidad", titulo: "Hoy: Movilidad o descanso", detalle: r0, estado: "aviso", href: "#movilidad" });
+    else if (ej.movHecha) out.push({ id: "entreno", icono: "movilidad", titulo: "Día de descanso", detalle: "Ya hiciste tu movilidad. ¡Bien!", estado: "hecho", href: "#movilidad" });
     else out.push({ id: "entreno", icono: "movilidad", titulo: "Día de descanso", detalle: r0, estado: "libre", href: "#movilidad" });
   }
   // Fotos de progreso (D-190): solo cuando ya tocan otras.

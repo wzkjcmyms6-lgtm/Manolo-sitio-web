@@ -67,3 +67,17 @@ html[data-modo="claro"] .pfo-capa {
   --accent-1: #ff7a30; --accent-2: #ffb84d;
   color-scheme: dark;
 }
+
+/* Perfil › calendario anual (D-192): en claro, los días sin entreno van en
+   gris claro (quedaban casi negros), los entrenados en azul y los de
+   Movilidad en verde, más oscuros (al menos 3:1 sobre blanco); hoy, con un
+   borde que se ve. */
+html[data-modo="claro"] .ejc-d { background: #e1e5ec; }
+html[data-modo="claro"] .ejc-d.is-futuro { background: #f1f3f7; }
+html[data-modo="claro"] .ejc-d.is-on, html[data-modo="claro"] .ejc-leyenda i { background: #1f75d8; }
+html[data-modo="claro"] .ejc-d.con-mov, html[data-modo="claro"] .ejc-leyenda i.is-mov { background: #3aa564; }
+html[data-modo="claro"] .ejc-d.is-on.con-mov { background: radial-gradient(circle, #3aa564 0 28%, #ffffff 30% 44%, #1f75d8 46%); }
+html[data-modo="claro"] .ejc-d.is-hoy { box-shadow: 0 0 0 1.5px #161513; }
+html[data-modo="claro"] .ejc-d.is-elegido { box-shadow: 0 0 0 2px #a35200; }
+/* La tira de días de Entrenamiento: el punto de Movilidad. */
+html[data-modo="claro"] .body-day .dot-mov, html[data-modo="claro"] .body-days-leyenda .dot-mov { background: #2f8f55; }

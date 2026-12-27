@@ -285,6 +285,9 @@ reescriben; los Rangos no cambian de calibración.
   "Hacer Pierna igual". Si ninguna sirve: Movilidad o descanso. Sin rutina
   en el plan: descanso, o una rutina si algo va atrasado. Si mañana sueles
   hacer una carrera larga, lo avisa ("hoy mejor sin pierna pesada").
+  Con **Movilidad** (D-192): "Calienta antes" debajo de la rutina, "Ahora
+  estira" cuando ya entrenaste y "Hoy toca Movilidad" si ese día la pusiste en
+  tu plan; se empieza ahí mismo (`docs/MOVILIDAD.md`).
 - **Recuperación** (Entrenamiento y Perfil): figura de frente y espalda con
   cada músculo listo (verde), recuperándose (ámbar) o cansado (rojo), y la
   lista de los que no están listos con cuándo lo estarán ("listo el sáb").

@@ -4,6 +4,9 @@
 // tal cual. Cada rutina tiene:
 //   id      texto único y estable (queda guardado en el historial)
 //   nombre  lo que se ve en la tarjeta
+//   zona    "cuerpo" (todo) o "piernas": con eso Entrenamiento sabe cuál
+//           ofrecer antes, después o en tu día de descanso (D-192)
+//   cuando  una frase corta: cuándo conviene
 //   partes  [{ titulo?, nota?, ejercicios: [...] }]: la nota se muestra
 //           durante esos ejercicios
 // Cada ejercicio: { nombre, instruccion, segundos, porLado }. Con
@@ -44,11 +47,15 @@ return [
     // Conserva el id de "Liberar el cuerpo" (la misma rutina, más larga).
     id: "liberar-el-cuerpo",
     nombre: "Todo el cuerpo",
+    zona: "cuerpo",
+    cuando: "Para calentar o en tu descanso.",
     partes: [{ ejercicios: TODO_EL_CUERPO }]
   },
   {
     id: "despues-de-correr",
     nombre: "Después de correr",
+    zona: "piernas",
+    cuando: "Tras correr, la bici o hacer pierna.",
     partes: [{ nota: "Sostén cada estiramiento sin rebotar: hasta sentir tensión, nunca dolor.", ejercicios: DESPUES_DE_CORRER }]
   }
 ];
