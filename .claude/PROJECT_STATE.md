@@ -9,7 +9,9 @@ Actualizado: 2026-12-27 (fotos de progreso en Ejercicio, D-190).
   entrenos y la fuerza entre las dos. En su cuenta (`ej_fotos` y
   `ej_fotos_grandes`, una por documento) y en el teléfono. Solo las ve su
   dueño: ni Feed, ni IA. `js/ej-fotos*.js`, `docs/FOTOS_PROGRESO.md` (D-190).
-  Falta que el dueño lo pruebe.
+  Falta que el dueño lo pruebe. Con la quinta pestaña, el vidrio de la barra de
+  abajo quedaba corrido (video del dueño): ahora se mide sobre cada pestaña, en
+  todas las barras (`sitioVidrio` en `js/modules.js`, D-191).
 
 - **La coma y los Kegel (2026-12-25)**: los pesos se escriben "22,5": el campo de
   números del teléfono se comía la coma (quedaba 225), así que ahora ningún

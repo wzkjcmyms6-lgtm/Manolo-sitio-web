@@ -324,14 +324,47 @@ function renderTabBar(nav, mode, tabs, activeHash) {
     glassIndex = null;
     nav.dataset.mode = mode;
     nav.classList.add("tab-mode");
+    nav.dataset.tabs = tabs.length;
     nav.style.setProperty("--tabs", tabs.length);
     nav.innerHTML = `<span class="tab-glass" aria-hidden="true"></span>` + tabs.map(m => m.accion
       ? `<button type="button" class="tab-accion" data-${m.accion} aria-label="${m.label}"><span class="icon" data-icon="${m.icon}"></span></button>`
       : `<a href="#${m.hash}" data-nav-link data-hash="${m.hash}" style="--tab-color:${m.color};--tab-claro:${TAB_CLARO[m.color] || m.color}">` +
-        `<span class="icon" data-icon="${m.icon}"></span>${m.label}</a>`).join("");
+        `<span class="icon" data-icon="${m.icon}"></span><span class="tab-t">${m.label}</span></a>`).join("");
+    vigilarVidrio(nav);
   }
   nav.querySelectorAll("a[data-hash]").forEach(a => a.classList.toggle("active", a.dataset.hash === activeHash));
   moveGlass(nav, tabs.findIndex(t => t.hash && t.hash === activeHash));
+}
+
+// Dónde va el vidrio (D-191): centrado en su pestaña y tan ancho como la
+// columna, o como el nombre si es más largo («Entrenamiento»), sin salirse de
+// la barra. Se mide de verdad: antes se movía en partes iguales, y con cinco
+// pestañas de distinto ancho quedaba corrido. null: la barra no se ve.
+const VIDRIO_AIRE = 9;   // px a cada lado del nombre
+function sitioVidrio(nav, i) {
+  const tab = nav.querySelectorAll(":scope > a, :scope > button")[i];
+  if (!tab || !tab.offsetWidth) return null;
+  const borde = nav.querySelector(".tab-glass").offsetLeft, nombre = tab.querySelector(".tab-t");
+  const medio = tab.offsetLeft + tab.offsetWidth / 2;
+  // La primera y la última pueden acercarse 2 px más al borde de la barra.
+  const lugar = 2 * (Math.min(medio, nav.clientWidth - medio) - borde + 2);
+  const ancho = Math.max(tab.offsetWidth, Math.min(lugar, nombre ? nombre.offsetWidth + 2 * VIDRIO_AIRE : 0));
+  return { x: medio - ancho / 2 - borde, ancho };
+}
+function ponerVidrio(nav) {
+  const glass = nav.querySelector(".tab-glass"), s = glass && glassIndex !== null && sitioVidrio(nav, glassIndex);
+  if (!s) return;
+  glass.style.width = `${s.ancho}px`;
+  glass.style.transform = `translateX(${s.x}px)`;
+}
+// Si cambia el ancho (girar el teléfono, la barra que vuelve a aparecer) o
+// llega la letra de la app, se vuelve a medir.
+let vigilando = false;
+function vigilarVidrio(nav) {
+  if (vigilando) return;
+  vigilando = true;
+  if (window.ResizeObserver) new ResizeObserver(() => ponerVidrio(nav)).observe(nav);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => ponerVidrio(nav));
 }
 
 // Al cambiar de pestaña el indicador se "levanta" como una lupa de vidrio
@@ -340,18 +373,20 @@ function moveGlass(nav, to) {
   const glass = nav.querySelector(".tab-glass");
   const from = glassIndex;
   glassIndex = to;
-  glass.style.transform = `translateX(${to * 100}%)`;
+  ponerVidrio(nav);
   if (from === null || from === to || !glass.animate) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const a = sitioVidrio(nav, from), b = sitioVidrio(nav, to);
+  if (!a || !b) return;
 
-  const at = (i, s) => `translateX(${i * 100}%) scale(${s})`;
-  const d = to - from;
+  // k: cuánto del camino (0 = donde estaba, 1 = la nueva).
+  const en = (k, escala) => ({ transform: `translateX(${a.x + (b.x - a.x) * k}px) scale(${escala})`, width: `${a.ancho + (b.ancho - a.ancho) * Math.min(1, k)}px` });
   glass.classList.add("lens");
   const anim = glass.animate([
-    { transform: at(from, "1, 1") },
-    { transform: at(from + d * 0.12, "1.16, 1.38"), offset: 0.25 },
-    { transform: at(to + d * 0.04, "1.16, 1.38"), offset: 0.72 },
-    { transform: at(to, "1, 1") }
+    en(0, "1, 1"),
+    Object.assign(en(0.12, "1.16, 1.38"), { offset: 0.25 }),
+    Object.assign(en(1.04, "1.16, 1.38"), { offset: 0.72 }),
+    en(1, "1, 1")
   ], { duration: 620, easing: "cubic-bezier(.4, .1, .2, 1)" });
   anim.onfinish = anim.oncancel = () => glass.classList.remove("lens");
   nav.animate([

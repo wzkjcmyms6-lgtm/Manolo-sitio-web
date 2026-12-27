@@ -3809,3 +3809,21 @@ detección del cuerpo (un modelo de varios MB, y falla con ropa suelta; encuadra
 a mano son dos segundos), que la IA opine del cuerpo (no se pidió y es sensible).
 Pruebas: `ej-fotos-motor` 15, `mi-dia` +1, E2E `ej-fotos` (8 partes). Guía:
 `docs/FOTOS_PROGRESO.md`.
+
+**D-191 (2026-12-27) · El vidrio de la barra de abajo se mide, no se reparte.**
+Video del dueño: "Soluciona esto por favor". Con la quinta pestaña de Ejercicio
+(Fotos, D-190) el círculo que marca dónde estás quedaba corrido (14 px en Fotos,
+8 en Rangos) y cortaba el nombre de "Entrenamiento". **Causa**: se movía en
+partes iguales (`translateX(i × 100 %)`), pero la columna de "Entrenamiento" se
+ensanchaba para que entre su nombre y achicaba las demás. Con cuatro pestañas no
+se notaba. **Decisión**: (1) todas las columnas miden lo mismo (`flex: 1 1 0`) y
+un nombre largo sale un poco, parejo a los dos lados: los íconos quedan a la
+misma distancia; (2) el vidrio se **mide** (`sitioVidrio` en `js/modules.js`):
+centrado en su pestaña y tan ancho como la columna, o como el nombre si es más
+largo; viaja y cambia de ancho a la vez, y se vuelve a medir al girar el teléfono
+o cuando la barra vuelve a aparecer; (3) Ejercicio usa la letra de las otras
+barras de cinco (0,72 rem en vez de 0,78), y en teléfonos de menos de 360 px
+todas usan una más chica. Vale para todas las barras: Running, Bici, Ropa y
+Perfumes también quedaban corridas unos px. **Alternativa**: acortar el nombre a
+"Entreno" (volvía a pasar con el próximo nombre largo). Prueba nueva: E2E
+`barra`, que mide cada pestaña de cada barra a 402, 375 y 320 px.

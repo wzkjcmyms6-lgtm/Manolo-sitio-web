@@ -1399,12 +1399,20 @@ button.set-num.warm { color: var(--accent-2); border-color: rgba(255, 184, 77, 0
     border: 1px solid rgba(150, 215, 215, 0.22);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 14px 32px rgba(0, 0, 0, 0.5);
   }
+/* Todas las pestañas miden lo mismo; un nombre largo («Entrenamiento») sale un
+     poco de su columna, parejo a los dos lados (D-191). */
 #bottom-nav-links.tab-mode a {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    white-space: nowrap;
     z-index: 1;
     color: #ececec;
     font-weight: 600;
     font-size: 0.72rem;
-    padding: 0.55rem 0.25rem 0.5rem;
+    padding: 0.55rem 0 0.5rem;
     -webkit-tap-highlight-color: transparent;
   }
 #bottom-nav-links.tab-mode a.active::before { display: none; }
@@ -1418,7 +1426,7 @@ button.set-num.warm { color: var(--accent-2); border-color: rgba(255, 184, 77, 0
     top: var(--pad);
     bottom: var(--pad);
     left: var(--pad);
-    width: calc((100% - 2 * var(--pad)) / var(--tabs));
+    width: calc((100% - 2 * var(--pad)) / var(--tabs));   /* el justo lo pone js/modules.js */
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.09);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -1449,11 +1457,17 @@ button.set-num.warm { color: var(--accent-2); border-color: rgba(255, 184, 77, 0
     border-color: rgba(110, 160, 255, 0.22);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), inset 0 -1px 0 rgba(77, 163, 255, 0.35), 0 14px 32px rgba(0, 0, 0, 0.5);
   }
-#bottom-nav-links[data-mode="ejercicio"] a { font-size: 0.78rem; font-weight: 500; }
+/* Con cinco pestañas, la letra de las otras barras: así «Entrenamiento» no pisa
+     el vidrio de sus vecinas (D-191). */
+#bottom-nav-links[data-mode="ejercicio"] a { font-weight: 500; }
 #bottom-nav-links[data-mode="ejercicio"] a .icon { color: #f2f2f2; width: 26px; height: 26px; }
 #bottom-nav-links[data-mode="ejercicio"] a.active,
   #bottom-nav-links[data-mode="ejercicio"] a.active .icon { color: var(--tab-color); }
 #bottom-nav-links[data-mode="ejercicio"] .tab-glass:not(.lens) { background: rgba(255, 255, 255, 0.14); }
+}
+/* En un teléfono muy angosto, letra más chica: los nombres no se tocan. */
+@media (max-width: 359px) {
+#bottom-nav-links.tab-mode[data-tabs] a { font-size: 0.62rem; }
 }
 /* Category Selector Modal */
 /* Planificación estilo Buddy: secciones + añadir sección */
@@ -9919,7 +9933,7 @@ body.rd-mapa-abierto .rd-ampliar { top: max(12px, env(safe-area-inset-top)); bot
 
 /* ---------- Barra propia de Running: el "+" del centro ---------- */
 #bottom-nav-links.tab-mode .tab-accion {
-  position: relative; z-index: 1; flex: 1; display: flex; align-items: center; justify-content: center;
+  position: relative; z-index: 1; flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center;
   border: none; background: transparent; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 #bottom-nav-links.tab-mode .tab-accion .icon {

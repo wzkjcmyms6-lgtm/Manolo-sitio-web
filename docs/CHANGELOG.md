@@ -14,6 +14,9 @@
 - **Solo tú las ves**: no van al Feed ni a la IA. El ojo las tapa en la pantalla.
   Se guardan en tu cuenta: si cambias de teléfono, siguen ahí.
 - Cada 4 semanas te aviso en «Mi día» que ya tocan otras (lo puedes cambiar).
+- **Arreglado**: en la barra de abajo, el círculo que marca dónde estás quedaba
+  corrido y cortaba «Entrenamiento». Ahora va justo sobre cada pestaña, también
+  en Running, Bici, Ropa y Perfumes.
 
 ## 2026-12-25 · Ejercicios: la coma en los pesos, y los Kegel sin peso
 - **Ya puedes escribir 22,5**: antes el campo se comía la coma y quedaba 225.

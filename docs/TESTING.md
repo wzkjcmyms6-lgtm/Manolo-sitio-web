@@ -1,6 +1,13 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-27 (la barra de abajo, D-191): E2E `barra` **30** (nueva): mide cada
+  pestaña de cada barra a 402, 375 y 320 px (el vidrio centrado en su ícono, el
+  nombre completo adentro, los nombres sin tocarse, columnas iguales, nada fuera
+  de la barra), tocando varias seguidas, al girar el teléfono y cuando la barra
+  se esconde y vuelve. Las 70 suites en verde (5.797 comprobaciones); `npm test`
+  → **1047**. Lección: al sumar la quinta pestaña solo se miró que entraran los
+  nombres, no dónde caía el vidrio.
 - 2026-12-27 (Fotos de progreso, D-190): `npm test` → **1047** (`ej-fotos-motor`
   15: fechas y cuánto pasó, los días y sus poses, el antes y el ahora, tu peso
   más cercano, qué entrenaste y cuánta fuerza ganaste entre dos fotos, el
@@ -988,7 +995,7 @@ for f in fase1 regresion hojas sw-instala emojis scalping inversiones tarjetas m
   ropa ropa-insp ropa-outfits ropa-compras ropa-numeros ropa-final ropa-corte ropa-armar \
   ropa-opinion ropa-estilista ropa-conectar ropa-favoritos ropa-ideas perfumes wrapped buscar velocidad \
   categorias-emojis ropa-foto ropa-puesto ropa-nombres ropa-personas ropa-catalogo \
-  tarjetas-fechas coma-kegel ej-fotos; do node scripts/e2e/$f.js || break; done
+  tarjetas-fechas coma-kegel ej-fotos barra; do node scripts/e2e/$f.js || break; done
 (cd puente && npm install && npm run prueba)   # el Worker del puente de Ropa
 ```
 Cada script termina con "Todo bien" (código 0) o con la cantidad de fallos.
@@ -1089,6 +1096,8 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 - [ ] Si no calzan, **Comparar › Encuadrar**: mueve y acerca con los dedos hasta
   que queden iguales.
 - [ ] Toca el **ojo** de arriba: ¿se tapan? Cierra y abre Manolo: ¿siguen tapadas?
+- [ ] Toca las cinco pestañas de abajo: ¿el círculo queda justo sobre cada una y
+  cubre «Entrenamiento» completo? (D-191)
 - [ ] En la computadora, Ejercicio › Fotos: ¿están las mismas?
 
 **La coma y los Kegel (2026-12-25, D-188, D-189)**
