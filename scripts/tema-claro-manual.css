@@ -58,3 +58,12 @@ html[data-modo="claro"] .pf-zona { --pf: #7b45c4; --pf-suave: rgba(123, 69, 196,
    claro, el brillo de arriba es un durazno suave (el café del modo oscuro
    dejaba sin contraste el texto de arriba). */
 html[data-modo="claro"] .hb-wrapped[data-tema="oscuro"] { --wr-fondo: radial-gradient(120% 80% at 50% 0%, #ffe8d6 0%, var(--bg) 70%); }
+
+/* Fotos de progreso (D-190): ver, comparar, evolución, encuadre y cámara son
+   pantallas oscuras también en el modo claro: solo se mira la foto. */
+html[data-modo="claro"] .pfo-capa {
+  --bg: #0a0a0a; --bg-soft: #161616; --surface: #161616; --surface-raised: #1c1c1c; --lib-campo: #1c1c1c;
+  --ink: #f5f4f1; --muted: #b9b5ac; --border: #3a3a37;
+  --accent-1: #ff7a30; --accent-2: #ffb84d;
+  color-scheme: dark;
+}

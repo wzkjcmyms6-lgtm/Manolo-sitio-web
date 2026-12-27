@@ -27,6 +27,7 @@ const SUB_PANELS = [
   { hash: "gimnasio", parent: "ejercicio" },
   { hash: "rutina-lista", parent: "gimnasio" },
   { hash: "ej-feed", parent: "ejercicio" },
+  { hash: "ej-fotos", parent: "ejercicio" },
   { hash: "ej-rangos", parent: "ejercicio" },
   { hash: "ej-perfil", parent: "ejercicio" },
   { hash: "running", parent: "inicio" },
@@ -101,6 +102,7 @@ const FIN_TABS = [
 const EJ_TABS = [
   { hash: "ej-feed", label: "Feed", icon: "feed", color: "#4da3ff" },
   { hash: "ejercicio", label: "Entrenamiento", icon: "exercise", color: "#4da3ff" },
+  { hash: "ej-fotos", label: "Fotos", icon: "camera", color: "#4da3ff" },
   { hash: "ej-rangos", label: "Rangos", icon: "trophy", color: "#4da3ff" },
   { hash: "ej-perfil", label: "Perfil", icon: "user", color: "#4da3ff" }
 ];

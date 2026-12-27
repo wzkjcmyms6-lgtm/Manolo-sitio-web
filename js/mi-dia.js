@@ -68,6 +68,7 @@ function datos() {
     const versiculos = window.BibliaMemoriaUI && BibliaMemoriaUI.paraHoy ? BibliaMemoriaUI.paraHoy() : 0;
     return { frases, versiculos };
   });
+  d.fotos = probar(() => (window.EjFotosDatos ? EjFotosDatos.paraMiDia() : null));
   d.running = probar(() => {
     if (!window.RunDatos || !window.RunAnalisis) return null;
     const docs = RunDatos.lista("running");

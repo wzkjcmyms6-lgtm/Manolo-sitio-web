@@ -1,7 +1,15 @@
 # Estado del proyecto
 
-Actualizado: 2026-12-25 (ejercicios: la coma en los pesos y los Kegel sin peso,
-D-188 y D-189).
+Actualizado: 2026-12-27 (fotos de progreso en Ejercicio, D-190).
+
+- **Fotos de progreso (2026-12-27)**: pestaña nueva **Fotos** en Ejercicio
+  (`#ej-fotos`). Se sacan con la cámara de Manolo (la anterior encima,
+  temporizador, las 3 seguidas) o se eligen de la galería (cada una con la fecha
+  que trae); se comparan con una línea, al lado o una tras otra, con el peso, los
+  entrenos y la fuerza entre las dos. En su cuenta (`ej_fotos` y
+  `ej_fotos_grandes`, una por documento) y en el teléfono. Solo las ve su
+  dueño: ni Feed, ni IA. `js/ej-fotos*.js`, `docs/FOTOS_PROGRESO.md` (D-190).
+  Falta que el dueño lo pruebe.
 
 - **La coma y los Kegel (2026-12-25)**: los pesos se escriben "22,5": el campo de
   números del teléfono se comía la coma (quedaba 225), así que ahora ningún

@@ -23,7 +23,7 @@ const irY = (hash, abrir) => ({ hash, abrir });
 // [título, hash o acción, ícono, otras palabras]
 const PANTALLAS = [
   ["Inicio", "#inicio", "home"], ["Hábitos", "#habitos", "habits"], ["Estadísticas de hábitos", "#hab-stats", "chart"], ["Logros de hábitos", "#hab-logros", "trophy"],
-  ["Ejercicio", "#ejercicio", "exercise", ["entrenar"]], ["Gimnasio", "#gimnasio", "exercise", ["entreno", "rutinas", "pesas"]], ["Rangos", "#ej-rangos", "trophy"], ["Tu perfil de ejercicio", "#ej-perfil", "user", ["peso", "altura"]],
+  ["Ejercicio", "#ejercicio", "exercise", ["entrenar"]], ["Gimnasio", "#gimnasio", "exercise", ["entreno", "rutinas", "pesas"]], ["Rangos", "#ej-rangos", "trophy"], ["Tu perfil de ejercicio", "#ej-perfil", "user", ["peso", "altura"]], ["Fotos de progreso", "#ej-fotos", "camera", ["antes y despues", "cuerpo", "cambio"]],
   ["Running", "#running", "running", ["correr", "carreras"]], ["Progreso de running", "#run-progreso", "chart"], ["Segmentos", "#run-segmentos", "segmento"], ["Rutinas de running", "#run-rutinas", "timer", ["intervalos"]],
   ["Bici", "#bicicleta", "cycling", ["bicicleta", "rodadas"]], ["Libros", "#libros", "education", ["leer", "lectura"]], ["Biblia", "#biblia", "education", ["leer", "versiculos"]],
   ["Planes de lectura de la Biblia", "#biblia-planes", "calendar"], ["Progreso en la Biblia", "#biblia-progreso", "chart"], ["Memorizar versículos", "#biblia-memorizar", "star"],

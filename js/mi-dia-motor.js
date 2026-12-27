@@ -24,7 +24,8 @@ const num1 = n => String(Math.round(Number(n) * 10) / 10).replace(".", ",");
 //   manana: { estado: "curso" | "hecha" | "pendiente", paso, de, nombre, vsPlan (s, + = atrasado),
 //             total, dif (s contra tu promedio), listo ("8:00") } (Medir tiempos),
 //   libro: { titulo, paginasHoy, meta } (el que estás leyendo),
-//   repaso: { frases, versiculos } (para repasar hoy)
+//   repaso: { frases, versiculos } (para repasar hoy),
+//   fotos: { hace: "hace 4 semanas" } | null (ya tocan fotos de progreso, D-190)
 // }
 // → [{ id, icono, titulo, detalle, estado: "hecho" | "pendiente" | "aviso" | "libre", href }]
 const MAX = 5;
@@ -59,6 +60,8 @@ function filas(d) {
     else if (ej.tipo === "movilidad") out.push({ id: "entreno", icono: "movilidad", titulo: "Hoy: Movilidad o descanso", detalle: r0, estado: "aviso", href: "#movilidad" });
     else out.push({ id: "entreno", icono: "movilidad", titulo: "Día de descanso", detalle: r0, estado: "libre", href: "#movilidad" });
   }
+  // Fotos de progreso (D-190): solo cuando ya tocan otras.
+  if (x.fotos && x.fotos.hace) out.push({ id: "fotos", icono: "camera", titulo: "Tocan tus fotos de progreso", detalle: `Las últimas son de ${x.fotos.hace}.`, estado: "aviso", href: "#ej-fotos" });
   const h = x.habitos;
   if (h && h.total > 0) {
     const p = h.pendientes || [];

@@ -65,7 +65,9 @@ const NEUTRAS = new Set(["bg", "bg-soft", "surface", "surface-raised", "border",
 // También la escena del personaje de Hábitos (cielo de día o de noche): en
 // el modo claro queda como "isla oscura" (scripts/tema-claro-manual.css).
 // Y el catálogo de Ropa (D-179): una hoja blanca, con las fotos sobre blanco.
-const DIBUJOS = /\.figura\b|\.mz\b|\.mz-|insignia|tema-muestra|\.hb-(personaje|escena|capa|pj|anillo)|\.ro-cat\b|\.ro-cat-|\.is-limpia/;
+// Y las Fotos de progreso (D-190): lo que va encima de una foto es siempre
+// oscuro; lo demás de esa pestaña ya usa las variables.
+const DIBUJOS = /\.figura\b|\.mz\b|\.mz-|insignia|tema-muestra|\.hb-(personaje|escena|capa|pj|anillo)|\.ro-cat\b|\.ro-cat-|\.is-limpia|\.pfo-/;
 // Fondos que oscurecen lo de atrás (al abrir una hoja): siguen oscuros, más suaves.
 const VELOS = /overlay|modal|scrim|backdrop|velo/;
 const TRAZO = [214, 208, 196];

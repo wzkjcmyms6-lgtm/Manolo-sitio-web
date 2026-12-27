@@ -117,3 +117,9 @@ test("pago de la tarjeta que vence pronto: todo + seguros y mantenimiento (D-165
   assert.equal(M.filas({ tarjetas: [] }).find(x => x.id === "tarjeta"), undefined);
   assert.equal(M.filas({ tarjetas: [{ nombre: "Visa", falta: "Bs 0", faltaCent: 0, dias: 1 }] }).find(x => x.id === "tarjeta"), undefined, "al día: nada");
 });
+
+test("fotos de progreso: sale solo cuando ya tocan otras (D-190)", () => {
+  const f = M.filas({ fotos: { hace: "hace 4 semanas" } });
+  assert.deepEqual(f, [{ id: "fotos", icono: "camera", titulo: "Tocan tus fotos de progreso", detalle: "Las últimas son de hace 4 semanas.", estado: "aviso", href: "#ej-fotos" }]);
+  assert.deepEqual(M.filas({ fotos: null }), []);
+});

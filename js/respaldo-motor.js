@@ -46,7 +46,10 @@ const COLECCIONES = [
   { id: "ropa_charlas", nombre: "conversaciones con tu estilista", uno: "conversación con tu estilista" },
   { id: "ropa_opiniones", nombre: "opiniones de tu estilista", uno: "opinión de tu estilista" },
   { id: "perfumes", nombre: "perfumes", uno: "perfume" },
-  { id: "perfumes_usos", nombre: "veces que te pusiste un perfume", uno: "vez que te pusiste un perfume" }
+  { id: "perfumes_usos", nombre: "veces que te pusiste un perfume", uno: "vez que te pusiste un perfume" },
+  // Las de progreso van completas desde la cuenta: aquí no hay fotos del teléfono (D-190).
+  { id: "ej_fotos", nombre: "días con fotos de progreso", uno: "día con fotos de progreso" },
+  { id: "ej_fotos_grandes", nombre: "fotos de progreso", uno: "foto de progreso" }
 ];
 const NOMBRE = Object.fromEntries(COLECCIONES.map(c => [c.id, c.nombre]));
 const MAX_BYTES = 150 * 1024 * 1024;   // un archivo más grande no es una copia de Manolo

@@ -205,7 +205,7 @@ function vistaInicio() {
   const ultima = Number(leerLS(CLAVE_ULTIMA)) || 0;
   const p = preparada;
   return `
-    <p class="rsp-intro">Todo Manolo en un solo archivo: hábitos, finanzas, inversiones, ejercicio, running, libros, Biblia, tiempos, lugares, ropa y perfumes (con sus fotos) y tus ajustes.</p>
+    <p class="rsp-intro">Todo Manolo en un solo archivo: hábitos, finanzas, inversiones, ejercicio (también tus fotos de progreso), running, libros, Biblia, tiempos, lugares, ropa y perfumes (con sus fotos) y tus ajustes.</p>
     ${errorHTML()}
     <section class="rsp-bloque" aria-labelledby="rsp-t-guardar">
       <h4 class="rsp-h4" id="rsp-t-guardar" tabindex="-1">${ic("download")}Guardar una copia</h4>

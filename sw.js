@@ -23,8 +23,8 @@
 //
 // IMPORTANTE: cada entrega que cambie la app debe subir VERSION y HUELLA con
 // `npm run sw` (el test tests/sw-version.test.js falla si alguien lo olvida).
-const VERSION = "2026-12-25.4";
-const HUELLA = "beec47773bc4";
+const VERSION = "2026-12-27.13";
+const HUELLA = "82f57ebfc0c3";
 const PREFIJO = "manolo-app-";
 const CACHE = PREFIJO + VERSION;
 const DATOS = "manolo-datos"; // copias de respaldo de datos que cambian solos (tipo de cambio, precios)
@@ -40,7 +40,7 @@ const ES_BIBLIA = /\/data\/biblia\//;
 // Archivos que no aparecen en index.html pero la app necesita (biblia-motor
 // y biblia-texto van en el paquete, pero el Worker de la búsqueda los carga
 // sueltos, D-127).
-const EXTRAS = ["./", "manifest.json", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "js/importar-rutinas.js", "js/importar-ui.js", "js/biblia-buscar-worker.js", "js/biblia-motor.js", "js/biblia-texto.js", "js/libros-isbn.js", "vendor/leaflet-1.9.4/leaflet.js", "vendor/leaflet-1.9.4/leaflet.css"];
+const EXTRAS = ["./", "manifest.json", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "js/importar-rutinas.js", "js/importar-ui.js", "js/ej-fotos-agregar.js", "js/ej-fotos-ver.js", "js/biblia-buscar-worker.js", "js/biblia-motor.js", "js/biblia-texto.js", "js/libros-isbn.js", "vendor/leaflet-1.9.4/leaflet.js", "vendor/leaflet-1.9.4/leaflet.css"];
 
 function propio(url) {
   return new URL(url, self.location.href).origin === self.location.origin;

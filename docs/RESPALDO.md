@@ -11,7 +11,8 @@ del teléfono. Código: `js/respaldo-motor.js` (lógica, con pruebas) y
 
 1. "Descargar copia de todo" lee todas tus colecciones de la nube (sin
    conexión, lo guardado en el teléfono, y lo avisa) y las fotos de Lugares,
-   Ropa y Perfumes del teléfono.
+   Ropa y Perfumes del teléfono. Las Fotos de progreso (D-190) van completas
+   con tus colecciones (`ej_fotos` y `ej_fotos_grandes`): están en tu cuenta.
 2. Muestra qué tiene ("Lista: 1.234 registros y 12 fotos · 3,4 MB").
 3. "Guardar archivo" abre "Compartir" en el iPhone (Guardar en Archivos,
    iCloud Drive…) o descarga el archivo en la compu:

@@ -1,7 +1,8 @@
 // Sin internet (QA 2026-11, D-119): con el service worker de verdad, la app
 // se guarda en el teléfono y, en modo avión, abren Inicio, Finanzas (el
 // disponible por día), Lugares, la copia de seguridad y Ropa (tu ropero, Tus
-// números y Outfits con tu ropa, sin el clima; D-152). Los datos de prueba
+// números y Outfits con tu ropa, sin el clima; D-152) y las Fotos de progreso
+// (agregar y verlas; D-190). Los datos de prueba
 // los da el Firebase falso, servido en lugar de vendor/firebase (las demás
 // pruebas bloquean el service worker y lo inyectan con rutas).
 // Uso: node scripts/e2e/sin-internet.js
@@ -9,6 +10,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const http = require("node:http");
 const { chromium, ok, terminar } = require("./comun.js");
+const { maniqui, conFecha } = require("./ej-fotos-semilla.js");
 
 const RAIZ = path.join(__dirname, "..", "..");
 const FAKE = fs.readFileSync(path.join(__dirname, "fake-firebase.js"), "utf8");
@@ -106,6 +108,19 @@ const txt = (p, sel) => p.$eval(sel, el => el.innerText.replace(/\s+/g, " ").tri
   await p.click('#rof-app [data-rof="armar"]').catch(() => {});
   await p.waitForSelector("#rof-app .rof-op", { timeout: 6000 }).catch(() => {});
   ok((await p.$$("#rof-app .rof-op")).length >= 1, "y arma igual, con tu ropa");
+  // Fotos de progreso (D-190): sus dos archivos aparte también están guardados.
+  await p.evaluate(() => { location.hash = "ej-fotos"; });
+  await p.waitForTimeout(700);
+  await p.click("[data-pfo-agregar]");
+  await p.waitForSelector(".pfo-agregar:not([hidden]) [data-pfo-archivos]", { state: "attached", timeout: 6000 }).catch(() => {});
+  await p.setInputFiles("[data-pfo-archivos]", [{ name: "a.jpg", mimeType: "image/jpeg", buffer: conFecha(await p.evaluate(maniqui, { pose: "frente" }), "2026:11:05 08:00:00") }]);
+  await p.waitForSelector(".pfo-form [type=submit]", { timeout: 8000 }).catch(() => {});
+  await p.click(".pfo-form [type=submit]").catch(() => {});
+  await p.waitForSelector("[data-pfo-ver]", { timeout: 6000 }).catch(() => {});
+  await p.click("[data-pfo-ver]").catch(() => {});
+  await p.waitForTimeout(600);
+  ok(await txt(p, ".pfo-ver [data-titulo]") === "5 nov 2026" && await p.$eval(".pfo-ver [data-foto] img", i => i.src.startsWith("blob:")).catch(() => false), "Fotos de progreso: se agregan y se ven en grande");
+  await p.keyboard.press("Escape");
   // El Worker de la búsqueda de la Biblia carga sus dos archivos sin internet
   // (sin libros pedidos: solo prueba que arranca).
   const bus = await p.evaluate(() => new Promise(res => {

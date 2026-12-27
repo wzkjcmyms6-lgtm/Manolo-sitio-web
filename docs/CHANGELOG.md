@@ -1,5 +1,20 @@
 # Cambios
 
+## 2026-12-27 · Fotos de progreso
+- **Una pestaña nueva en Ejercicio: Fotos.** Para ver cómo vas cambiando.
+- **Sácalas ahí mismo**: ves la foto anterior encima, transparente, para repetir
+  la misma postura; tiene temporizador y saca las 3 seguidas (de frente, de lado
+  y de espalda) mientras te va diciendo.
+- **O elígelas de tu galería**, varias a la vez: cada una se pone en su fecha
+  sola. Anotas tu peso y una nota.
+- **Antes y ahora**: una línea que arrastras entre la primera y la última, con lo
+  que pasó entre las dos: cuánto tiempo, tu peso, tus entrenos y lo que subió tu
+  fuerza. También puedes elegir dos fechas, verlas al lado y ver toda la
+  evolución seguida.
+- **Solo tú las ves**: no van al Feed ni a la IA. El ojo las tapa en la pantalla.
+  Se guardan en tu cuenta: si cambias de teléfono, siguen ahí.
+- Cada 4 semanas te aviso en «Mi día» que ya tocan otras (lo puedes cambiar).
+
 ## 2026-12-25 · Ejercicios: la coma en los pesos, y los Kegel sin peso
 - **Ya puedes escribir 22,5**: antes el campo se comía la coma y quedaba 225.
   En el entreno, las rutinas, tus ajustes y tu peso corporal; y también en

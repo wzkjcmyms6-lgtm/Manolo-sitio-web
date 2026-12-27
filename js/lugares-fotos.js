@@ -16,13 +16,16 @@
 const VERSION = 1;
 const MAX_LADO = 1200, CALIDAD = 0.75, MINI_LADO = 200, MINI_CALIDAD = 0.6;
 
-// cfg: { base, campo, media, fondo } → las funciones de abajo para esa base.
+// cfg: { base, campo, media, fondo, max, calidad, mini } → las funciones de abajo para esa base.
 // media (px, opcional): además de la grande, una mediana para las grillas
 // (Ropa: 480 px), así el teléfono no decodifica decenas de fotos de 1200 px.
 // fondo (opcional): el color detrás de una PNG con transparencia (si no,
 // oscuro; Perfumes usa blanco, como las fotos de frascos de las tiendas, D-171).
+// max, calidad, mini (opcionales): el lado y la calidad de la grande y el lado
+// de la miniatura (Fotos de progreso las guarda más grandes, D-190).
 function crear(cfg) {
 const BASE = cfg.base, ALMACEN = "fotos", CAMPO = cfg.campo || "lugarId", MEDIA = cfg.media || 0, FONDO = cfg.fondo || "#111";
+const GRANDE = cfg.max || MAX_LADO, BUENA = cfg.calidad || CALIDAD, CHICA = cfg.mini || MINI_LADO;
 let abierta = null;
 
 function abrir() {
@@ -67,9 +70,9 @@ function mover(ids, grupoId) {
 function preparar(archivo, grupoId, extra) {
   if (!archivo || !/^image\//.test(archivo.type || "image/")) return Promise.reject(new Error("Eso no es una foto."));
   return cargar(archivo).then(({ img, url }) => {
-    const grande = dibujar(img, MAX_LADO, FONDO), chica = dibujar(img, MINI_LADO, FONDO), mediana = MEDIA ? dibujar(img, MEDIA, FONDO) : null;
+    const grande = dibujar(img, GRANDE, FONDO), chica = dibujar(img, CHICA, FONDO), mediana = MEDIA ? dibujar(img, MEDIA, FONDO) : null;
     URL.revokeObjectURL(url);
-    return Promise.all([aBlob(grande.c, CALIDAD), mediana ? aBlob(mediana.c, MEDIA_CALIDAD) : null]).then(([blob, media]) => Object.assign({
+    return Promise.all([aBlob(grande.c, BUENA), mediana ? aBlob(mediana.c, MEDIA_CALIDAD) : null]).then(([blob, media]) => Object.assign({
       id: `f${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`,
       [CAMPO]: grupoId || "borrador", blob, mini: chica.c.toDataURL("image/jpeg", MINI_CALIDAD),
       ancho: grande.m.ancho, alto: grande.m.alto, creado: Date.now()
@@ -103,7 +106,7 @@ function url(id, cual) {
 }
 function liberar() { urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); }
 
-return { guardar, leer, borrar, deGrupo, todas, ids, mover, preparar, agregar, url, liberar, aDataUrl, deDataUrl, medidas, MAX_LADO, CALIDAD, CAMPO };
+return { guardar, leer, borrar, deGrupo, todas, ids, mover, preparar, agregar, url, liberar, aDataUrl, deDataUrl, medidas, MAX_LADO: GRANDE, CALIDAD: BUENA, CAMPO };
 }
 
 // ---- Achicar la foto (lienzo): igual para todas las bases ----
@@ -140,6 +143,15 @@ function achicar(blob, max, fondo) {
     return aBlob(d.c, MEDIA_CALIDAD);
   });
 }
+// La misma foto con otra calidad y, si hace falta, más chica (para que entre en
+// un documento de la nube, D-190).
+function recomprimir(blob, max, calidad) {
+  return cargar(blob).then(({ img, url }) => {
+    const d = dibujar(img, max);
+    URL.revokeObjectURL(url);
+    return aBlob(d.c, calidad);
+  });
+}
 const aBlob = (c, calidad) => new Promise((res, rej) => {
   if (c.toBlob) c.toBlob(b => (b ? res(b) : rej(new Error("No pude comprimir la foto."))), "image/jpeg", calidad);
   else fetch(c.toDataURL("image/jpeg", calidad)).then(r => r.blob()).then(res, rej);
@@ -150,5 +162,5 @@ const deDataUrl = d => fetch(d).then(r => r.blob());
 
 const L = crear({ base: "manolo-lugares", campo: "lugarId" });
 window.LugaresFotos = Object.assign(L, { deLugar: L.deGrupo });
-window.FotosLocales = { crear, achicar };
+window.FotosLocales = { crear, achicar, recomprimir };
 })();

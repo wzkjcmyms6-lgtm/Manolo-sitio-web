@@ -1,5 +1,15 @@
 # Fase actual
 
+## Fotos de progreso (pedido del dueño, 2026-12-27)
+"En la parte de ejercicio, que haya una parte donde yo suba fotos para hacer el
+seguimiento del ejercicio, sé que me entiendes, desarrollado bien".
+
+| Qué | Estado |
+|---|---|
+| La pestaña Fotos: agregar (cámara con guía o galería), encuadrar, antes y ahora, comparar, evolución, compartir, recordatorio, taparlas | ✅ (D-190, `docs/FOTOS_PROGRESO.md`) |
+| Guardadas en su cuenta y en el teléfono, y en la copia de seguridad | ✅ (D-190) |
+| Que lo pruebe el dueño | ⏳ lista "Fotos de progreso" de `docs/TESTING.md` |
+
 ## Ejercicios: la coma en los pesos y los Kegel sin peso (pedido del dueño, 2026-12-25)
 "En ejercicios no me deja poner la coma en los pesos y siempre que sea kegel no
 hay peso".

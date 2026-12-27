@@ -32,6 +32,11 @@ dentro de WebKit (Safari / pantalla de inicio).
   (`muscle-engine.js`, `body-*.js`), Rangos
   (`rangos*.js`), Perfil (`perfil-ejercicio.js`, `ej-vistas.js`). Ver
   `docs/mapa-muscular.md`.
+- **Fotos de progreso** (Ejercicio › Fotos, D-190) — `ej-fotos-motor.js`
+  (lógica), `ej-fotos-datos.js` (Firestore + IndexedDB), `ej-fotos.js` (la
+  pestaña) y, al abrirla, `ej-fotos-agregar.js` (agregar, cámara, encuadre) y
+  `ej-fotos-ver.js` (ver, comparar, evolución, compartir). Ver
+  `docs/FOTOS_PROGRESO.md`.
 - **Finanzas / Inversiones** — `js/finanzas/*.js` (app.js ~5.250 líneas),
   `inversiones*.js`. Inversiones es un módulo aparte con barra inferior
   propia (`#inversiones`, `#inv-posiciones`, `#inv-movimientos`,

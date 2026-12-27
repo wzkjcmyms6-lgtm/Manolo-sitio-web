@@ -33,6 +33,7 @@ html.vv-corrida .login-screen,
 html.vv-corrida .bbl-lector,
 html.vv-corrida .mov-guia,
 html.vv-corrida .hb-wrapped,
+html.vv-corrida .pfo-capa,
 html.vv-corrida .sc-guiado {
   top: var(--vv-arriba, 0px);
   bottom: calc(0px - var(--vv-abajo, 0px));

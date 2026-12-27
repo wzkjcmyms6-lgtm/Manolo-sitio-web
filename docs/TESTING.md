@@ -1,6 +1,25 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-27 (Fotos de progreso, D-190): `npm test` → **1047** (`ej-fotos-motor`
+  15: fechas y cuánto pasó, los días y sus poses, el antes y el ahora, tu peso
+  más cercano, qué entrenaste y cuánta fuerza ganaste entre dos fotos, el
+  encuadre sin dejar huecos, la fecha que trae una JPG —también editada—, dónde
+  va cada una al elegir varias, cuándo toca la próxima, y que sus estilos no
+  toquen otras secciones; `mi-dia` +1). E2E
+  `ej-fotos` **179** (nueva, en 8 partes que corren a la vez: `PARTE=agregar`,
+  `borrador`, `ver`, `cambiar`, `comparar`, `camara`, `cuenta`, `pantallas`):
+  siempre con un **maniquí dibujado** (`ej-fotos-semilla.js`), con la fecha
+  adentro de las JPG como la escriben las cámaras y con dedos de verdad (eventos
+  táctiles). Prueba también la cámara (con un video de mentira: que la foto no
+  salga en espejo, las 3 seguidas, sin permiso), otra cuenta en el mismo
+  teléfono, un teléfono nuevo, que tu cuenta no reciba una foto, borrar en otro
+  aparato, que nada salga a otro servicio, y las pantallas de 320 a 1280 px en
+  claro y en oscuro. `sin-internet` +1: agregar y ver fotos en modo avión. Las
+  69 suites en verde (5.767 comprobaciones). Los bordes del iPhone (isla y barra
+  de abajo) se simularon a 402 px: cada pantalla entra sin deslizar. Lo que no se
+  puede probar aquí: la cámara y la galería de verdad del iPhone (lista "Fotos de
+  progreso").
 - 2026-12-25 (Ejercicios: la coma en los pesos, D-188, y los Kegel sin peso,
   D-189): `npm test` → **1031** (`decimal` 9: leer y mostrar con coma, ida y
   vuelta, lo pegado, lo que queda al salir, y que en todo el código **ningún
@@ -969,7 +988,7 @@ for f in fase1 regresion hojas sw-instala emojis scalping inversiones tarjetas m
   ropa ropa-insp ropa-outfits ropa-compras ropa-numeros ropa-final ropa-corte ropa-armar \
   ropa-opinion ropa-estilista ropa-conectar ropa-favoritos ropa-ideas perfumes wrapped buscar velocidad \
   categorias-emojis ropa-foto ropa-puesto ropa-nombres ropa-personas ropa-catalogo \
-  tarjetas-fechas coma-kegel; do node scripts/e2e/$f.js || break; done
+  tarjetas-fechas coma-kegel ej-fotos; do node scripts/e2e/$f.js || break; done
 (cd puente && npm install && npm run prueba)   # el Worker del puente de Ropa
 ```
 Cada script termina con "Todo bien" (código 0) o con la cantidad de fallos.
@@ -1054,6 +1073,23 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
+
+**Fotos de progreso (2026-12-27, D-190)**
+- [ ] Ejercicio › **Fotos** (abajo, al medio) › **Agregar mis primeras fotos** ›
+  **Sacarlas ahora**. La primera vez el iPhone pide permiso para la cámara:
+  Permitir. Apoya el teléfono a la altura de la cintura, toca el botón blanco y
+  aléjate: ¿cuenta 10 segundos, saca las 3 y te va diciendo "Ahora, de lado"?
+  (Con el teléfono en silencio puede que no suene: la cuenta se ve en grande.)
+- [ ] ¿Las 3 salen derechas, no en espejo, y con buena calidad? Pon tu peso
+  (con coma) y Guardar.
+- [ ] **Agregar fotos › Elegirlas de la galería**: elige 2 o 3 viejas a la vez.
+  ¿Cada una quedó en **su** fecha? Si alguna sale con un "?", tócala y corrígela.
+- [ ] Arrastra la línea de "Antes y ahora". ¿Se mueve bien con el dedo? ¿El peso
+  y los entrenos de abajo son correctos?
+- [ ] Si no calzan, **Comparar › Encuadrar**: mueve y acerca con los dedos hasta
+  que queden iguales.
+- [ ] Toca el **ojo** de arriba: ¿se tapan? Cierra y abre Manolo: ¿siguen tapadas?
+- [ ] En la computadora, Ejercicio › Fotos: ¿están las mismas?
 
 **La coma y los Kegel (2026-12-25, D-188, D-189)**
 - [ ] Ejercicio › Entrenamiento, empieza una rutina y toca un KG: escribe 22,5.

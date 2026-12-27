@@ -3781,3 +3781,31 @@ ocultar la columna solo en el entreno (el peso seguía en la rutina, la
 sugerencia y el historial) o agregar Kegel a la base (se repetía con el suyo, y
 el piso pélvico no es uno de los 22 músculos del mapa). Pruebas: `ej-sin-peso` 7
 y una por módulo, E2E `coma-kegel`.
+
+**D-190 (2026-12-27) · Fotos de progreso, en Ejercicio.** Pedido del dueño: "que
+haya una parte donde yo suba fotos para hacer el seguimiento del ejercicio,
+desarrollado bien". Se entiende como fotos del cuerpo para ver el cambio con el
+tiempo. (1) **Una pestaña propia, Fotos**, en la barra de Ejercicio (entran las 5
+hasta en 320 px): escondida en Perfil no se usaría. (2) **Lo que las hace útiles
+es que se puedan comparar**: poses fijas (frente, lado, espalda, otra), la
+anterior encima y transparente al sacarlas o al encuadrarlas, y un marco igual
+para todas (3:4). El encuadre es un dato aparte (`ajuste`): la foto guardada
+queda entera y siempre se puede volver atrás. (3) **Guardadas en su cuenta, no
+solo en el teléfono** (al revés que Ropa, Lugares y Perfumes): una foto de hace un
+año no se vuelve a sacar. Sin Storage (es de pago): la completa va en su propio
+documento (`ej_fotos_grandes`, ≤ 700.000 caracteres) y el día lleva solo
+miniaturas, así la app sigue abriendo rápido y se baja únicamente la que se mira.
+(4) **Privadas de verdad**: ni Feed, ni IA, ni Tu semana, ni Tu año; un botón
+para taparlas; por cuenta también dentro del teléfono; compartir arma la imagen
+en el teléfono y el peso va solo si se elige. (5) **La fecha sale de la foto**
+(EXIF, buscando el texto: sirve para JPG y HEIC sin una librería) y las que no la
+traen se marcan. (6) **El peso es el de Pesajes** (`perfil_ejercicio.pesajes`),
+no otro campo: así los Rangos también lo usan, y se dice lo que cambió entre dos
+fotos con lo que ya se sabe (entrenos, km, fuerza). (7) **Recordatorio de fábrica
+cada 4 semanas**, en la pestaña y en Mi día: antes casi no se nota el cambio.
+**Alternativas**: solo en el teléfono (se pierden), una foto por documento sin
+miniaturas (habría que bajar todas para ver la lista), alinearlas solas con
+detección del cuerpo (un modelo de varios MB, y falla con ropa suelta; encuadrar
+a mano son dos segundos), que la IA opine del cuerpo (no se pidió y es sensible).
+Pruebas: `ej-fotos-motor` 15, `mi-dia` +1, E2E `ej-fotos` (8 partes). Guía:
+`docs/FOTOS_PROGRESO.md`.
