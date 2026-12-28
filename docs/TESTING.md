@@ -1,6 +1,23 @@
 # Pruebas
 
 ## Estado actual
+- 2026-12-28 (Videos de Movilidad, D-193): `npm test` → **1061**
+  (`movilidad-videos` 8, nueva: cada movimiento con el suyo y ninguno de más; los
+  archivos por dentro —H.264, una sola pista, 16:10, cortos, livianos, y que se
+  puedan ver mientras bajan—; los créditos; que no entren en la descarga de la
+  app; y el service worker guardando la lista, dando el pedazo que se le pide,
+  sin guardar dos veces lo mismo y con el teléfono lleno).
+  E2E `movilidad` **261** (antes 190), en 9 partes. Las nuevas: `videos` (qué
+  video se ve en cada movimiento —se reconoce por su archivo—, en espejo en el
+  Lado 2, sin moverse de lugar, y que Pausar y cerrar lo detengan) y `respaldo`
+  (el iPhone en ahorro de batería, «Reducir movimiento», si no abre desde la
+  memoria, sin señal la primera vez, un movimiento sin video). `pantallas` suma
+  la rutina con su video a 320, 402 y 1280 px, en claro y en oscuro. `sin-internet`
+  **20** (+6): los 22 archivos quedan guardados al entrar a Entrenamiento y la
+  rutina se ve en modo avión. Las 70 suites en verde (6.009 comprobaciones).
+  Cada video se miró cuadro por cuadro al lado de la instrucción de su
+  movimiento. Lo que no se puede probar aquí: el iPhone de verdad en modo de bajo
+  consumo y con Spotify sonando (lista "Videos de Movilidad").
 - 2026-12-27 (Movilidad dentro de Entrenamiento, D-192): `npm test` → **1053**
   (`movilidad-motor` +2: cuál conviene según lo que hiciste, y lo de hoy —ya
   calentaste, ya estiraste—; `ej-recuperacion` +2: el día de Movilidad en el plan
@@ -1096,6 +1113,20 @@ con iOS actualizado. Marcar cada punto; si algo falla, anotar qué pasó.
 
 **Antes de empezar (una sola vez)**
 - [ ] Publicar las reglas y crear `admins/{tu uid}` (`docs/ADMIN.md`).
+
+**Videos de Movilidad (2026-12-28, D-193)**
+- [ ] Ejercicio › Entrenamiento › **Movilidad** › **Después de correr**: ¿cada
+  movimiento tiene su foto? Toca una: ¿se abre el video y se entiende cómo se
+  hace? Tócala de nuevo y se cierra.
+- [ ] Toca **Empezar** con el teléfono apoyado en el suelo: ¿el video anda solo,
+  arriba, y alcanzas a ver los segundos?
+- [ ] A la mitad de cada uno, cuando dice **Cambia de lado**: ¿el video se da
+  vuelta y te muestra el otro lado?
+- [ ] Con música puesta (Spotify): ¿sigue sonando mientras haces la rutina?
+- [ ] Pon el teléfono en **modo avión** (después de haber entrado una vez a
+  Entrenamiento con internet) y abre la rutina: ¿se ven igual?
+- [ ] Con el iPhone en **modo de bajo consumo**: ¿los videos andan solos, o te
+  sale «Ver el movimiento»? (Cuéntame cuál de las dos.)
 
 **Movilidad en Entrenamiento (2026-12-27, D-192)**
 - [ ] Ejercicio › **Entrenamiento**: ¿está la tarjeta **Movilidad** al lado de

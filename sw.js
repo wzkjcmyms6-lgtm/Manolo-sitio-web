@@ -14,6 +14,10 @@
 //   descargan al abrir una ficha y quedan en "manolo-demos" (con límite: las
 //   más viejas se borran). Las de los ejercicios de tus rutinas se guardan
 //   aparte, en "manolo-demos-rutinas", para verlas sin señal (D-091).
+// - Los videos de Movilidad (img/movilidad/…, ~3 MB) tampoco: se guardan en
+//   "manolo-videos" al entrar a Entrenamiento y no se borran al actualizar la
+//   app. El iPhone pide los videos por partes (Range): se le da ese pedazo de
+//   la copia guardada (D-193).
 // - El texto de la Biblia (data/biblia/…, ~4 MB) tampoco va en el precache:
 //   cada libro se guarda en "manolo-biblia" al abrirlo (o todos con
 //   "Descargar la Biblia") y no se borra al actualizar la app (D-102).
@@ -23,8 +27,8 @@
 //
 // IMPORTANTE: cada entrega que cambie la app debe subir VERSION y HUELLA con
 // `npm run sw` (el test tests/sw-version.test.js falla si alguien lo olvida).
-const VERSION = "2026-12-27.26";
-const HUELLA = "fd11ae779af3";
+const VERSION = "2026-12-28.5";
+const HUELLA = "f40308abd30f";
 const PREFIJO = "manolo-app-";
 const CACHE = PREFIJO + VERSION;
 const DATOS = "manolo-datos"; // copias de respaldo de datos que cambian solos (tipo de cambio, precios)
@@ -34,6 +38,8 @@ const DEMOS_RUTINAS = "manolo-demos-rutinas"; // demos de tus rutinas (sin seña
 const DEMOS_MAX = 240;                        // imágenes (~3,4 MB)
 const DEMOS_RUTINAS_MAX = 240;
 const ES_DEMO = /\/img\/ejercicios\//;
+const VIDEOS = "manolo-videos";               // los de Movilidad y sus fotos (D-193)
+const ES_VIDEO = /\/img\/movilidad\//;
 const BIBLIA = "manolo-biblia";               // libros de la Biblia abiertos o descargados
 const ES_BIBLIA = /\/data\/biblia\//;
 
@@ -127,6 +133,7 @@ async function guardarLista(urls) {
   const cache = await caches.open(CACHE);
   await Promise.all((urls || []).filter(propio).map(async url => {
     if (DATOS_VIVOS.test(url) || /\/sw\.js/.test(url)) return;
+    if ([ES_DEMO, ES_VIDEO, ES_BIBLIA].some(r => r.test(url))) return; // tienen su copia aparte
     if (await cache.match(url)) return;
     try {
       const res = await fetch(url, { credentials: "same-origin" });
@@ -141,6 +148,7 @@ self.addEventListener("message", e => {
   else if (d.tipo === "guardar") e.waitUntil(guardarLista(d.urls));
   else if (d.tipo === "version" && e.source) e.source.postMessage({ tipo: "version", version: VERSION });
   else if (d.tipo === "demos") e.waitUntil(precargarDemos(d.urls));
+  else if (d.tipo === "videos") e.waitUntil(precargarVideos(d.urls));
 });
 
 async function desdeCache(req) {
@@ -206,6 +214,46 @@ async function biblia(req) {
   if (res.ok) await cache.put(req.url, res.clone());
   return res;
 }
+// Videos de Movilidad: primero la copia; si no, la red (el video entero,
+// aunque se pida un pedazo), y se guarda.
+async function video(req) {
+  const cache = await caches.open(VIDEOS);
+  let res = await cache.match(req.url);
+  if (!res) {
+    res = await fetch(req.url);
+    if (!res.ok) return res;
+    await cache.put(req.url, res.clone()).catch(() => {}); // teléfono lleno: se ve igual
+  }
+  return pedazo(req.headers.get("range"), res);
+}
+// Un pedazo de un archivo completo ("bytes=0-1", "bytes=500-", "bytes=-200").
+async function pedazo(rango, res) {
+  const r = /^bytes=(\d*)-(\d*)$/.exec(rango || "");
+  if (!r || (!r[1] && !r[2])) return res;
+  const todo = await res.arrayBuffer(), total = todo.byteLength;
+  const ini = r[1] ? Number(r[1]) : Math.max(0, total - Number(r[2]));
+  const fin = r[1] && r[2] ? Math.min(Number(r[2]), total - 1) : total - 1;
+  if (ini >= total || ini > fin) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${total}` } });
+  return new Response(todo.slice(ini, fin + 1), { status: 206, statusText: "Partial Content", headers: {
+    "Content-Type": res.headers.get("Content-Type") || "video/mp4", "Accept-Ranges": "bytes",
+    "Content-Range": `bytes ${ini}-${fin}/${total}`, "Content-Length": String(fin - ini + 1)
+  } });
+}
+// La página manda la lista completa: se bajan los que faltan y se borran los
+// de una versión anterior.
+async function precargarVideos(urls) {
+  const quiero = (urls || []).map(u => new URL(u, self.location.href).href).filter(u => propio(u) && ES_VIDEO.test(new URL(u).pathname));
+  if (!quiero.length) return;
+  const cache = await caches.open(VIDEOS);
+  for (const k of await cache.keys()) if (!quiero.includes(k.url)) await cache.delete(k);
+  for (const url of quiero) {
+    if (await cache.match(url)) continue;
+    try {
+      const res = await fetch(url);
+      if (res.ok) await cache.put(url, res);
+    } catch (err) { return; } // sin conexión: se completa la próxima vez
+  }
+}
 async function recortar(cache, max) {
   const claves = await cache.keys();
   for (let i = 0; i < claves.length - max; i++) await cache.delete(claves[i]);
@@ -235,6 +283,7 @@ self.addEventListener("fetch", e => {
   if (req.mode === "navigate") { e.respondWith(pagina(req)); return; }
   if (DATOS_VIVOS.test(new URL(req.url).pathname)) { e.respondWith(redPrimero(req)); return; }
   if (ES_DEMO.test(new URL(req.url).pathname)) { e.respondWith(demo(req)); return; }
+  if (ES_VIDEO.test(new URL(req.url).pathname)) { e.respondWith(video(req)); return; }
   if (ES_BIBLIA.test(new URL(req.url).pathname)) { e.respondWith(biblia(req)); return; }
   e.respondWith(desdeCache(req));
 });

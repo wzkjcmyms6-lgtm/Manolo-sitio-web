@@ -39,6 +39,55 @@ un entreno en marcha, no lo toca y la pantalla sigue encendida.
 La Movilidad **no suma a la carga de la semana** (3 minutos suaves no cansan) y
 no se publica en el Feed.
 
+## Un video corto por movimiento (D-193)
+
+Pedido del dueño (2026-12-28): "Con los movimientos ya existentes busca videos
+cortos para que me guíe". Los 11 movimientos de las dos rutinas tienen el suyo:
+de 4 a 10 segundos, en bucle y **sin sonido** (no corta la música).
+
+- **En la lista, antes de empezar**: cada movimiento con su foto; al tocarlo se
+  abre su video a todo el ancho (uno a la vez).
+- **En la rutina**: arriba, siempre en el mismo lugar; ya se ve durante la cuenta
+  3-2-1. Al cambiar de lado gira y queda **en espejo**; con Pausar se detiene; al
+  pie va la foto del que sigue.
+- **Sin internet**: al entrar a Entrenamiento quedan guardados en el teléfono
+  (unos 3 MB, una sola vez) y no se borran al actualizar la app.
+- **Si no puede andar solo** (el iPhone con poca batería, o con "Reducir
+  movimiento"), se ve la foto y un botón «Ver el movimiento».
+- **Si no hay video o no llega**, la rutina anda igual, con su texto.
+
+| Movimiento | Archivo | Original (DVIDS) |
+|---|---|---|
+| Gato-vaca | `gato-vaca` | [753723](https://www.dvidshub.net/video/753723) |
+| Postura del niño | `postura-del-nino` | [715542](https://www.dvidshub.net/video/715542) |
+| Perro boca abajo pedaleando | `perro-pedaleando` | [154436](https://www.dvidshub.net/video/154436) |
+| World's greatest stretch | `zancada-con-giro` | [754741](https://www.dvidshub.net/video/754741) |
+| Sentadilla profunda | `sentadilla-profunda` | [699179](https://www.dvidshub.net/video/699179) |
+| Círculos de hombros y cuello | `hombros-y-cuello` | [154524](https://www.dvidshub.net/video/154524) |
+| Gemelos en la pared | `gemelos-en-la-pared` | [715542](https://www.dvidshub.net/video/715542) |
+| Cuádriceps de pie | `cuadriceps-de-pie` | [551863](https://www.dvidshub.net/video/551863) |
+| Isquiotibiales | `isquiotibiales` | [154348](https://www.dvidshub.net/video/154348) |
+| Flexor de cadera en zancada | `flexor-de-cadera` | [154436](https://www.dvidshub.net/video/154436) |
+| Glúteo en figura 4 | `gluteo-en-figura-4` | [715542](https://www.dvidshub.net/video/715542) |
+
+**Origen y derechos**: DVIDS, el archivo público de video de las fuerzas armadas
+de EE. UU. Solo se usan los marcados *PUBLIC DOMAIN* y sin la nota "Asset
+contains copyrighted material" (por eso no se usaron cuatro muy lindos de
+Sasebo: 774070, 774075, 774062 y 768664). Piden aclarar que no implica su
+respaldo: se dice al pie de la lista (`MovilidadVideos.CREDITO`) y en
+`img/movilidad/LEEME.txt`, con los autores.
+
+**La regla: mejor ninguno que uno equivocado.** Cada tramo se miró cuadro por
+cuadro. En "Círculos de hombros y cuello" el video muestra los hombros en
+círculo y el cuello de un lado al otro (no se encontró uno libre y nítido con el
+círculo entero).
+
+**Cambiar o agregar un video**: bajar el original de su página, agregar el tramo
+en `scripts/build-mov-videos.mjs` (de qué segundo a cuál, qué parte del cuadro, a
+qué velocidad), correrlo, sumar la fuente en `js/movilidad-videos.js` (y subir su
+`VERSION`) y en el `LEEME.txt`, y poner su id en `video` del ejercicio.
+`tests/movilidad-videos.test.js` revisa todo eso.
+
 ## Rutinas (datos en `js/movilidad-rutinas.js`)
 
 Hay **solo dos rutinas de 3 minutos** (pedido del dueño, D-059):
@@ -62,7 +111,7 @@ Solo se toca `js/movilidad-rutinas.js`. Cada rutina:
 ```js
 { id: "mi-rutina", nombre: "Mi rutina", zona: "cuerpo", cuando: "Para calentar.", partes: [
   { titulo: "Parte 1", nota: "Texto que se ve durante esta parte", ejercicios: [
-    { nombre: "Gato-vaca", instruccion: "Arquea y redondea…", segundos: 20, porLado: false }
+    { nombre: "Gato-vaca", instruccion: "Arquea y redondea…", segundos: 20, porLado: false, video: "gato-vaca" }
   ] }
 ] }
 ```
@@ -73,6 +122,8 @@ Solo se toca `js/movilidad-rutinas.js`. Cada rutina:
   primera de esa zona).
 - `cuando`: una frase corta, cuándo conviene. Se ve en su tarjeta.
 - `porLado: true` avisa "Cambia de lado" a la mitad (usar segundos pares).
+- `video` es opcional: el id de su video (`img/movilidad/{id}.mp4`). Sin él, se
+  ve como antes: el nombre, la instrucción y el reloj grande.
 - `titulo` y `nota` de la parte son opcionales.
 - `npm test` revisa que todo esté bien escrito (`MovilidadMotor.problemas`).
 - Después de editar: `npm run listo` (D-127).
@@ -85,16 +136,19 @@ Solo se toca `js/movilidad-rutinas.js`. Cada rutina:
   los días de tu plan semanal con Movilidad (tocarla lleva a cambiarlos); últimas
   5 sesiones.
 - **Vista previa** (hoja, encima de lo que estés viendo): la lista de ejercicios
-  con sus segundos (y "por lado"), las partes con su nota, y "Empezar".
+  con su foto, sus segundos (y "por lado"), las partes con su nota, y "Empezar".
+  Tocar uno abre su video.
 - **Modo guiado** (pantalla completa, encima de todo):
   - cuenta 3-2-1 ("Prepárate · Empieza con: …"), sin pausar ni saltar;
-  - nombre e instrucción en grande; círculo con la cuenta regresiva;
+  - arriba el video del movimiento; debajo, el círculo con la cuenta regresiva
+    al lado del nombre y la instrucción (con el teléfono acostado, el video va a
+    la izquierda);
   - avance solo al siguiente; barra de toda la rutina; "Ejercicio N de M";
-    "Siguiente: … · 20 s";
+    "Siguiente: … · 20 s", con su foto;
   - Pausar / Reanudar, Saltar y Salir (pide confirmar; no se guarda; en la compu,
     también con Escape);
-  - en los "por lado", "Cambia de lado" durante 3 s a la mitad y "Lado 1 /
-    Lado 2" bajo el número;
+  - en los "por lado", "Cambia de lado" durante 3 s a la mitad (sobre el video,
+    que gira) y "Lado 1 / Lado 2" bajo el número;
   - vibración corta (`navigator.vibrate`, si existe) al cambiar de
     ejercicio (150 ms) y de lado (100 ms), y al terminar;
   - pantalla encendida con Wake Lock (reusa `Avisos.pedirPantalla()` de
@@ -130,13 +184,16 @@ descanso y no lo borra.
 |---|---|
 | `js/movilidad-rutinas.js` | Las rutinas (solo datos) |
 | `js/movilidad-motor.js` | UMD sin DOM: pasos, cuenta 3-2-1, info en cada instante, pausa, saltar, cambios (para vibrar), sesión, racha, últimas; cuál conviene (`sugerir`), lo de hoy (`deHoy`) y la semana. Pruebas: `tests/movilidad-motor.test.js` |
+| `js/movilidad-videos.js` | UMD: qué video tiene cada movimiento, de dónde sale y su crédito; en el navegador, el reproductor (un solo `<video>` que se reusa), la carga en memoria y el pedido al service worker de guardarlos. Pruebas: `tests/movilidad-videos.test.js` |
+| `img/movilidad/` | Los videos (`.mp4`) y sus fotos (`.webp`), con su `LEEME.txt`. Los genera `scripts/build-mov-videos.mjs` |
 | `js/movilidad.js` | Pantallas y Firestore. `window.Movilidad` para las demás: `filaAntes()`, `filaDespues(entreno)`, `sugerida()`, `estadoHoy()`, `sesiones()`, `semana()`, `despuesDe(ms)` |
 | `css/movilidad.css` | Estilos propios (clases `.mov-`) |
 | `js/ej-hoy.js`, `js/ej-recuperacion.js` | «¿Qué entreno hoy?» con Movilidad |
 | `js/rutinas.js`, `js/rutinas-ui.js` | El día de Movilidad en el plan (`EjRutinas.MOVILIDAD`) |
 | `js/ej-entreno-ui.js`, `js/rutinas-listas.js` | Estirar al terminar |
 | `js/body-map.js`, `js/ej-anual.js`, `js/ej-graficos.js` | La tira de la semana, el calendario del año y Tu semana |
-| `scripts/e2e/movilidad.js` | Prueba de pantalla con reloj falso, en 7 partes (`PARTE=guiada`, `hoy`, `plan`, `terminar`, `perfil`, `running`, `pantallas`) |
+| `sw.js` | Guarda los videos aparte (`manolo-videos`) y los entrega por partes, como los pide el iPhone |
+| `scripts/e2e/movilidad.js` | Prueba de pantalla con reloj falso, en 9 partes (`PARTE=guiada`, `videos`, `respaldo`, `hoy`, `plan`, `terminar`, `perfil`, `running`, `pantallas`). Sin internet: `scripts/e2e/sin-internet.js` |
 
 Al guardar una sesión se avisa con `manolo:fuente` (`{ fuente: "movilidad",
 datos }`): lo escuchan Hábitos, Medir tiempos, Tu semana, Mi día y las pantallas
@@ -144,4 +201,5 @@ de Entrenamiento.
 
 ## Cómo probar en el iPhone
 
-Ver la lista «Movilidad en Entrenamiento» de `docs/TESTING.md`.
+Ver las listas «Videos de Movilidad» y «Movilidad en Entrenamiento» de
+`docs/TESTING.md`.

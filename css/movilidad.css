@@ -71,15 +71,45 @@
 .mov-sesion { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.7rem 0.9rem; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
 .mov-sesion small { color: var(--muted); font-size: 0.8rem; }
 
-/* Vista previa (hoja) */
+/* Vista previa (hoja): cada movimiento con la foto de su video; al tocarlo se
+   abre a todo el ancho (D-193) */
 .mov-previa .lib-h { margin: 0.9rem 0 0.4rem; }
-.mov-lista { margin: 0; padding-left: 1.5rem; display: flex; flex-direction: column; gap: 0.6rem; }
-.mov-lista li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.mov-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.mov-mov { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 0.6rem 0.8rem; padding: 0.55rem; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); }
+.mov-mov.con-video { grid-template-columns: 112px minmax(0, 1fr); cursor: pointer; }
+.mov-mov.is-abierto { grid-template-columns: minmax(0, 1fr); }
+.mov-mov-txt { display: block; min-width: 0; padding: 0.1rem 0.2rem; }
+.mov-mov-n { display: inline-block; margin-right: 0.1rem; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .mov-lista-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.1rem 0.6rem; }
+.mov-lista-cab b { line-height: 1.25; }
 .mov-lista small { display: block; margin-top: 0.15rem; color: var(--muted); font-size: 0.82rem; line-height: 1.35; }
 .mov-seg { color: var(--accent-2); font-size: 0.8rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mov-mini { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; margin: 0; padding: 0; border: 0; border-radius: 11px; overflow: hidden; background: var(--surface-raised); cursor: pointer; }
+.mov-mini > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mov-mini-ver { position: absolute; left: 6px; bottom: 6px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(0, 0, 0, 0.62); }
+.mov-mini-ver::before { content: ""; margin-left: 2px; border-left: 9px solid #ffffff; border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent; }
+.is-abierto .mov-mini-ver { display: none; }
+.mov-credito { margin: 0.9rem 0 0; color: var(--muted); font-size: 0.75rem; line-height: 1.4; }
+
+/* El video de un movimiento (js/movilidad-videos.js): la foto abajo y el
+   video encima cuando ya anda; en el lado 2 va en espejo */
+.mov-vid { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; background: var(--surface-raised); }
+.mov-vid[hidden] { display: none; }
+.mov-vid-foto, .mov-vid-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mov-vid-video { opacity: 0; }
+.mov-vid.is-viva .mov-vid-video { opacity: 1; }
+/* Gira al cambiar de lado; el que sigue empieza derecho, sin girar. */
+.mov-vid.is-espejo .mov-vid-foto, .mov-vid.is-espejo .mov-vid-video { transform: scaleX(-1); transition: transform 0.35s ease; }
+.mov-vid-ver { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: rgba(0, 0, 0, 0.72); color: #ffffff; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.mov-vid-ver[hidden], .mov-vid-sinred[hidden] { display: none; }
+.mov-vid-sinred { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 1rem; color: var(--muted); font-size: 0.88rem; text-align: center; }
+.mov-vid.is-sinred .mov-vid-foto { visibility: hidden; }
+.mov-mini .mov-vid { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 .mov-nota { margin: 0 0 0.5rem; padding: 0.55rem 0.75rem; border-radius: 12px; background: rgba(255, 184, 77, 0.1); color: #ffcf85; font-size: 0.85rem; line-height: 1.4; }
+.mov-mov { scroll-margin: 0.6rem 0 6rem; }
 .mov-empezar { position: sticky; bottom: 0; margin-top: 1rem; padding: 0.8rem 0 0.2rem; background: linear-gradient(transparent, var(--bg-soft) 35%); }
+/* Que no asome la lista por debajo del botón */
+.mov-empezar::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 4rem; background: var(--bg-soft); }
 
 /* Modo guiado: pantalla completa, encima de todo */
 .mov-guia {
@@ -101,6 +131,8 @@ body.mov-en-guia { overflow: hidden; }
 .mov-parte { margin: 0; color: var(--muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
 .mov-ej { margin: 0; font-size: clamp(1.6rem, 7vw, 2.4rem); line-height: 1.15; overflow-wrap: anywhere; }
 .mov-instr { margin: 0; max-width: 30rem; color: var(--muted); font-size: clamp(1rem, 4.4vw, 1.2rem); line-height: 1.4; }
+.mov-guia-fila { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; min-width: 0; }
+.mov-guia-txt { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; min-width: 0; }
 .mov-reloj { position: relative; width: min(62vw, 15rem); aspect-ratio: 1; margin: 0.4rem 0; }
 .mov-reloj svg { display: block; width: 100%; height: 100%; }
 .mov-reloj-fondo { fill: none; stroke: var(--surface-raised); stroke-width: 8; }
@@ -115,7 +147,34 @@ body.mov-en-guia { overflow: hidden; }
 @keyframes mov-latido { 50% { transform: scale(1.06); } }
 .mov-guia .mov-nota { max-width: 30rem; margin: 0; }
 .mov-guia .mov-nota[hidden], .mov-parte[hidden] { display: none; }
+.mov-sig-caja { display: flex; align-items: center; justify-content: center; gap: 0.6rem; min-width: 0; }
 .mov-sig { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.mov-sig-foto { flex-shrink: 0; width: 56px; height: 35px; border-radius: 8px; object-fit: cover; }
+.mov-sig-foto[hidden] { display: none; }
+/* Con video (D-193): arriba el movimiento, siempre en el mismo lugar; debajo,
+   los segundos al lado de su nombre y su instrucción; y al pie, el que sigue */
+.con-video .mov-guia-cuerpo { justify-content: flex-start; gap: clamp(0.55rem, 1.8vh, 1rem); padding-top: clamp(0.2rem, 1.6vh, 1rem); overflow-y: auto; }
+.con-video .mov-escena { position: relative; flex-shrink: 0; width: min(100%, 36rem, calc(42vh * 1.6)); }
+.con-video .mov-cambio { position: absolute; left: 0; right: 0; top: 12px; width: fit-content; margin: 0 auto; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45); }
+.con-video .mov-guia-fila { flex-direction: row-reverse; justify-content: center; gap: 1rem; width: min(100%, 36rem); text-align: left; }
+.con-video .mov-guia-txt { flex: 1; align-items: flex-start; gap: 0.3rem; }
+.con-video .mov-ej { font-size: clamp(1.2rem, 5.6vw, 1.7rem); }
+.con-video .mov-instr { font-size: clamp(0.92rem, 3.9vw, 1.05rem); line-height: 1.38; }
+.con-video .mov-reloj { flex-shrink: 0; width: clamp(104px, min(42vw, 19vh), 176px); margin: 0; }
+.con-video .mov-reloj-num { padding-bottom: 7%; font-size: clamp(2.5rem, 13vw, 3.6rem); }
+.con-video .mov-reloj-sub { bottom: 20%; text-align: center; font-size: 0.78rem; }
+.con-video .mov-sig-caja { width: min(100%, 36rem); margin-top: auto; }
+.con-video .mov-sig { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@supports (font-size: 1cqw) {
+  .con-video .mov-reloj { container-type: inline-size; }
+  .con-video .mov-reloj-num { font-size: 40cqw; }
+}
+/* Pantallas bajas (iPhone SE, 320 px) */
+@media (max-height: 600px) {
+  .con-video .mov-guia-cuerpo { gap: 0.45rem; padding-top: 0; }
+  .con-video .mov-escena { width: min(100%, calc(29vh * 1.6)); }
+  .con-video .mov-nota { padding: 0.4rem 0.6rem; font-size: 0.78rem; line-height: 1.35; }
+}
 .mov-guia-botones { flex-shrink: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0.6rem; }
 .mov-guia-botones button { min-height: 54px; font-size: 1rem; }
 .mov-guia-botones button:disabled { opacity: 0.4; cursor: default; }
@@ -126,7 +185,14 @@ body.mov-en-guia { overflow: hidden; }
 .mov-fin h2 { margin: 0; font-size: 1.8rem; }
 .mov-fin-nombre { margin: 0; color: var(--ink); font-size: 1.05rem; }
 .mov-fin .lib-btn { max-width: 22rem; margin-top: 0.8rem; }
+/* Teléfono acostado: el video a la izquierda */
+@media (orientation: landscape) and (max-height: 520px) {
+  .con-video .mov-guia-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: center; justify-items: center; column-gap: 1.2rem; }
+  .con-video .mov-escena { grid-row: 1 / span 3; width: min(100%, calc(100vh * 1.6 - 340px)); }
+  .con-video .mov-reloj { width: 112px; }
+}
 @media (prefers-reduced-motion: reduce) {
+  .mov-vid.is-espejo .mov-vid-foto, .mov-vid.is-espejo .mov-vid-video { transition: none; }
   .mov-cambio { animation: none; }
   .mov-barra i, .mov-reloj-arco { transition: none; }
 }

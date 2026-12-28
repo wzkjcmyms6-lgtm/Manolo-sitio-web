@@ -3856,3 +3856,39 @@ primera serie todo se correría hacia arriba) o meter los estiramientos como
 ejercicios de cada rutina (perdería la guía con tiempos). Pruebas:
 `movilidad-motor` +2, `ej-recuperacion` +2, `rutinas` +1, `ej-calendario` +1,
 E2E `movilidad` (7 partes). Guía: `docs/MOVILIDAD.md`.
+
+**D-193 (2026-12-28) · Un video corto por movimiento de Movilidad, guardado en
+Manolo.** Pedido del dueño: "Con los movimientos ya existentes busca videos
+cortos para que me guíe". Antes había pedido no equivocarse con las fotos, así
+que la regla es **mejor ninguno que uno equivocado**: cada tramo se miró cuadro
+por cuadro y tiene que mostrar ese movimiento. (1) **Archivos propios, no
+YouTube**: en bucle, sin sonido, sin anuncios ni controles, andan sin señal en el
+gimnasio y no le cuentan a nadie qué se está haciendo. Son 11, 2,8 MB en total
+(H.264, 16:10, 4 a 10 s). (2) **Origen: DVIDS**, el archivo público de las
+fuerzas armadas de EE. UU.: tiene demostraciones hechas para enseñar, marcadas
+dominio público. Se descartaron cuatro cuya página dice que una parte "no tiene
+licencia para distribuirse" (la página de Manolo es pública), aunque eran las más
+lindas. Se muestra el aviso que piden (no implica su respaldo) y los autores.
+(3) **Recortados para guiar**: solo el movimiento, sin títulos ni logos (con la
+cámara fija, el letrero se tapa con el mismo fondo de otro momento), en cámara
+lenta donde el original va rápido, con la entrada a la postura cuando se ve y un
+fundido para que el bucle no salte. La receta queda en
+`scripts/build-mov-videos.mjs`; los originales no van en el repo. (4) **Arriba y
+quieto**: el video no cambia de lugar entre ejercicios ni al avisar "Cambia de
+lado", que gira y lo deja en espejo (el mismo video sirve para los dos lados). El
+reloj pasa al lado del nombre. (5) **iPhone**: un solo `<video>` que se reusa y
+que se habilita dentro del toque en "Empezar" (en ahorro de batería, WebKit solo
+deja andar los que se tocaron); se abre desde la memoria (`blob:`) y, si falla,
+por su dirección; como Safari pide los videos por partes, el service worker
+responde ese pedazo de la copia guardada (206). (6) **Aparte de la app**
+(`manolo-videos`, como la Biblia): no suma a la descarga ni se vuelve a bajar en
+cada actualización; se guarda al entrar a Entrenamiento, y con el teléfono lleno
+se ve igual, sin guardarse. De paso, lo que ya tiene su copia aparte (demos,
+Biblia, videos) no se guarda además con la app. (7) Con "Reducir
+movimiento" o ahorro de datos no anda solo: la foto y un botón. **Alternativas**:
+incrustar YouTube (sin conexión no anda, con anuncios y distinto cada uno), WebP
+animado (3 o 4 veces más pesado y no se puede pausar), las fotos de
+free-exercise-db (dos por ejercicio: sirven menos para ver el recorrido, y no
+hay de todos), una voz que lo cuente (no la pidió). Pruebas: `movilidad-videos`
+8, E2E `movilidad` (2 partes nuevas) y `sin-internet`. Guía:
+`docs/MOVILIDAD.md`.

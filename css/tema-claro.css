@@ -3294,7 +3294,7 @@ html[data-modo="claro"] {
 :where(html[data-modo="claro"]) .mov-sesion small {
   color: var(--muted);
 }
-:where(html[data-modo="claro"]) .mov-lista li::marker {
+:where(html[data-modo="claro"]) .mov-mov-n {
   color: var(--muted);
 }
 :where(html[data-modo="claro"]) .mov-lista small {
@@ -3303,17 +3303,48 @@ html[data-modo="claro"] {
 :where(html[data-modo="claro"]) .mov-seg {
   color: var(--accent-2);
 }
+:where(html[data-modo="claro"]) .mov-mini-ver {
+  background: rgba(244, 242, 236, 0.62);
+}
+:where(html[data-modo="claro"]) .mov-credito {
+  color: var(--muted);
+}
+:where(html[data-modo="claro"]) .mov-vid {
+  background: var(--surface-raised);
+}
+:where(html[data-modo="claro"]) .mov-vid-ver {
+  background: rgba(244, 242, 236, 0.72);
+  color: #161513;
+}
+:where(html[data-modo="claro"]) .mov-vid-sinred {
+  color: var(--muted);
+}
 :where(html[data-modo="claro"]) .mov-nota {
+  background: rgba(255, 184, 77, 0.1);
   color: #995d00;
 }
+:where(html[data-modo="claro"]) .mov-empezar {
+  background: linear-gradient(transparent, var(--bg-soft) 35%);
+}
+:where(html[data-modo="claro"]) .mov-empezar::after {
+  background: var(--bg-soft);
+}
 :where(html[data-modo="claro"]) .mov-guia {
+  background: var(--bg);
   color: var(--ink);
 }
 :where(html[data-modo="claro"]) .mov-guia-salir {
+  background: var(--surface);
   color: var(--ink);
 }
 :where(html[data-modo="claro"]) .mov-guia-t span {
   color: var(--muted);
+}
+:where(html[data-modo="claro"]) .mov-barra {
+  background: var(--surface-raised);
+}
+:where(html[data-modo="claro"]) .mov-barra i {
+  background: var(--accent-grad);
 }
 :where(html[data-modo="claro"]) .mov-parte {
   color: var(--muted);
@@ -3328,10 +3359,14 @@ html[data-modo="claro"] {
   color: var(--accent-2);
 }
 :where(html[data-modo="claro"]) .mov-cambio {
+  background: var(--accent-grad);
   color: #0a0a0a;
 }
 :where(html[data-modo="claro"]) .mov-sig {
   color: var(--muted);
+}
+:where(html[data-modo="claro"]) .con-video .mov-cambio {
+  box-shadow: 0 4px 18px rgba(60, 50, 30, 0.158);
 }
 :where(html[data-modo="claro"]) .mov-fin-nombre {
   color: var(--ink);
@@ -4777,3 +4812,8 @@ html[data-modo="claro"] .ejc-d.is-hoy { box-shadow: 0 0 0 1.5px #161513; }
 html[data-modo="claro"] .ejc-d.is-elegido { box-shadow: 0 0 0 2px #a35200; }
 /* La tira de días de Entrenamiento: el punto de Movilidad. */
 html[data-modo="claro"] .body-day .dot-mov, html[data-modo="claro"] .body-days-leyenda .dot-mov { background: #2f8f55; }
+
+/* Videos de Movilidad (D-193): el ▶ y el botón que van encima de la foto
+   siguen oscuros con letra blanca, para que se lean sobre cualquier imagen. */
+html[data-modo="claro"] .mov-mini-ver { background: rgba(0, 0, 0, 0.62); }
+html[data-modo="claro"] .mov-vid-ver { background: rgba(0, 0, 0, 0.72); color: #ffffff; }

@@ -47,6 +47,7 @@ function problemas(rutinas) {
         if (!e || typeof e.instruccion !== "string" || !e.instruccion.trim()) out.push(`${d}: falta la instrucción.`);
         if (!e || !Number.isInteger(e.segundos) || e.segundos < 1 || e.segundos > 3600) out.push(`${d}: los segundos deben ser un número entero.`);
         if (!e || typeof e.porLado !== "boolean") out.push(`${d}: porLado debe ser true o false.`);
+        if (e && e.video != null && !/^[a-z0-9-]+$/.test(e.video)) out.push(`${d}: el video se escribe con su id (minúsculas, números y guiones).`);
       });
     });
   });
@@ -58,7 +59,7 @@ function pasos(rutina) {
   const out = [];
   let desde = 0;
   ((rutina && rutina.partes) || []).forEach(p => (p.ejercicios || []).forEach(e => {
-    out.push({ i: out.length, nombre: e.nombre, instruccion: e.instruccion, segundos: e.segundos, porLado: !!e.porLado, parte: p.titulo || "", nota: p.nota || "", desde });
+    out.push({ i: out.length, nombre: e.nombre, instruccion: e.instruccion, segundos: e.segundos, porLado: !!e.porLado, video: e.video || "", parte: p.titulo || "", nota: p.nota || "", desde });
     desde += e.segundos;
   }));
   return out;

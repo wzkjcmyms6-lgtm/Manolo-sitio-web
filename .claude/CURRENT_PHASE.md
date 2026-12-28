@@ -1,5 +1,14 @@
 # Fase actual
 
+## Videos que guían en Movilidad (pedido del dueño, 2026-12-28)
+"Con los movimientos ya existentes busca videos cortos para que me guíe".
+
+| Qué | Estado |
+|---|---|
+| Un video corto verificado para cada uno de los 11 movimientos, de uso libre | ✅ (D-193, `img/movilidad/`, `docs/MOVILIDAD.md`) |
+| En la lista, en la rutina (en espejo al cambiar de lado), sin sonido y sin internet | ✅ (D-193) |
+| Que lo pruebe el dueño | ⏳ lista "Videos de Movilidad" de `docs/TESTING.md` |
+
 ## Movilidad en Entrenamiento (pedido del dueño, 2026-12-27)
 "Integra movilidad en la parte de entrenamiento".
 

@@ -21,6 +21,16 @@ en el precache: el teléfono baja solo las que ves (máx. 240 guardadas,
 ejercicios pasa de 156 KB a 180 KB por los campos nuevos (`mec`, `fz`,
 `niv`, `demo`).
 
+## Videos de Movilidad (2026-12-28, D-193)
+
+11 videos cortos (2,8 MB en total, entre 160 y 380 KB cada uno) y sus fotos
+(0,16 MB). **No** entran en el precache: el service worker los guarda en
+`manolo-videos` unos segundos después de entrar a Entrenamiento, una sola vez, y
+no se vuelven a bajar al actualizar la app. Al abrir una rutina se cargan en
+memoria uno tras otro (1,3 a 1,5 MB) para que el cambio de ejercicio sea
+inmediato. Con ahorro de datos no se bajan solos. El arranque suma solo su
+código (~6 KB).
+
 ## Biblia (2026-11-06, D-102)
 
 El texto de la Reina-Valera 1909 son 66 archivos JSON (3,8 MB; 1,26 MB

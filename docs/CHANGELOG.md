@@ -1,5 +1,13 @@
 # Cambios
 
+## 2026-12-28 · Movilidad: videos que te guían
+- **Cada movimiento tiene su video corto**, los 11 de tus dos rutinas. En la lista
+  ves la foto de cada uno; tócala y se ve cómo se hace.
+- **Durante la rutina** el video va arriba, en bucle, con los segundos y la
+  instrucción debajo. Al cambiar de lado se da vuelta, y al pie ves cuál sigue.
+- **Sin sonido**: no corta tu música.
+- **Sin señal también**: quedan guardados en el teléfono al entrar a Entrenamiento.
+
 ## 2026-12-27 · Movilidad, dentro de Entrenamiento
 - **Movilidad ya no está suelta en Inicio**: ahora está en Ejercicio ›
   Entrenamiento, al lado de tus rutinas, y también entre ellas.

@@ -33,7 +33,8 @@ dentro de WebKit (Safari / pantalla de inicio).
   (`rangos*.js`), Perfil (`perfil-ejercicio.js`, `ej-vistas.js`). Ver
   `docs/mapa-muscular.md`.
 - **Movilidad** (dentro de Entrenamiento, D-192) — `movilidad-rutinas.js`
-  (datos), `movilidad-motor.js` (lógica) y `movilidad.js` (pantallas y
+  (datos), `movilidad-motor.js` (lógica), `movilidad-videos.js` (el video de
+  cada movimiento, `img/movilidad/`, D-193) y `movilidad.js` (pantallas y
   `window.Movilidad`, que usan «¿Qué entreno hoy?», el resumen del entreno,
   Rutinas listas, el mapa de la semana, Perfil y Running). Cualquier botón con
   `data-mov-rutina="id"` la abre ahí mismo. Ver `docs/MOVILIDAD.md`.

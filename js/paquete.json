@@ -167,6 +167,7 @@
   "js/libros-estadisticas-ui.js",
   "js/movilidad-rutinas.js",
   "js/movilidad-motor.js",
+  "js/movilidad-videos.js",
   "js/movilidad.js",
   "js/tiempos-motor.js",
   "js/tiempos-actividades.js",

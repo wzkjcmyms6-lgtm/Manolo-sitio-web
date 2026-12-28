@@ -4,6 +4,9 @@
 // solo, "Cambia de lado" a la mitad, pausar / saltar / salir, vibración
 // corta y pantalla encendida) → "Rutina completada" y se guarda en el
 // historial (racha y últimas sesiones).
+// Cada movimiento se ve en un video corto (D-193, js/movilidad-videos.js): en
+// la vista previa se abre al tocarlo; en el modo guiado va arriba, en bucle, y
+// al cambiar de lado se pone en espejo.
 // Trabaja junto con el entrenamiento: cualquier botón con
 // data-mov-rutina="id" la abre ahí mismo (en "¿Qué entreno hoy?" para
 // calentar, estirar o tu día de descanso; en el resumen al terminar un
@@ -20,8 +23,9 @@ if (typeof ICONS === "object") {
 
 const M = window.MovilidadMotor;
 const RUTINAS = window.MovilidadRutinas;
+const V = window.MovilidadVideos;
 const app = document.getElementById("mov-app");
-if (!app || !M || !RUTINAS || !window.Lectura) return;
+if (!app || !M || !RUTINAS || !V || !window.Lectura) return;
 const { esc, hoyLocal } = window.Lectura;
 const hoja = window.Lectura.hoja("mov-hoja");
 const $ = id => document.getElementById(id);
@@ -30,6 +34,8 @@ const iconos = el => { if (typeof renderIcons === "function") renderIcons(el); }
 let sesiones = [];
 let cargado = false;
 let guia = null;     // rutina en curso: { rt, ps, st, ultima, reloj, terminada, desde (hash), yaEncendida }
+let previa = null;   // el video de la vista previa (se crea al abrir el primero)
+let escena = null;   // el del modo guiado (uno solo, que se reusa)
 let abridor = null;  // el botón que la abrió (el foco vuelve ahí)
 
 const coleccion = () => db.collection("users").doc(currentUser.uid).collection("movilidad");
@@ -117,8 +123,15 @@ function pintarGym() {
         ${s.motivo && !hecha && s.rutina === rt ? `<em class="mov-conviene">Te conviene hoy</em>` : ""}
       </button>`).join("")}</div>`;
   iconos(el);
+  guardarVideos();
 }
 const pintarGymLuego = window.PintarAlVer ? PintarAlVer("panel-gimnasio", pintarGym) : pintarGym;
+// Unos segundos después de entrar, los videos quedan guardados en el teléfono
+// (una sola vez): en el gimnasio se ven aunque no haya señal.
+let porGuardar = 0;
+function guardarVideos() {
+  if (!porGuardar) porGuardar = setTimeout(() => V.guardar(V.deRutinas(RUTINAS)), 4000);
+}
 
 // ---------- Pantalla principal: racha, rutinas y últimas sesiones ----------
 const minuscula = t => t.charAt(0).toLowerCase() + t.slice(1);
@@ -162,6 +175,7 @@ function render() {
       <li class="mov-sesion"><b>${esc(s.nombre)}</b><small>${esc(M.fechaCorta(s.fecha))}${s.completada ? ` · ${hora(s.completada)}` : ""} · ${M.duracionTexto(s.duracionSeg)}${s.saltados ? ` · ${s.saltados === 1 ? "1 saltado" : `${s.saltados} saltados`}` : ""}</small></li>`).join("")}
     </ul>` : `<p class="empty-state">Todavía no completaste ninguna rutina.</p>`}`;
   iconos(app);
+  guardarVideos();
 }
 const renderLuego = window.PintarAlVer ? PintarAlVer("panel-movilidad", render) : render;
 function pintarTodo() {
@@ -174,21 +188,58 @@ function pintarTodo() {
 function vistaPrevia(id) {
   const rt = rutina(id);
   if (!rt) return;
-  const ps = M.pasos(rt);
+  const ps = M.pasos(rt), videos = V.deRutinas(rt);
   let n = 0;
+  soltarPrevia();
   hoja.abrir(rt.nombre, `
       <div class="mov-previa">
-        <p class="lib-nota">${durTxt(rt)} · ${ps.length} ejercicios. ${esc(rt.cuando)}</p>
+        <p class="lib-nota">${durTxt(rt)} · ${ps.length} ejercicios. ${esc(rt.cuando)}${videos.length ? " Toca uno para ver cómo se hace." : ""}</p>
         ${rt.partes.map(p => `
           ${p.titulo && rt.partes.length > 1 ? `<h5 class="lib-h">${esc(p.titulo)}</h5>` : ""}
           ${p.nota ? `<p class="mov-nota">${esc(p.nota)}</p>` : ""}
           <ol class="mov-lista" start="${n + 1}">${p.ejercicios.map(e => { n++; return `
-            <li><span class="mov-lista-cab"><b>${esc(e.nombre)}</b><span class="mov-seg">${e.segundos} s${e.porLado ? ` · ${e.segundos / 2} s por lado` : ""}</span></span>
-              <small>${esc(e.instruccion)}</small></li>`; }).join("")}
+            <li class="mov-mov${V.tiene(e.video) ? " con-video" : ""}">${V.tiene(e.video) ? `
+              <button type="button" class="mov-mini" data-mov-video="${esc(e.video)}" aria-expanded="false" aria-label="${esc(`Ver cómo se hace: ${e.nombre}`)}">
+                <img src="${esc(V.rutas(e.video).foto)}" alt="" width="720" height="450" decoding="async"><span class="mov-mini-ver" aria-hidden="true"></span></button>` : ""}
+              <span class="mov-mov-txt"><span class="mov-lista-cab"><b><span class="mov-mov-n" aria-hidden="true">${n}</span> ${esc(e.nombre)}</b><span class="mov-seg">${e.segundos} s${e.porLado ? ` · ${e.segundos / 2} s por lado` : ""}</span></span>
+              <small>${esc(e.instruccion)}</small></span></li>`; }).join("")}
           </ol>`).join("")}
+        ${videos.length ? `<p class="mov-credito">${esc(V.CREDITO)}</p>` : ""}
         <div class="mov-empezar"><button type="button" class="lib-btn lib-btn-ancho" data-mov-empezar="${esc(rt.id)}">Empezar</button></div>
       </div>`);
+  V.precargar(videos);
 }
+// Tocar un movimiento abre su video ahí mismo, a todo el ancho (uno a la vez).
+function alternarVideo(li) {
+  const abierto = li.classList.contains("is-abierto");
+  cerrarVideo();
+  if (abierto) return;
+  const b = li.querySelector("[data-mov-video]");
+  previa = previa || V.reproductor({ pedido: true });
+  li.classList.add("is-abierto");
+  b.setAttribute("aria-expanded", "true");
+  b.append(previa.el);
+  previa.habilitar();
+  previa.poner(b.dataset.movVideo);
+  previa.seguir();
+  // Que se vea entero, sin quedar debajo de "Empezar".
+  requestAnimationFrame(() => li.scrollIntoView({ block: "nearest" }));
+}
+function cerrarVideo() {
+  hoja.el.querySelectorAll(".mov-mov.is-abierto").forEach(li => {
+    li.classList.remove("is-abierto");
+    li.querySelector("[data-mov-video]").setAttribute("aria-expanded", "false");
+  });
+  soltarPrevia();
+}
+function soltarPrevia() {
+  if (!previa) return;
+  previa.soltar();
+  previa.el.remove();
+}
+// Al cerrar la hoja (la ✕, el fondo o "Empezar") el video se detiene.
+const cerrarHoja = hoja.cerrar;
+hoja.cerrar = () => { soltarPrevia(); cerrarHoja(); };
 
 // ---------- Modo guiado ----------
 const capa = document.createElement("div");
@@ -213,20 +264,24 @@ function empezar(id) {
     </div>
     <div class="mov-barra" role="progressbar" aria-label="Avance de la rutina" aria-valuemin="0" aria-valuemax="100" data-mov-barra-aria><i data-mov-barra></i></div>
     <div class="mov-guia-cuerpo">
-      <p class="mov-parte" data-mov-parte hidden></p>
-      <h2 class="mov-ej" data-mov-ej aria-live="polite"></h2>
-      <p class="mov-instr" data-mov-instr></p>
-      <div class="mov-reloj">
-        <svg viewBox="0 0 120 120" aria-hidden="true">
-          <circle class="mov-reloj-fondo" cx="60" cy="60" r="52"/>
-          <circle class="mov-reloj-arco" data-mov-arco cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" transform="rotate(-90 60 60)"/>
-        </svg>
-        <span class="mov-reloj-num" data-mov-num role="timer"></span>
-        <span class="mov-reloj-sub" data-mov-sub></span>
+      <div class="mov-escena" data-mov-escena><p class="mov-cambio" data-mov-cambio role="status" hidden>↔ Cambia de lado</p></div>
+      <div class="mov-guia-fila">
+        <div class="mov-guia-txt">
+          <p class="mov-parte" data-mov-parte hidden></p>
+          <h2 class="mov-ej" data-mov-ej aria-live="polite"></h2>
+          <p class="mov-instr" data-mov-instr></p>
+        </div>
+        <div class="mov-reloj">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="mov-reloj-fondo" cx="60" cy="60" r="52"/>
+            <circle class="mov-reloj-arco" data-mov-arco cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" transform="rotate(-90 60 60)"/>
+          </svg>
+          <span class="mov-reloj-num" data-mov-num role="timer"></span>
+          <span class="mov-reloj-sub" data-mov-sub></span>
+        </div>
       </div>
-      <p class="mov-cambio" data-mov-cambio role="status" hidden>↔ Cambia de lado</p>
       <p class="mov-nota" data-mov-nota hidden></p>
-      <p class="mov-sig" data-mov-sig></p>
+      <div class="mov-sig-caja"><img class="mov-sig-foto" data-mov-sig-foto alt="" width="720" height="450" decoding="async" hidden><p class="mov-sig" data-mov-sig></p></div>
     </div>
     <div class="mov-guia-botones">
       <button type="button" class="lib-btn-sec" data-mov="saltar">Saltar</button>
@@ -234,6 +289,10 @@ function empezar(id) {
     </div>
     <div class="mov-fin" data-mov-fin hidden></div>`;
   iconos(capa);
+  // Dentro del toque en "Empezar": así el iPhone deja andar los videos solos.
+  escena = escena || V.reproductor();
+  capa.querySelector("[data-mov-escena]").prepend(escena.el);
+  escena.habilitar();
   capa.hidden = false;
   capa.scrollTop = 0;
   capa.focus({ preventScroll: true });
@@ -277,6 +336,17 @@ function pintar(i) {
     $("[data-mov-arco]").style.strokeDashoffset = (i.pctPaso * 100).toFixed(2);
     txt("[data-mov-sig]", i.siguiente ? `Siguiente: ${i.siguiente.nombre} · ${i.siguiente.segundos} s` : "Último ejercicio");
   }
+  // El video: el del primero durante la cuenta, y en espejo en el lado 2.
+  const mov = i.cuenta ? g.ps[0] : i.paso;
+  capa.classList.toggle("con-video", V.tiene(mov.video));
+  escena.poner(mov.video);
+  escena.espejo(!i.cuenta && i.lado === 2);
+  if (enPausa) escena.pausar(); else escena.seguir();
+  // La foto del que sigue, para irte acomodando.
+  const sig = !i.cuenta && i.siguiente && V.tiene(i.siguiente.video) ? V.rutas(i.siguiente.video).foto : "";
+  const sigFoto = $("[data-mov-sig-foto]");
+  if (sig && sigFoto.getAttribute("src") !== sig) sigFoto.src = sig;
+  sigFoto.hidden = !sig;
   // "Cambia de lado" durante los primeros 3 s de la segunda mitad.
   const enCambio = !i.cuenta && i.lado === 2 && i.transcurrido - i.paso.desde - i.paso.segundos / 2 < 3;
   $("[data-mov-cambio]").hidden = !enCambio;
@@ -300,6 +370,7 @@ function terminar() {
   const g = guia;
   g.terminada = true;
   clearInterval(g.reloj);
+  escena.soltar();
   pantalla(false);
   vibrar([150, 80, 150]);
   const hoy = hoyLocal();
@@ -322,6 +393,7 @@ function terminar() {
 function cerrarGuia() {
   if (!guia) return;
   clearInterval(guia.reloj);
+  escena.soltar();
   pantalla(false);
   guia = null;
   capa.hidden = true;
@@ -379,7 +451,9 @@ document.addEventListener("click", e => {
 });
 hoja.el.addEventListener("click", e => {
   const b = e.target.closest("[data-mov-empezar]");
-  if (b) empezar(b.dataset.movEmpezar);
+  if (b) { empezar(b.dataset.movEmpezar); return; }
+  const li = e.target.closest(".mov-mov.con-video");
+  if (li) alternarVideo(li);
 });
 
 // ---------- Datos ----------

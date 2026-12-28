@@ -1,11 +1,16 @@
 // Pruebas de pantalla de Movilidad, dentro de Ejercicio › Entrenamiento
-// (D-192): su pantalla y el modo guiado con reloj falso; "¿Qué entreno hoy?"
-// (calentar, estirar, el descanso); un día de Movilidad en el plan semanal;
-// al terminar un entreno; Perfil; Running y Mi día; pantallas y contraste.
+// (D-192): su pantalla y el modo guiado con reloj falso; los videos que guían
+// cada movimiento (D-193; sin internet, en sin-internet.js); "¿Qué entreno
+// hoy?" (calentar, estirar, el descanso); un día de Movilidad en el plan
+// semanal; al terminar un entreno; Perfil; Running y Mi día; pantallas y contraste.
 // Uso: node scripts/e2e/movilidad.js [carpeta-para-capturas] (PARTE=guiada)
-// Partes: guiada, hoy, plan, terminar, perfil, running, pantallas (sin PARTE, todas).
+// Partes: guiada, videos, respaldo, hoy, plan, terminar, perfil, running, pantallas (sin PARTE, todas).
+const fs = require("node:fs");
+const path = require("node:path");
 const { chromium, servidor, abrir, ok, captura: capturar, terminar, auditarContraste } = require("./comun.js");
 const SEM = require("./ejercicio-semilla.js");
+const V = require("../../js/movilidad-videos.js");
+const RUTINAS = require("../../js/movilidad-rutinas.js");
 
 const CAPTURAS = process.argv[2] || null;
 const captura = (p, n) => capturar(p, CAPTURAS, n);
@@ -42,6 +47,28 @@ async function hacer(p, n, sinListo) {
   await avanzar(p, 200);
   if (!sinListo) { await p.click(g('[data-mov="listo"]')); await p.waitForTimeout(250); }
 }
+
+// Qué video se ve y cómo: cuál es (por su peso, que es distinto en cada uno),
+// si anda, si está en espejo y si se mueve de lugar.
+const PESOS = new Map(Object.keys(V.FUENTES).map(id => [fs.statSync(path.join(__dirname, "../../img/movilidad", `${id}.mp4`)).size, id]));
+async function video(p, zona) {
+  const r = await p.evaluate(async z => {
+    const c = document.querySelector(`${z} .mov-vid`), v = c && c.querySelector("video");
+    if (!c || !c.getClientRects().length) return null;
+    const k = c.getBoundingClientRect(), n = v.getAttribute("src") ? (await (await fetch(v.src)).blob()).size : 0, b = c.querySelector(".mov-vid-ver");
+    return { n, viva: getComputedStyle(v).opacity === "1", anda: !v.paused, t: v.currentTime, mudo: v.muted, bucle: v.loop, espejo: new DOMMatrix(getComputedStyle(v).transform).a < 0,
+      foto: (c.querySelector("img").getAttribute("src") || "").replace(/^.*\/|\.webp.*$/g, ""), boton: !!b && !!b.getClientRects().length, x: k.left, y: k.top, w: k.width, h: k.height, blob: v.src.startsWith("blob:") };
+  }, zona);
+  if (r) r.id = PESOS.get(r.n) || "";
+  return r;
+}
+// Espera a que se vea ese video andando (hasta 5 s).
+async function anda(p, zona, id) {
+  let v = null;
+  for (let k = 0; k < 50; k++) { v = await video(p, zona); if (v && v.id === id && v.viva && v.anda && v.t > 0) return v; await p.waitForTimeout(100); }
+  return v;
+}
+const bien = (v, id) => !!v && v.id === id && v.foto === id && v.viva && v.anda && v.mudo && v.bucle;
 
 const PARTES = {
   // ---- Su pantalla y el modo guiado ----
@@ -185,6 +212,173 @@ const PARTES = {
     await p.evaluate(() => { location.hash = "#inicio"; });
     await p.waitForTimeout(300);
     ok(!(await vis(p, ".mov-guia")) && (await docs(p)).length === 3, "ir a Inicio cierra la rutina sin guardarla");
+    ok(!p.errores.length, "sin errores de página");
+    await p.context().close();
+  },
+
+  // ---- Un video corto por movimiento (D-193) ----
+  async videos() {
+    const INICIO = "2026-12-28T07:30:00-04:00", GUIA = "[data-mov-escena]";
+    const p = await abrirCon({ __SEED__: {} }, { hash: "#movilidad", relojFalso: INICIO });
+    await avanzar(p, 500);
+
+    console.log("\nVista previa: la foto de cada movimiento; al tocarlo se ve");
+    await p.click('#mov-app [data-mov-rutina="liberar-el-cuerpo"]');
+    await p.waitForTimeout(700);
+    const fotos = await p.$$eval(".mov-hoja .mov-mov .mov-mini > img", is => is.map(i => `${i.getAttribute("src").replace(/^.*\/|\.webp.*$/g, "")}:${i.complete && i.naturalWidth >= 640}`));
+    ok(fotos.join(" ") === V.deRutinas(RUTINAS[0]).map(id => `${id}:true`).join(" "), `cada uno con su foto (${fotos.length})`);
+    ok(/Toca uno para ver cómo se hace\./.test(await tx(p, ".mov-hoja .lib-nota")) && !(await p.$(".mov-hoja video")), "«Toca uno para ver cómo se hace», y ninguno anda solo");
+    ok((await tx(p, ".mov-hoja .mov-credito")) === V.CREDITO, "al pie, de dónde son los videos y que no implica respaldo");
+    await p.click('.mov-hoja .mov-mov:nth-child(4) small');
+    let v = await anda(p, ".mov-hoja", "zancada-con-giro");
+    ok(bien(v, "zancada-con-giro") && v.w > 330 && Math.abs(v.w / v.h - 1.6) < 0.02, `tocar World's greatest stretch abre su video a todo el ancho, en bucle y sin sonido (${v && Math.round(v.w)} px)`);
+    ok(await p.$eval('.mov-hoja [data-mov-video="zancada-con-giro"]', b => b.getAttribute("aria-expanded") === "true" && b.getAttribute("aria-label") === "Ver cómo se hace: World's greatest stretch"), "también para el lector de pantalla");
+    await captura(p, "mov-video-previa.png");
+    await p.click('.mov-hoja [data-mov-video="gato-vaca"]');
+    v = await anda(p, ".mov-hoja", "gato-vaca");
+    ok(bien(v, "gato-vaca") && (await p.$$(".mov-hoja .is-abierto")).length === 1 && (await p.$$("video")).length === 1, "tocar otro cierra el anterior (uno a la vez)");
+    await p.click('.mov-hoja [data-mov-video="gato-vaca"]');
+    await p.waitForTimeout(100);
+    ok(!(await p.$(".mov-hoja .is-abierto")) && !(await p.$(".mov-hoja video")), "tocarlo de nuevo lo cierra");
+    // El último queda entero a la vista, no debajo de "Empezar".
+    await p.click('.mov-hoja [data-mov-video="hombros-y-cuello"]');
+    await anda(p, ".mov-hoja", "hombros-y-cuello");
+    ok(await p.evaluate(() => { const v = document.querySelector(".mov-hoja .is-abierto small").getBoundingClientRect(), b = document.querySelector(".mov-hoja [data-mov-empezar]").getBoundingClientRect(); return v.bottom <= b.top; }), "el de más abajo se acomoda para verse entero, sin quedar debajo de «Empezar»");
+    await p.evaluate(() => { window.__v = document.querySelector(".mov-hoja video"); });
+    await p.click(".mov-hoja .budget-sheet-close");
+    await avanzar(p, 400);
+    ok(await p.evaluate(() => window.__v.paused && !window.__v.getAttribute("src")), "al cerrar la hoja, se detiene");
+
+    for (const [k, r] of RUTINAS.entries()) {
+      console.log(`\n${r.nombre}: el video de cada movimiento`);
+      const ejercicios = r.partes.flatMap(x => x.ejercicios);
+      await p.click(`#mov-app [data-mov-rutina="${r.id}"]`);
+      await p.waitForTimeout(200);
+      await p.click("[data-mov-empezar]");
+      v = await anda(p, GUIA, ejercicios[0].video);
+      ok(bien(v, ejercicios[0].video) && (await tx(p, g("[data-mov-ej]"))) === "Prepárate", "en la cuenta 3-2-1 ya se ve el primero");
+      const y = v && v.y;
+      await avanzar(p, 3100);
+      for (const [i, e] of ejercicios.entries()) {
+        v = await anda(p, GUIA, e.video);
+        const sig = await p.$eval(g("[data-mov-sig-foto]"), im => (im.hidden ? "" : im.getAttribute("src").replace(/^.*\/|\.webp.*$/g, "")));
+        ok(bien(v, e.video) && !v.espejo && v.y === y && (await tx(p, g("[data-mov-ej]"))) === e.nombre && sig === (ejercicios[i + 1] ? ejercicios[i + 1].video : ""), `${e.nombre}: el suyo${ejercicios[i + 1] ? ", y al pie la foto del que sigue" : " (el último)"}`);
+        if (i === (k ? 0 : 3)) {
+          await avanzar(p, e.segundos * 500);
+          await p.waitForTimeout(450);
+          v = await video(p, GUIA);
+          ok(bien(v, e.video) && v.espejo && v.y === y && await vis(p, g("[data-mov-cambio]")), "en el Lado 2, el mismo en espejo; «Cambia de lado» no lo mueve de lugar");
+          ok(await p.evaluate(() => { const c = document.querySelector(".mov-guia [data-mov-cambio]").getBoundingClientRect(), m = document.querySelector(".mov-guia .mov-vid").getBoundingClientRect(); return c.top >= m.top && c.bottom < m.top + m.height * 0.4; }), "el aviso va arriba del video: no tapa los pies");
+          await captura(p, k ? "mov-video-lado.png" : "mov-video-guia.png");
+          await p.click(g('[data-mov="pausa"]'));
+          await p.waitForTimeout(150);
+          const a = await video(p, GUIA);
+          await p.waitForTimeout(400);
+          const b = await video(p, GUIA);
+          ok(!a.anda && a.t === b.t && b.viva, "Pausar también detiene el video");
+          await p.click(g('[data-mov="pausa"]'));
+          ok(bien(await anda(p, GUIA, e.video), e.video), "y Reanudar lo sigue");
+        }
+        await p.click(g('[data-mov="saltar"]'));
+        await p.waitForTimeout(60);
+      }
+      ok(await vis(p, g("[data-mov-fin]")) && await p.$eval(`.mov-guia ${GUIA} video`, x => x.paused && !x.getAttribute("src")), "al terminar, el video se suelta");
+      await p.click(g('[data-mov="listo"]'));
+      await p.waitForTimeout(200);
+    }
+    ok(!p.errores.length, `sin errores de página${p.errores.length ? ` (${p.errores[0]})` : ""}`);
+    await p.context().close();
+  },
+
+  // ---- Cuando el video no puede andar solo, o no hay ----
+  async respaldo() {
+    const INICIO = "2026-12-28T07:30:00-04:00", GUIA = "[data-mov-escena]";
+    const conRutina = async (opciones, antes) => {
+      const p = await abrirCon({ __SEED__: {} }, Object.assign({ hash: "#movilidad", relojFalso: INICIO }, opciones));
+      await avanzar(p, 500);
+      if (antes) await antes(p);
+      await p.click('#mov-app [data-mov-rutina="liberar-el-cuerpo"]');
+      await p.waitForTimeout(300);
+      return p;
+    };
+    const empezar = async p => { await p.click("[data-mov-empezar]"); await avanzar(p, 3100); };
+    const saltar = async p => { await p.click(g('[data-mov="saltar"]')); await p.waitForTimeout(80); };
+
+    console.log("\nEl iPhone en ahorro de batería: solo anda lo que se tocó");
+    // Como WebKit: play() se niega si ese <video> nunca anduvo dentro de un toque.
+    const soloTocados = p => p.evaluate(() => {
+      const real = HTMLMediaElement.prototype.play; let toque = false;
+      window.addEventListener("click", () => { toque = true; }, true);
+      window.addEventListener("click", () => { toque = false; });
+      HTMLMediaElement.prototype.play = function () { if (toque) this.__libre = true; return this.__libre ? real.call(this) : Promise.reject(new DOMException("no", "NotAllowedError")); };
+    });
+    let p = await conRutina({}, soloTocados);
+    await empezar(p);
+    ok(bien(await anda(p, GUIA, "gato-vaca"), "gato-vaca"), "«Empezar» habilita el video");
+    await saltar(p);
+    ok(bien(await anda(p, GUIA, "postura-del-nino"), "postura-del-nino"), "y los que siguen andan solos");
+    ok(!p.errores.length, "sin errores de página");
+    await p.context().close();
+
+    p = await conRutina({}, x => x.evaluate(() => { window.__real = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException("no", "NotAllowedError")); }));
+    await empezar(p);
+    await p.waitForTimeout(500);
+    let v = await video(p, GUIA);
+    ok(v && v.foto === "gato-vaca" && !v.anda && v.boton && (await tx(p, `${GUIA} .mov-vid-ver`)) === "Ver el movimiento", "si igual se niega, queda la foto y «Ver el movimiento»");
+    await captura(p, "mov-video-boton.png");
+    await p.evaluate(() => { HTMLMediaElement.prototype.play = window.__real; });
+    await p.click(`${GUIA} .mov-vid-ver`);
+    v = await anda(p, GUIA, "gato-vaca");
+    ok(bien(v, "gato-vaca") && !v.boton, "al tocarlo, anda");
+    await p.context().close();
+
+    console.log("\nEl teléfono pide menos movimiento");
+    p = await conRutina({ menosMovimiento: true });
+    await p.click('.mov-hoja [data-mov-video="gato-vaca"]');
+    ok(bien(await anda(p, ".mov-hoja", "gato-vaca"), "gato-vaca"), "en la lista, si tú lo tocas, se ve");
+    await empezar(p);
+    await p.waitForTimeout(500);
+    v = await video(p, GUIA);
+    ok(v && v.foto === "gato-vaca" && !v.anda && v.boton, "en la rutina no anda solo: la foto y el botón");
+    await p.click(`${GUIA} .mov-vid-ver`);
+    ok(bien(await anda(p, GUIA, "gato-vaca"), "gato-vaca"), "al tocarlo, anda");
+    await saltar(p);
+    ok(bien(await anda(p, GUIA, "postura-del-nino"), "postura-del-nino"), "y ya lo pediste: los que siguen también");
+    await p.context().close();
+
+    console.log("\nSi algo falla, la rutina sigue");
+    p = await conRutina({}, x => x.evaluate(() => { URL.createObjectURL = () => "blob:nada"; }));
+    await empezar(p);
+    for (let k = 0; k < 40; k++) { v = await video(p, GUIA).catch(() => null); if (v && v.viva && v.anda) break; await p.waitForTimeout(100); }
+    ok(bien(v, "gato-vaca") && !v.blob, "si no abre desde la memoria, lo abre por su dirección");
+    await p.context().close();
+
+    p = await conRutina({}, x => x.route("**/img/movilidad/*.mp4*", r => r.abort()));
+    await empezar(p);
+    await p.waitForTimeout(600);
+    v = await p.$eval(`${GUIA} .mov-vid`, c => ({ viva: c.classList.contains("is-viva"), foto: c.querySelector("img").naturalWidth > 0, aviso: !!c.querySelector(".mov-vid-sinred").getClientRects().length }));
+    ok(!v.viva && v.foto && !v.aviso && (await tx(p, g("[data-mov-ej]"))) === "Gato-vaca" && Number(await tx(p, g("[data-mov-num]"))) > 25, "si el video no llega, queda su foto y el reloj sigue");
+    ok(!p.errores.length, "sin errores de página");
+    await p.context().close();
+
+    p = await conRutina({}, x => x.route("**/img/movilidad/*", r => r.abort()));
+    await empezar(p);
+    await p.waitForTimeout(500);
+    ok((await tx(p, `${GUIA} .mov-vid-sinred`)) === "El video se verá cuando haya conexión." && await vis(p, `${GUIA} .mov-vid-sinred`) && (await tx(p, g("[data-mov-ej]"))) === "Gato-vaca", "sin señal la primera vez: lo dice y la rutina anda igual");
+    await captura(p, "mov-video-sinred.png");
+    ok(!p.errores.length, "sin errores de página");
+    await p.context().close();
+
+    // Un movimiento sin video (si algún día se agrega uno): como antes, con el reloj grande.
+    p = await conRutina({}, x => x.evaluate(() => { MovilidadRutinas[0].partes[0].ejercicios[1].video = ""; }));
+    ok((await p.$$(".mov-hoja .mov-mov")).length === 6 && (await p.$$(".mov-hoja .mov-mini")).length === 5 && !(await p.$(".mov-hoja .mov-mov:nth-child(2) .mov-mini")), "un movimiento sin video va sin foto en la lista");
+    await empezar(p);
+    await saltar(p);
+    await p.waitForTimeout(200);
+    const r = await p.evaluate(() => ({ con: document.querySelector(".mov-guia").classList.contains("con-video"), v: !!document.querySelector(".mov-guia .mov-vid").getClientRects().length, reloj: document.querySelector(".mov-reloj").getBoundingClientRect().width }));
+    ok(!r.con && !r.v && r.reloj > 220 && (await tx(p, g("[data-mov-ej]"))) === "Postura del niño", `y en la rutina, el reloj grande de siempre (${Math.round(r.reloj)} px)`);
+    await saltar(p);
+    ok(bien(await anda(p, GUIA, "perro-pedaleando"), "perro-pedaleando"), "el que sigue vuelve con su video");
     ok(!p.errores.length, "sin errores de página");
     await p.context().close();
   },
@@ -547,6 +741,27 @@ const PARTES = {
       ok((await p.$eval(".mov-hoja .budget-sheet-panel", el => el.scrollWidth - el.clientWidth)) <= 0, `${donde}: la vista previa cabe`);
       const malos = (await p.evaluate(auditarContraste)).filter(m => /mov-/.test(JSON.stringify(m)));
       ok(!malos.length, `${donde}: y se lee bien${malos.length ? ` (${JSON.stringify(malos.slice(0, 3))})` : ""}`);
+      const minis = await p.$$eval(".mov-hoja .mov-mini", bs => bs.map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
+      ok(minis.length === 5 && minis.every(([w, h]) => w >= 100 && h >= 60), `${donde}: las fotos se tocan bien (${minis[0].join("×")})`);
+      // El modo guiado, con su video: todo a la vista y sin encimarse.
+      await p.click("[data-mov-empezar]");
+      await p.context().clock.setFixedTime(new Date("2026-11-05T18:30:05-04:00"));   // pasó la cuenta 3-2-1
+      await p.waitForTimeout(500);
+      for (const n of [1, 2, 3]) {
+        const m = await p.evaluate(() => {
+          const c = s => { const e = document.querySelector(`.mov-guia ${s}`), r = e && e.getClientRects().length ? e.getBoundingClientRect() : null; return r && { a: r.top, b: r.bottom, l: r.left, r: r.right }; };
+          const vid = c(".mov-vid"), barra = c(".mov-barra"), reloj = c(".mov-reloj"), txt = c(".mov-guia-txt"), nota = c(".mov-nota"), sig = c(".mov-sig-caja"), bot = c(".mov-guia-botones"), cu = document.querySelector(".mov-guia-cuerpo");
+          const corta = [...document.querySelectorAll(".mov-guia .mov-ej, .mov-guia .mov-instr, .mov-guia .mov-nota")].filter(e => e.scrollWidth > e.clientWidth + 1).length;
+          return { video: vid && vid.b - vid.a > 120, orden: vid.a >= barra.b && Math.min(reloj.a, txt.a) >= vid.b && nota.a >= Math.max(reloj.b, txt.b) - 1 && sig.a >= nota.b - 1, alcanza: cu.scrollHeight - cu.clientHeight, lados: reloj.r <= txt.l || txt.r <= reloj.l, botones: bot.b <= innerHeight, ancho: document.querySelector(".mov-guia").scrollWidth - innerWidth, corta };
+        });
+        ok(m.video && m.orden && m.lados && m.botones && m.ancho <= 0 && !m.corta && m.alcanza <= 2, `${donde}, movimiento ${n}: el video, los segundos, la instrucción y lo que sigue, todo a la vista${m.alcanza > 2 ? ` (faltan ${m.alcanza} px)` : ""}`);
+        await p.click(g('[data-mov="saltar"]'));
+        await p.waitForTimeout(120);
+      }
+      const peor = (await p.evaluate(auditarContraste)).filter(m => /mov-/.test(JSON.stringify(m)));
+      ok(!peor.length, `${donde}: la rutina se lee bien${peor.length ? ` (${JSON.stringify(peor.slice(0, 3))})` : ""}`);
+      await p.click(g('[data-mov="salir"]'));
+      await p.waitForTimeout(150);
       await p.evaluate(() => { location.hash = "#ej-perfil"; });
       await p.waitForTimeout(700);
       await mirar("Perfil", "#ejc-anual", "#ejc-anual .ejc-compartir");

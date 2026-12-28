@@ -1,6 +1,15 @@
 # Estado del proyecto
 
-Actualizado: 2026-12-27 (Movilidad dentro de Entrenamiento, D-192).
+Actualizado: 2026-12-28 (videos que guían en Movilidad, D-193).
+
+- **Videos de Movilidad (2026-12-28)**: cada uno de los 11 movimientos de sus dos
+  rutinas tiene un video corto en bucle y sin sonido (`img/movilidad/`, 2,8 MB,
+  de DVIDS, dominio público), verificado cuadro por cuadro. Se ve al tocarlo en
+  la lista y arriba durante la rutina; en el lado 2 va en espejo; sin internet
+  también (caché `manolo-videos`). `js/movilidad-videos.js`,
+  `scripts/build-mov-videos.mjs`, `docs/MOVILIDAD.md` (D-193). En "hombros y
+  cuello" el cuello va de lado a lado (no se halló uno libre con el círculo
+  entero). Falta que el dueño lo pruebe.
 
 - **Movilidad en Entrenamiento (2026-12-27)**: salió de Inicio y vive en Ejercicio
   › Entrenamiento (`#movilidad`, con la barra de Ejercicio), al lado de las

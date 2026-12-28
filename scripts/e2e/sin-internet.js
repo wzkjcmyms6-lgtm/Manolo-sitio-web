@@ -2,7 +2,7 @@
 // se guarda en el teléfono y, en modo avión, abren Inicio, Finanzas (el
 // disponible por día), Lugares, la copia de seguridad y Ropa (tu ropero, Tus
 // números y Outfits con tu ropa, sin el clima; D-152) y las Fotos de progreso
-// (agregar y verlas; D-190). Los datos de prueba
+// (agregar y verlas; D-190) y los videos de Movilidad (D-193). Los datos de prueba
 // los da el Firebase falso, servido en lugar de vendor/firebase (las demás
 // pruebas bloquean el service worker y lo inyectan con rutas).
 // Uso: node scripts/e2e/sin-internet.js
@@ -15,7 +15,7 @@ const { maniqui, conFecha } = require("./ej-fotos-semilla.js");
 const RAIZ = path.join(__dirname, "..", "..");
 const FAKE = fs.readFileSync(path.join(__dirname, "fake-firebase.js"), "utf8");
 const VERSION = /const VERSION = "([^"]+)"/.exec(fs.readFileSync(path.join(RAIZ, "sw.js"), "utf8"))[1];
-const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp" };
+const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".mp4": "video/mp4" };
 const SEED = {
   "users/test/finanzas": {
     i1: { date: "2026-11-01", type: "ingreso", category: "salario", payment: "debito", amount: 3000, montoCent: 300000, createdAt: 1 },
@@ -75,6 +75,15 @@ const txt = (p, sel) => p.$eval(sel, el => el.innerText.replace(/\s+/g, " ").tri
   const paquete = fs.readFileSync(path.join(RAIZ, "js/app.paquete.js"), "utf8");
   ok(["js/finanzas/diario.js", "js/lugares.js", "js/respaldo.js"].every(f => paquete.includes(`["${f}",`)), "el paquete trae el disponible por día, Lugares y la copia de seguridad");
 
+  // Los videos de Movilidad (D-193): no van con la app; se guardan al entrar a Entrenamiento.
+  const videos = () => p.evaluate(async () => (await caches.has("manolo-videos")) ? (await (await caches.open("manolo-videos")).keys()).length : 0);
+  ok((await videos()) === 0 && !claves.some(k => k.includes("/img/movilidad/")), "los videos de Movilidad no se bajan con la app");
+  await p.reload();
+  await p.evaluate(() => { location.hash = "gimnasio"; });
+  for (let k = 0; k < 80 && (await videos()) < 22; k++) await p.waitForTimeout(150);
+  ok((await videos()) === 22, `al entrar a Entrenamiento quedan guardados los 11, con sus fotos (${await videos()})`);
+  await p.evaluate(() => { location.hash = "inicio"; });
+
   console.log("\nEn modo avión");
   await ctx.setOffline(true);
   await p.reload();
@@ -121,6 +130,23 @@ const txt = (p, sel) => p.$eval(sel, el => el.innerText.replace(/\s+/g, " ").tri
   await p.waitForTimeout(600);
   ok(await txt(p, ".pfo-ver [data-titulo]") === "5 nov 2026" && await p.$eval(".pfo-ver [data-foto] img", i => i.src.startsWith("blob:")).catch(() => false), "Fotos de progreso: se agregan y se ven en grande");
   await p.keyboard.press("Escape");
+  // Movilidad (D-193): la rutina con sus videos, sin señal.
+  await p.evaluate(() => { location.hash = "movilidad"; });
+  await p.waitForTimeout(600);
+  await p.click('#mov-app [data-mov-rutina="despues-de-correr"]').catch(() => {});
+  await p.waitForTimeout(500);
+  ok((await p.$$eval(".mov-hoja .mov-mini > img", is => is.filter(i => i.naturalWidth > 0).length)) === 5, "Movilidad: la lista con sus fotos");
+  await p.click("[data-mov-empezar]").catch(() => {});
+  const anda = await p.waitForFunction(() => { const v = document.querySelector(".mov-guia .is-viva video"); return v && !v.paused && v.currentTime > 0.3 && v.videoWidth === 720; }, null, { timeout: 8000 }).then(() => true).catch(() => false);
+  ok(anda, "y el video del primer movimiento anda sin internet");
+  // El iPhone pide los videos por partes: el service worker se las da de la copia.
+  const parte = await p.evaluate(async () => { const r = await fetch("img/movilidad/gato-vaca.mp4?v=" + MovilidadVideos.VERSION, { headers: { Range: "bytes=4-7" } }); return [r.status, r.headers.get("Content-Range"), await r.text()]; });
+  ok(parte[0] === 206 && /^bytes 4-7\/\d{6}$/.test(parte[1]) && parte[2] === "ftyp", `por partes también (${parte.join(" · ")})`);
+  const directo = await p.evaluate(() => new Promise(res => { const v = document.createElement("video"); v.muted = true; v.oncanplay = () => res(v.videoWidth); v.onerror = () => res(-1); setTimeout(() => res(0), 6000); v.src = "img/movilidad/gato-vaca.mp4?v=" + MovilidadVideos.VERSION; }));
+  ok(directo === 720, "y por su dirección, sin pasar por la memoria");
+  p.once("dialog", d => d.accept());
+  await p.click('.mov-guia [data-mov="salir"]').catch(() => {});
+  await p.waitForTimeout(300);
   // El Worker de la búsqueda de la Biblia carga sus dos archivos sin internet
   // (sin libros pedidos: solo prueba que arranca).
   const bus = await p.evaluate(() => new Promise(res => {

@@ -1,0 +1,38 @@
+Videos cortos de las rutinas de Movilidad (D-193): uno por movimiento, en bucle
+y sin sonido ({id}.mp4, H.264, 16:10), con su foto fija ({id}.webp).
+Se generan con: node scripts/build-mov-videos.mjs carpeta-con-los-originales
+(ahí están el tramo y el encuadre exactos de cada uno). Cada tramo se verificó
+cuadro por cuadro: tiene que mostrar ese movimiento.
+
+Origen: DVIDS (https://www.dvidshub.net), archivo público de video del
+Departamento de Guerra de EE. UU. Solo videos marcados PUBLIC DOMAIN y sin la
+nota "Asset contains copyrighted material". Recortados, sin sonido, algunos en
+cámara lenta o en espejo, y sin los letreros del original. Normas de uso:
+https://www.dvidshub.net/about/copyright
+
+The appearance of U.S. Department of War (DoW) visual information does not
+imply or constitute DoW endorsement. (Que aparezcan aquí no implica ni
+constituye el respaldo del Departamento de Guerra de EE. UU.)
+
+gato-vaca            Cat Camel. Capt. Matthew Holfinger, U.S. Marine Corps Training and Education Command
+                     https://www.dvidshub.net/video/753723
+postura-del-nino     OST-Static Stretching. Senior Airman Trevor Gordnier, 39th Air Base Wing
+                     https://www.dvidshub.net/video/715542
+perro-pedaleando     Fit for Duty: Yoga For Runners. War.gov
+                     https://www.dvidshub.net/video/154436
+zancada-con-giro     Warrior Stretch. Capt. Matthew Holfinger, U.S. Marine Corps Training and Education Command
+                     https://www.dvidshub.net/video/754741
+sentadilla-profunda  Sumo Stretch. Capt. Matthew Holfinger, U.S. Marine Corps Training and Education Command
+                     https://www.dvidshub.net/video/699179
+hombros-y-cuello     Fit for Duty: Aerobic/Muscle Conditioning. War.gov
+                     https://www.dvidshub.net/video/154524
+gemelos-en-la-pared  OST-Static Stretching. Senior Airman Trevor Gordnier, 39th Air Base Wing
+                     https://www.dvidshub.net/video/715542
+cuadriceps-de-pie    Walking Quad Stretch. Capt. Matthew Holfinger, U.S. Marine Corps Training and Education Command
+                     https://www.dvidshub.net/video/551863
+isquiotibiales       Fit for Duty: High-Energy, Low-Impact Aerobics. War.gov
+                     https://www.dvidshub.net/video/154348
+flexor-de-cadera     Fit for Duty: Yoga For Runners. War.gov
+                     https://www.dvidshub.net/video/154436
+gluteo-en-figura-4   OST-Static Stretching. Senior Airman Trevor Gordnier, 39th Air Base Wing
+                     https://www.dvidshub.net/video/715542
